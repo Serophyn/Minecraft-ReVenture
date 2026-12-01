@@ -319,7 +319,7 @@ public class ShaderManager
 
         if (!JsonUtils.isString(jsonobject, "file"))
         {
-            this.shaderSamplers.put(s, (Object)null);
+            this.shaderSamplers.put(s, null);
             this.samplerNames.add(s);
         }
         else

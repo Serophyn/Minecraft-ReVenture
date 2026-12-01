@@ -33,7 +33,7 @@ public class FolderResourcePack extends AbstractResourcePack
 
         if (file1.isDirectory())
         {
-            for (File file2 : file1.listFiles(DirectoryFileFilter.DIRECTORY))
+        	for (File file2 : file1.listFiles((java.io.FileFilter) DirectoryFileFilter.DIRECTORY))
             {
                 String s = getRelativeName(file1, file2);
 

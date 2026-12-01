@@ -177,8 +177,8 @@ public class IntIdentityHashBiMap<K> implements IObjectIntIterable<K>, Iterable<
 
     public void clear()
     {
-        Arrays.fill(this.keys, (Object)null);
-        Arrays.fill(this.byId, (Object)null);
+        Arrays.fill(this.keys, null);
+        Arrays.fill(this.byId, null);
         this.nextFreeIndex = 0;
         this.mapSize = 0;
     }

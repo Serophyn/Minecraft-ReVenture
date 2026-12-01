@@ -137,7 +137,7 @@ public class CommandSpreadPlayers extends CommandBase
             }
             else
             {
-                set.add((Object)null);
+                set.add(null);
             }
         }
 

@@ -54,7 +54,7 @@ public class Cartesian
 
         public List<T> apply(@Nullable Object[] p_apply_1_)
         {
-            return Arrays.asList((Object[])p_apply_1_);
+        	return Arrays.<T>asList((T[])p_apply_1_);
         }
     }
 
@@ -98,8 +98,8 @@ public class Cartesian
             private void endOfData()
             {
                 this.index = -1;
-                Arrays.fill(this.iterators, (Object)null);
-                Arrays.fill(this.results, (Object)null);
+                Arrays.fill(this.iterators, null);
+                Arrays.fill(this.results, null);
             }
 
             public boolean hasNext()

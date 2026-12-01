@@ -109,7 +109,7 @@ public class DragonFightManager
         }
         else
         {
-            this.gateways.addAll(ContiguousSet.create(Range.<C>closedOpen(Integer.valueOf(0), Integer.valueOf(20)), DiscreteDomain.integers()));
+            this.gateways.addAll(ContiguousSet.create(Range.<Integer>closedOpen(Integer.valueOf(0), Integer.valueOf(20)), DiscreteDomain.integers()));
             Collections.shuffle(this.gateways, new Random(worldIn.getSeed()));
         }
 

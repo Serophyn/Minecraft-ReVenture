@@ -259,7 +259,7 @@ public class ChunkRenderDispatcher
             }
 
             p_188245_2_.setTranslation(0.0D, 0.0D, 0.0D);
-            return Futures.<Object>immediateFuture((Object)null);
+            return Futures.<Object>immediateFuture(null);
         }
         else
         {
@@ -269,7 +269,7 @@ public class ChunkRenderDispatcher
                 {
                     ChunkRenderDispatcher.this.uploadChunk(p_188245_1_, p_188245_2_, p_188245_3_, p_188245_4_, p_188245_5_);
                 }
-            }, (Object)null);
+            }, null);
 
             synchronized (this.queueChunkUploads)
             {

@@ -250,7 +250,7 @@ public class ResourcePackRepository
                     if (ResourcePackRepository.this.func_190113_a(s1, file1))
                     {
                         ResourcePackRepository.this.setResourcePackInstance(file1);
-                        settablefuture.set((Object)null);
+                        settablefuture.set(null);
                     }
                     else
                     {

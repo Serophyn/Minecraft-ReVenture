@@ -444,6 +444,6 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
 
     public void clear()
     {
-        Arrays.fill(this.brewingItemStacks, (Object)null);
+        Arrays.fill(this.brewingItemStacks, null);
     }
 }

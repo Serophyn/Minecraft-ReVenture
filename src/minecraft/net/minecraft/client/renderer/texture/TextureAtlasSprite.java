@@ -375,7 +375,7 @@ public class TextureAtlasSprite
         {
             for (int i = this.framesTextureData.size(); i <= index; ++i)
             {
-                this.framesTextureData.add((Object)null);
+                this.framesTextureData.add(null);
             }
         }
     }

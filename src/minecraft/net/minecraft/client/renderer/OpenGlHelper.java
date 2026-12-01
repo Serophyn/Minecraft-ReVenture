@@ -998,7 +998,7 @@ public class OpenGlHelper
         try
         {
             Class<?> oclass = Class.forName("java.awt.Desktop");
-            Object object = oclass.getMethod("getDesktop", new Class[0]).invoke((Object)null, new Object[0]);
+            Object object = oclass.getMethod("getDesktop", new Class[0]).invoke(null, new Object[0]);
             oclass.getMethod("browse", new Class[] {URI.class}).invoke(object, new Object[] {fileIn.toURI()});
         }
         catch (Throwable throwable)

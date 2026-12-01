@@ -624,9 +624,9 @@ public class InventoryPlayer implements IInventory
      */
     public void readFromNBT(NBTTagList nbtTagListIn)
     {
-        Arrays.fill(this.mainInventory, (Object)null);
-        Arrays.fill(this.armorInventory, (Object)null);
-        Arrays.fill(this.offHandInventory, (Object)null);
+        Arrays.fill(this.mainInventory, null);
+        Arrays.fill(this.armorInventory, null);
+        Arrays.fill(this.offHandInventory, null);
 
         for (int i = 0; i < nbtTagListIn.tagCount(); ++i)
         {
