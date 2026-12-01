@@ -343,12 +343,12 @@ public class Particle
 
         if (x != x)
         {
-            this.motionX = 0.0D;
+            this.motionX = 0.1D;
         }
 
         if (z != z)
         {
-            this.motionZ = 0.0D;
+            this.motionZ = 0.1D;
         }
     }
 

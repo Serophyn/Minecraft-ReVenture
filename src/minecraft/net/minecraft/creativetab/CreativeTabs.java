@@ -42,7 +42,7 @@ public abstract class CreativeTabs
     {
         public Item getTabIconItem()
         {
-            return Item.getItemFromBlock(Blocks.GOLDEN_RAIL);
+            return Items.MINECART;
         }
     };
     public static final CreativeTabs MISC = (new CreativeTabs(4, "misc")
