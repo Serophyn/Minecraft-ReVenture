@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module type="JAVA_MODULE" version="4">
+  <component name="NewModuleRootManager">
+    <output url="file://$MCP_LOC$/src/minecraft/eclipse/Client/bin" />
+    <exclude-output />
+    <content url="file://$MCP_LOC$/src/minecraft">
+      <sourceFolder url="file://$MCP_LOC$/src/minecraft" isTestSource="false" />
+    </content>
+    <orderEntry type="jdk" jdkName="JavaSE-1.6" jdkType="JavaSDK" />
+    <orderEntry type="sourceFolder" forTests="false" />
+    <orderEntry type="module-library" exported="">
+      <library>
+        <CLASSES>
+          <root url="file://$MCP_LOC$/jars/libraries/all-libs" />
+        </CLASSES>
+        <JAVADOC />
+        <SOURCES>
+          <root url="file://$MCP_LOC$/jars/libraries/all-libs" />
+        </SOURCES>
+        <jarDirectory url="file://$MCP_LOC$/jars/libraries/all-libs" recursive="false" />
+        <jarDirectory url="file://$MCP_LOC$/jars/libraries/all-libs" recursive="false" type="SOURCES" />
+      </library>
+    </orderEntry>
+  </component>
+</module>
