@@ -1,10 +1,17 @@
+name: Discord Status Notification
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
 jobs:
-  build:
+  notify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      # Your existing build/test steps go here
 
       - name: Discord notification
         uses: sarisia/actions-status-discord@v1
