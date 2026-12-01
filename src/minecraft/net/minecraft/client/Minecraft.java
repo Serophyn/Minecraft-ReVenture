@@ -635,7 +635,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
     private void createDisplay() throws LWJGLException
     {
         Display.setResizable(true);
-        Display.setTitle("Minecraft 1.10.2");
+        Display.setTitle("Minecraft: ReVenture 0.1");
 
         try
         {
@@ -689,8 +689,8 @@ public class Minecraft implements IThreadListener, ISnooperInfo
 
             try
             {
-                inputstream = this.mcDefaultResourcePack.getInputStreamAssets(new ResourceLocation("icons/icon_16x16.png"));
-                inputstream1 = this.mcDefaultResourcePack.getInputStreamAssets(new ResourceLocation("icons/icon_32x32.png"));
+                inputstream = this.mcDefaultResourcePack.getInputStream(new ResourceLocation("icons/icon_16x16.png"));
+                inputstream1 = this.mcDefaultResourcePack.getInputStream(new ResourceLocation("icons/icon_32x32.png"));
 
                 if (inputstream != null && inputstream1 != null)
                 {
@@ -699,7 +699,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
             }
             catch (IOException ioexception)
             {
-                LOGGER.error((String)"Couldn\'t set icon", (Throwable)ioexception);
+                LOGGER.error((String)"Couldn't set icon", (Throwable)ioexception);
             }
             finally
             {
