@@ -1,7 +1,5 @@
 # Minecraft copyrighted jars, assets, and natives
-jars/
-temp/
-reobf/
+
 logs/
 
 # Compiled binaries and IDE metadata
