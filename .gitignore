@@ -7,3 +7,9 @@ bin/
 eclipse/.metadata/
 *.class
 *.jar
+eclipse/Client/.classpath
+eclipse/Client/.classpath
+eclipse/Client/.project
+eclipse/Client/.settings/org.eclipse.jdt.core.prefs
+/jars
+jars/crash-reports/crash-2026-11-30_19.29.39-client.txt
