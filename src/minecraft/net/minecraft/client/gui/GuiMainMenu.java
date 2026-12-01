@@ -577,7 +577,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
         GlStateManager.scale(f, f, f);
         this.drawCenteredString(this.fontRendererObj, this.splashText, 0, -8, -256);
         GlStateManager.popMatrix();
-        String s = "ReVenture 0.1";
+        String s = "ReVenture 0.1 (MC 1.10.2)";
 
         if (this.mc.isDemo())
         {
