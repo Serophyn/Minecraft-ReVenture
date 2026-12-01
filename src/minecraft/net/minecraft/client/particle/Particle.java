@@ -306,7 +306,9 @@ public class Particle
 
     public void moveEntity(double x, double y, double z)
     {
-        double d0 = y;
+        double origX = x;
+        double origY = y;
+        double origZ = z;
 
         if (this.field_190017_n)
         {
@@ -339,16 +341,21 @@ public class Particle
         }
 
         this.resetPositionToBB();
-        this.isCollided = y != y && d0 < 0.0D;
+        this.isCollided = origY != y && origY < 0.0D;
 
-        if (x != x)
+        if (origX != x)
         {
-            this.motionX = 0.1D;
+            this.motionX = 0.0D;
         }
 
-        if (z != z)
+        if (origY != y)
         {
-            this.motionZ = 0.1D;
+            this.motionY = 0.0D;
+        }
+
+        if (origZ != z)
+        {
+            this.motionZ = 0.0D;
         }
     }
 
