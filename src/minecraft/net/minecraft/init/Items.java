@@ -1,5 +1,6 @@
 package net.minecraft.init;
 
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemArmorStand;
@@ -219,6 +220,7 @@ public class Items
     public static final Item BEETROOT_SEEDS;
     public static final Item BEETROOT;
     public static final Item BEETROOT_SOUP;
+    public static final Item[] BERRIES_BY_COLOR = new Item[16];
 
     private static Item getRegisteredItem(String name)
     {
@@ -447,6 +449,10 @@ public class Items
             BEETROOT_SEEDS = getRegisteredItem("beetroot_seeds");
             BEETROOT = getRegisteredItem("beetroot");
             BEETROOT_SOUP = getRegisteredItem("beetroot_soup");
+            for (EnumDyeColor c : EnumDyeColor.values())
+            {
+                BERRIES_BY_COLOR[c.getMetadata()] = getRegisteredItem("berries_" + c.getName());
+            }
         }
     }
 }

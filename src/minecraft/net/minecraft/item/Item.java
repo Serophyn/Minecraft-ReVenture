@@ -1,14 +1,17 @@
 package net.minecraft.item;
 
-import com.google.common.base.Function;
-import com.google.common.collect.HashMultimap;
-import com.google.common.collect.Maps;
-import com.google.common.collect.Multimap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+
 import javax.annotation.Nullable;
+
+import com.google.common.base.Function;
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Multimap;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirt;
 import net.minecraft.block.BlockDoublePlant;
@@ -798,11 +801,14 @@ public class Item
         registerItemBlock(Blocks.HARDENED_CLAY);
         registerItemBlock(Blocks.COAL_BLOCK);
         registerItemBlock(Blocks.PACKED_ICE);
+        registerItemBlock(Blocks.BERRY_BUSH, new ItemBerryBush(Blocks.BERRY_BUSH));
+        registerItemBlock(Blocks.BERRY_BUSH_BARE, new ItemBerryBush(Blocks.BERRY_BUSH_BARE));
         registerItemBlock(Blocks.ACACIA_STAIRS);
         registerItemBlock(Blocks.DARK_OAK_STAIRS);
         registerItemBlock(Blocks.SLIME_BLOCK);
         registerItemBlock(Blocks.GRASS_PATH);
         registerItemBlock(Blocks.DOUBLE_PLANT, (new ItemMultiTexture(Blocks.DOUBLE_PLANT, Blocks.DOUBLE_PLANT, new Function<ItemStack, String>()
+        
         {
             @Nullable
             public String apply(@Nullable ItemStack p_apply_1_)
@@ -1046,6 +1052,12 @@ public class Item
         registerItem(2265, "record_ward", (new ItemRecord("ward", SoundEvents.RECORD_WARD)).setUnlocalizedName("record"));
         registerItem(2266, "record_11", (new ItemRecord("11", SoundEvents.RECORD_11)).setUnlocalizedName("record"));
         registerItem(2267, "record_wait", (new ItemRecord("wait", SoundEvents.RECORD_WAIT)).setUnlocalizedName("record"));
+        registerItem(450, "spyglass", (new ItemSpyglass()).setUnlocalizedName("spyglass"));
+        for (EnumDyeColor c : EnumDyeColor.values())
+        {
+        	registerItem(451 + c.getMetadata(), "berries_" + c.getName(),
+        		    (new ItemBerry(c)).setUnlocalizedName("berries_" + c.getName()).setCreativeTab(CreativeTabs.FOOD));
+        }	
     }
 
     /**

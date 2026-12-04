@@ -411,6 +411,7 @@ public class ModelBakery
         this.variantNames.put(Item.getItemFromBlock(Blocks.OAK_FENCE), Lists.newArrayList(new String[] {"oak_fence"}));
         this.variantNames.put(Items.OAK_DOOR, Lists.newArrayList(new String[] {"oak_door"}));
         this.variantNames.put(Items.BOAT, Lists.newArrayList(new String[] {"oak_boat"}));
+        this.variantNames.put(Item.getByNameOrId("spyglass"), Lists.newArrayList(new String[] {"spyglass", "spyglass_3d", "spyglass1", "spyglass2", "spyglass3", "spyglass4", "spyglass5", "spyglass6"}));
     }
 
     private List<String> getVariantNames(Item stack)

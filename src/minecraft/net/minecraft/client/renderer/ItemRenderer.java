@@ -1,7 +1,9 @@
 package net.minecraft.client.renderer;
 
-import com.google.common.base.Objects;
 import javax.annotation.Nullable;
+
+import com.google.common.base.Objects;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -19,6 +21,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemSpyglass;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumBlockRenderType;
@@ -614,7 +617,7 @@ public class ItemRenderer
         this.prevEquippedProgressOffHand = this.equippedProgressOffHand;
         EntityPlayerSP entityplayersp = this.mc.thePlayer;
         ItemStack itemstack = entityplayersp.getHeldItemMainhand();
-        ItemStack itemstack1 = entityplayersp.getHeldItemOffhand();
+        ItemStack itemstack1 = ItemSpyglass.getVisualOffhand(entityplayersp);
 
         if (entityplayersp.isRowingBoat())
         {

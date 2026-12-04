@@ -1,7 +1,9 @@
 package net.minecraft.client.renderer;
 
 import java.util.List;
+
 import javax.annotation.Nullable;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirt;
 import net.minecraft.block.BlockDoublePlant;
@@ -42,11 +44,13 @@ import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.crash.ICrashReportDetail;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemFishFood;
+import net.minecraft.item.ItemSpyglass;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntityStructure;
 import net.minecraft.util.EnumFacing;
@@ -274,6 +278,48 @@ public class RenderItem implements IResourceManagerReloadListener
 
     protected void renderItemModel(ItemStack stack, IBakedModel bakedmodel, ItemCameraTransforms.TransformType transform, boolean leftHanded)
     {
+    	if (stack != null && stack.getItem() instanceof ItemSpyglass)
+    	{
+    	    if (transform == ItemCameraTransforms.TransformType.FIRST_PERSON_RIGHT_HAND
+    	        || transform == ItemCameraTransforms.TransformType.FIRST_PERSON_LEFT_HAND
+    	        || transform == ItemCameraTransforms.TransformType.THIRD_PERSON_RIGHT_HAND
+    	        || transform == ItemCameraTransforms.TransformType.THIRD_PERSON_LEFT_HAND)
+    	    {
+    	        int stage = 1;
+    	        EntityPlayer player = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+    	        if (ItemSpyglass.isUsingSpyglass(player))
+    	        {
+    	            // Maps zoomMultiplier (0.50F -> 0.05F) smoothly into stages 1 through 7
+    	            float progress = (0.5F - ItemSpyglass.zoomMultiplier) / 0.45F;
+    	            stage = 1 + Math.round(Math.max(0.0F, Math.min(1.0F, progress)) * 6.0F);
+    	        }
+    	        bakedmodel = this.itemModelMesher.getItemModel(new ItemStack(stack.getItem(), 1, stage));
+    	    }
+    	}
+
+    	if (stack != null && stack.getItem() instanceof ItemSpyglass)
+    	{
+    	    if (transform == ItemCameraTransforms.TransformType.THIRD_PERSON_RIGHT_HAND
+    	        || transform == ItemCameraTransforms.TransformType.THIRD_PERSON_LEFT_HAND)
+    	    {
+    	        EntityPlayer player = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+
+    	        if (ItemSpyglass.isUsingSpyglass(player))
+    	        {
+    	            if (transform == ItemCameraTransforms.TransformType.THIRD_PERSON_RIGHT_HAND)
+    	            {
+    	                GlStateManager.rotate(85.0F, 100.0F, -16.0F, 20.0F);
+    	                GlStateManager.translate(0.0F, 0.05F, -0.15F);
+    	            }
+    	            else
+    	            {
+    	                // off hand
+    	            	GlStateManager.rotate(85.0F, 100.0F, 16.0F, -20.0F);
+    	                GlStateManager.translate(0.0F, 0.05F, -0.15F);
+    	            }
+    	        }
+    	    }
+    	}
         if (stack.getItem() != null)
         {
             this.textureManager.bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
@@ -466,6 +512,8 @@ public class RenderItem implements IResourceManagerReloadListener
                 GlStateManager.disableLighting();
                 GlStateManager.disableDepth();
                 GlStateManager.disableTexture2D();
+                GlStateManager.enableBlend();
+                GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
                 Tessellator tessellator1 = Tessellator.getInstance();
                 VertexBuffer vertexbuffer1 = tessellator1.getBuffer();
                 this.draw(vertexbuffer1, xPosition, yPosition + MathHelper.floor_float(16.0F * (1.0F - f)), 16, MathHelper.ceiling_float_int(16.0F * f), 255, 255, 255, 127);
@@ -971,6 +1019,11 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerItem(Items.CAULDRON, "cauldron");
         this.registerItem(Items.ENDER_EYE, "ender_eye");
         this.registerItem(Items.SPECKLED_MELON, "speckled_melon");
+        for (int i = 0; i < 16; ++i)
+        {
+            this.registerBlock(Blocks.BERRY_BUSH, i, "berry_bush");
+            this.registerBlock(Blocks.BERRY_BUSH_BARE, i, "berry_bush_bare");
+        }
         this.itemModelMesher.register(Items.SPAWN_EGG, new ItemMeshDefinition()
         {
             public ModelResourceLocation getModelLocation(ItemStack stack)
@@ -1012,6 +1065,7 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerItem(Items.DIAMOND_HORSE_ARMOR, "diamond_horse_armor");
         this.registerItem(Items.LEAD, "lead");
         this.registerItem(Items.NAME_TAG, "name_tag");
+        
         this.itemModelMesher.register(Items.BANNER, new ItemMeshDefinition()
         {
             public ModelResourceLocation getModelLocation(ItemStack stack)
@@ -1043,6 +1097,25 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerItem(Items.RECORD_WAIT, "record_wait");
         this.registerItem(Items.PRISMARINE_SHARD, "prismarine_shard");
         this.registerItem(Items.PRISMARINE_CRYSTALS, "prismarine_crystals");
+        this.registerItem(Item.getByNameOrId("spyglass"), "spyglass");
+        this.registerItem(Item.getByNameOrId("spyglass"), 1, "spyglass_3d");
+        this.registerItem(Item.getByNameOrId("spyglass"), 2, "spyglass1");
+        this.registerItem(Item.getByNameOrId("spyglass"), 3, "spyglass2");
+        this.registerItem(Item.getByNameOrId("spyglass"), 4, "spyglass3");
+        this.registerItem(Item.getByNameOrId("spyglass"), 5, "spyglass4");
+        this.registerItem(Item.getByNameOrId("spyglass"), 6, "spyglass5");
+        this.registerItem(Item.getByNameOrId("spyglass"), 7, "spyglass6");
+        for (EnumDyeColor c : EnumDyeColor.values())
+        {
+            this.registerItem(Items.BERRIES_BY_COLOR[c.getMetadata()], "berries_" + c.getName());
+        }
+
+        for (int i = 0; i < 16; ++i)
+        {
+            this.registerBlock(Blocks.BERRY_BUSH, i, "berry_bush");
+        }
+
+
         this.itemModelMesher.register(Items.ENCHANTED_BOOK, new ItemMeshDefinition()
         {
             public ModelResourceLocation getModelLocation(ItemStack stack)
@@ -1072,6 +1145,7 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerBlock(Blocks.STRUCTURE_BLOCK, TileEntityStructure.Mode.LOAD.getModeId(), "structure_block");
         this.registerBlock(Blocks.STRUCTURE_BLOCK, TileEntityStructure.Mode.CORNER.getModeId(), "structure_block");
         this.registerBlock(Blocks.STRUCTURE_BLOCK, TileEntityStructure.Mode.DATA.getModeId(), "structure_block");
+        
     }
 
     public void onResourceManagerReload(IResourceManager resourceManager)

@@ -48,6 +48,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.MobEffects;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemSpyglass;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EntitySelectors;
@@ -119,7 +120,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
     private float smoothCamPartialTicks;
 
     /** FOV modifier hand */
-    private float fovModifierHand;
+    public float fovModifierHand;
 
     /** FOV modifier hand prev */
     private float fovModifierHandPrev;
@@ -505,6 +506,11 @@ public class EntityRenderer implements IResourceManagerReloadListener
         {
             AbstractClientPlayer abstractclientplayer = (AbstractClientPlayer)this.mc.getRenderViewEntity();
             f = abstractclientplayer.getFovModifier();
+
+            if (ItemSpyglass.isUsingSpyglass(abstractclientplayer))
+            {
+                f = ItemSpyglass.zoomMultiplier;
+            }
         }
 
         this.fovModifierHandPrev = this.fovModifierHand;
@@ -515,9 +521,9 @@ public class EntityRenderer implements IResourceManagerReloadListener
             this.fovModifierHand = 1.5F;
         }
 
-        if (this.fovModifierHand < 0.1F)
+        if (this.fovModifierHand < 0.05F)
         {
-            this.fovModifierHand = 0.1F;
+            this.fovModifierHand = 0.05F;
         }
     }
 
@@ -666,7 +672,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
                     f3 = f3 * 0.1F;
                     f4 = f4 * 0.1F;
                     f5 = f5 * 0.1F;
-                    RayTraceResult raytraceresult = this.mc.theWorld.rayTraceBlocks(new Vec3d(d0 + (double)f3, d1 + (double)f4, d2 + (double)f5), new Vec3d(d0 - d4 + (double)f3 + (double)f5, d1 - d6 + (double)f4, d2 - d5 + (double)f5));
+                    RayTraceResult raytraceresult = this.mc.theWorld.rayTraceBlocks(new Vec3d(d0 + (double)f3, d1 + (double)f4, d2 + (double)f5), new Vec3d(d0 - d4 + (double)f3 + (double)f5, d1 - d6 + (double)f4, d2 - d5 + (double)f5), false, true, false);
 
                     if (raytraceresult != null)
                     {
@@ -836,7 +842,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
 
             boolean flag = this.mc.getRenderViewEntity() instanceof EntityLivingBase && ((EntityLivingBase)this.mc.getRenderViewEntity()).isPlayerSleeping();
 
-            if (this.mc.gameSettings.thirdPersonView == 0 && !flag && !this.mc.gameSettings.hideGUI && !this.mc.playerController.isSpectator())
+            if (this.mc.gameSettings.thirdPersonView == 0 && !flag && !this.mc.gameSettings.hideGUI && !this.mc.playerController.isSpectator() && !ItemSpyglass.isUsingSpyglass(this.mc.thePlayer))
             {
                 this.enableLightmap();
                 this.itemRenderer.renderItemInFirstPerson(partialTicks);
@@ -1072,6 +1078,12 @@ public class EntityRenderer implements IResourceManagerReloadListener
             this.mc.mouseHelper.mouseXYChange();
             float f = this.mc.gameSettings.mouseSensitivity * 0.6F + 0.2F;
             float f1 = f * f * f * 8.0F;
+
+            if (ItemSpyglass.isUsingSpyglass(this.mc.thePlayer))
+            {
+                f1 *= (this.fovModifierHand * 1.35F);
+            }
+
             float f2 = (float)this.mc.mouseHelper.deltaX * f1;
             float f3 = (float)this.mc.mouseHelper.deltaY * f1;
             int i = 1;

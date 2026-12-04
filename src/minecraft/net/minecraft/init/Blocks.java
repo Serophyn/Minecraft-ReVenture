@@ -1,8 +1,11 @@
 package net.minecraft.init;
 
-import com.google.common.collect.Sets;
 import java.util.Set;
+
 import javax.annotation.Nullable;
+
+import com.google.common.collect.Sets;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBeacon;
 import net.minecraft.block.BlockBush;
@@ -260,6 +263,8 @@ public class Blocks
     public static final Block field_189880_di;
     public static final Block field_189881_dj;
     public static final Block STRUCTURE_BLOCK;
+    public static final Block BERRY_BUSH;
+    public static final Block BERRY_BUSH_BARE;
 
     @Nullable
 
@@ -508,6 +513,8 @@ public class Blocks
             field_189880_di = getRegisteredBlock("bone_block");
             field_189881_dj = getRegisteredBlock("structure_void");
             STRUCTURE_BLOCK = getRegisteredBlock("structure_block");
+            BERRY_BUSH = getRegisteredBlock("berry_bush");
+            BERRY_BUSH_BARE = getRegisteredBlock("berry_bush_bare");
             CACHE.clear();
         }
     }

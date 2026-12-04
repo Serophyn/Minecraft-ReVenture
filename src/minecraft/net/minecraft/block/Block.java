@@ -1344,6 +1344,8 @@ public class Block
         registerBlock(216, "bone_block", (new BlockBone()).setUnlocalizedName("boneBlock"));
         registerBlock(217, "structure_void", (new BlockStructureVoid()).setUnlocalizedName("structureVoid"));
         registerBlock(255, "structure_block", (new BlockStructure()).setBlockUnbreakable().setResistance(6000000.0F).setUnlocalizedName("structureBlock"));
+        registerBlock(218, "berry_bush", (new BlockBerryBush(true)).setUnlocalizedName("berryBush"));
+        registerBlock(219, "berry_bush_bare", (new BlockBerryBush(false)).setUnlocalizedName("berryBushBare"));
         REGISTRY.validateKey();
 
         for (Block block15 : REGISTRY)

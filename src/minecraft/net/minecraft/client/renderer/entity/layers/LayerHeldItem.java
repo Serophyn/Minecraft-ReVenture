@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemSpyglass;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHandSide;
 
@@ -21,8 +22,8 @@ public class LayerHeldItem implements LayerRenderer<EntityLivingBase>
     public void doRenderLayer(EntityLivingBase entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch, float scale)
     {
         boolean flag = entitylivingbaseIn.getPrimaryHand() == EnumHandSide.RIGHT;
-        ItemStack itemstack = flag ? entitylivingbaseIn.getHeldItemOffhand() : entitylivingbaseIn.getHeldItemMainhand();
-        ItemStack itemstack1 = flag ? entitylivingbaseIn.getHeldItemMainhand() : entitylivingbaseIn.getHeldItemOffhand();
+        ItemStack itemstack = flag ? ItemSpyglass.getVisualOffhand(entitylivingbaseIn) : entitylivingbaseIn.getHeldItemMainhand();
+        ItemStack itemstack1 = flag ? entitylivingbaseIn.getHeldItemMainhand() : ItemSpyglass.getVisualOffhand(entitylivingbaseIn);
 
         if (itemstack != null || itemstack1 != null)
         {

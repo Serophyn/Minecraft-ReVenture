@@ -1,13 +1,16 @@
 package net.minecraft.client.gui;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Random;
+
+import javax.annotation.Nullable;
+
 import com.google.common.base.Predicate;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Ordering;
-import java.util.Collection;
-import java.util.List;
-import java.util.Random;
-import javax.annotation.Nullable;
+
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -31,6 +34,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.MobEffects;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemSpyglass;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
@@ -54,6 +58,7 @@ public class GuiIngame extends Gui
     private static final ResourceLocation VIGNETTE_TEX_PATH = new ResourceLocation("textures/misc/vignette.png");
     private static final ResourceLocation WIDGETS_TEX_PATH = new ResourceLocation("textures/gui/widgets.png");
     private static final ResourceLocation PUMPKIN_BLUR_TEX_PATH = new ResourceLocation("textures/misc/pumpkinblur.png");
+    protected static final ResourceLocation SPYGLASS_SCOPE_TEX_PATH = new ResourceLocation("textures/misc/spyglass_scope.png");
     private final Random rand = new Random();
     private final Minecraft mc;
     private final RenderItem itemRenderer;
@@ -159,6 +164,11 @@ public class GuiIngame extends Gui
         {
             this.renderPumpkinOverlay(scaledresolution);
         }
+        else if (this.mc.gameSettings.thirdPersonView == 0 && ItemSpyglass.isUsingSpyglass(this.mc.thePlayer))
+        {
+            this.renderSpyglassOverlay(scaledresolution);
+        }
+
 
         if (!this.mc.thePlayer.isPotionActive(MobEffects.NAUSEA))
         {
@@ -1041,6 +1051,43 @@ public class GuiIngame extends Gui
         vertexbuffer.pos((double)scaledRes.getScaledWidth(), 0.0D, -90.0D).tex(1.0D, 0.0D).endVertex();
         vertexbuffer.pos(0.0D, 0.0D, -90.0D).tex(0.0D, 0.0D).endVertex();
         tessellator.draw();
+        GlStateManager.depthMask(true);
+        GlStateManager.enableDepth();
+        GlStateManager.enableAlpha();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    protected void renderSpyglassOverlay(ScaledResolution scaledRes)
+    {
+        GlStateManager.disableDepth();
+        GlStateManager.depthMask(false);
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.disableAlpha();
+
+        int width = scaledRes.getScaledWidth();
+        int height = scaledRes.getScaledHeight();
+        int scopeSize = Math.min(width, height);
+        int left = (width - scopeSize) / 2;
+        int right = left + scopeSize;
+        int top = (height - scopeSize) / 2;
+        int bottom = top + scopeSize;
+
+        this.mc.getTextureManager().bindTexture(SPYGLASS_SCOPE_TEX_PATH);
+        Tessellator tessellator = Tessellator.getInstance();
+        VertexBuffer vertexbuffer = tessellator.getBuffer();
+        vertexbuffer.begin(7, DefaultVertexFormats.POSITION_TEX);
+        vertexbuffer.pos((double)left, (double)bottom, -90.0D).tex(0.0D, 1.0D).endVertex();
+        vertexbuffer.pos((double)right, (double)bottom, -90.0D).tex(1.0D, 1.0D).endVertex();
+        vertexbuffer.pos((double)right, (double)top, -90.0D).tex(1.0D, 0.0D).endVertex();
+        vertexbuffer.pos((double)left, (double)top, -90.0D).tex(0.0D, 0.0D).endVertex();
+        tessellator.draw();
+
+        drawRect(0, 0, left, height, -16777216);
+        drawRect(right, 0, width, height, -16777216);
+        drawRect(left, 0, right, top, -16777216);
+        drawRect(left, bottom, right, height, -16777216);
+
         GlStateManager.depthMask(true);
         GlStateManager.enableDepth();
         GlStateManager.enableAlpha();

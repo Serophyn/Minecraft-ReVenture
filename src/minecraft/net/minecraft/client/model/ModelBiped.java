@@ -3,6 +3,8 @@ package net.minecraft.client.model;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemSpyglass;
 import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.math.MathHelper;
 
@@ -282,7 +284,20 @@ public class ModelBiped extends ModelBase
             this.bipedRightArm.rotateAngleX = -((float)Math.PI / 2F) + this.bipedHead.rotateAngleX;
             this.bipedLeftArm.rotateAngleX = -((float)Math.PI / 2F) + this.bipedHead.rotateAngleX;
         }
-
+        if (entityIn instanceof EntityPlayer && ItemSpyglass.isUsingSpyglass((EntityPlayer)entityIn))
+        {
+            EntityPlayer player = (EntityPlayer)entityIn;
+            if (ItemSpyglass.zoomsWithMainHand(player))
+            {
+                this.bipedRightArm.rotateAngleY = -0.35F + this.bipedHead.rotateAngleY;
+                this.bipedRightArm.rotateAngleX = this.bipedHead.rotateAngleX - 1.65F;
+            }
+            else
+            {
+                this.bipedLeftArm.rotateAngleY = 0.35F + this.bipedHead.rotateAngleY;
+                this.bipedLeftArm.rotateAngleX = this.bipedHead.rotateAngleX - 1.65F;
+            }
+        }
         copyModelAngles(this.bipedHead, this.bipedHeadwear);
     }
 

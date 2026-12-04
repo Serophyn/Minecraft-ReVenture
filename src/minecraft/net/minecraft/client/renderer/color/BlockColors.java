@@ -1,7 +1,9 @@
 package net.minecraft.client.renderer.color;
 
 import javax.annotation.Nullable;
+
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockBerryBush;
 import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.BlockOldLeaf;
 import net.minecraft.block.BlockPlanks;
@@ -139,6 +141,18 @@ public class BlockColors
                 return worldIn != null && pos != null ? 2129968 : 7455580;
             }
         }, new Block[] {Blocks.WATERLILY});
+        blockcolors.registerBlockColorHandler(new IBlockColor()
+        {
+            public int colorMultiplier(IBlockState state, @Nullable IBlockAccess worldIn, @Nullable BlockPos pos, int tintIndex)
+            {
+                if (tintIndex == 1)
+                {
+                	return BlockBerryBush.getBerryTint(state.getValue(BlockBerryBush.COLOR));
+                }
+
+                return worldIn != null && pos != null ? BiomeColorHelper.getGrassColorAtPos(worldIn, pos) : ColorizerGrass.getGrassColor(0.5D, 1.0D);
+            }
+        }, new Block[] {Blocks.BERRY_BUSH, Blocks.BERRY_BUSH_BARE});
         return blockcolors;
     }
 

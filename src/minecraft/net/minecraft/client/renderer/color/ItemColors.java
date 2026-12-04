@@ -1,11 +1,13 @@
 package net.minecraft.client.renderer.color;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockBerryBush;
 import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityList;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemBanner;
@@ -29,6 +31,7 @@ public class ItemColors
     {
         ItemColors itemcolors = new ItemColors();
         itemcolors.registerItemColorHandler(new IItemColor()
+        
         {
             public int getColorFromItemstack(ItemStack stack, int tintIndex)
             {
@@ -126,6 +129,13 @@ public class ItemColors
                 return tintIndex == 0 ? PotionUtils.getPotionColorFromEffectList(PotionUtils.getEffectsFromStack(stack)) : -1;
             }
         }, new Item[] {Items.TIPPED_ARROW});
+        itemcolors.registerItemColorHandler(new IItemColor()
+        {
+            public int getColorFromItemstack(ItemStack stack, int tintIndex)
+            {
+                return tintIndex == 1 ? BlockBerryBush.getBerryTint(EnumDyeColor.byMetadata(stack.getMetadata())) : ColorizerGrass.getGrassColor(0.5D, 1.0D);
+            }
+        }, new Block[] {Blocks.BERRY_BUSH, Blocks.BERRY_BUSH_BARE});
         return itemcolors;
     }
 

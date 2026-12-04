@@ -1,10 +1,13 @@
 package net.minecraft.client.renderer;
 
-import com.google.common.collect.Maps;
 import java.util.Map;
 import java.util.Map.Entry;
+
+import com.google.common.collect.Maps;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBed;
+import net.minecraft.block.BlockBerryBush;
 import net.minecraft.block.BlockCactus;
 import net.minecraft.block.BlockColored;
 import net.minecraft.block.BlockDirt;
@@ -193,6 +196,8 @@ public class BlockModelShapes
         this.registerBlockWithStateMapper(Blocks.STAINED_GLASS, (new StateMap.Builder()).withName(BlockColored.COLOR).withSuffix("_stained_glass").build());
         this.registerBlockWithStateMapper(Blocks.SANDSTONE, (new StateMap.Builder()).withName(BlockSandStone.TYPE).build());
         this.registerBlockWithStateMapper(Blocks.RED_SANDSTONE, (new StateMap.Builder()).withName(BlockRedSandstone.TYPE).build());
+        this.blockStateMapper.registerBlockStateMapper(Blocks.BERRY_BUSH, (new StateMap.Builder()).ignore(new IProperty[] {BlockBerryBush.COLOR}).build());
+        this.blockStateMapper.registerBlockStateMapper(Blocks.BERRY_BUSH_BARE, (new StateMap.Builder()).ignore(new IProperty[] {BlockBerryBush.COLOR}).build());
         this.registerBlockWithStateMapper(Blocks.TALLGRASS, (new StateMap.Builder()).withName(BlockTallGrass.TYPE).build());
         this.registerBlockWithStateMapper(Blocks.BED, (new StateMap.Builder()).ignore(new IProperty[] {BlockBed.OCCUPIED}).build());
         this.registerBlockWithStateMapper(Blocks.YELLOW_FLOWER, (new StateMap.Builder()).withName(Blocks.YELLOW_FLOWER.getTypeProperty()).build());
