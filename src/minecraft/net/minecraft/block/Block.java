@@ -1,10 +1,13 @@
 package net.minecraft.block;
 
-import com.google.common.collect.Sets;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+
 import javax.annotation.Nullable;
+
+import com.google.common.collect.Sets;
+
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
@@ -1346,6 +1349,7 @@ public class Block
         registerBlock(255, "structure_block", (new BlockStructure()).setBlockUnbreakable().setResistance(6000000.0F).setUnlocalizedName("structureBlock"));
         registerBlock(218, "berry_bush", (new BlockBerryBush(true)).setUnlocalizedName("berryBush"));
         registerBlock(219, "berry_bush_bare", (new BlockBerryBush(false)).setUnlocalizedName("berryBushBare"));
+        registerBlock(220, "bush", (new BlockSimpleBush()).setUnlocalizedName("bush"));
         REGISTRY.validateKey();
 
         for (Block block15 : REGISTRY)

@@ -265,6 +265,7 @@ public class Blocks
     public static final Block STRUCTURE_BLOCK;
     public static final Block BERRY_BUSH;
     public static final Block BERRY_BUSH_BARE;
+    public static final Block BUSH;
 
     @Nullable
 
@@ -515,6 +516,7 @@ public class Blocks
             STRUCTURE_BLOCK = getRegisteredBlock("structure_block");
             BERRY_BUSH = getRegisteredBlock("berry_bush");
             BERRY_BUSH_BARE = getRegisteredBlock("berry_bush_bare");
+            BUSH = getRegisteredBlock("bush");
             CACHE.clear();
         }
     }

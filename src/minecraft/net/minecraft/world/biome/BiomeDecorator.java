@@ -1,6 +1,7 @@
 package net.minecraft.world.biome;
 
 import java.util.Random;
+
 import net.minecraft.block.BlockFlower;
 import net.minecraft.block.BlockStone;
 import net.minecraft.block.material.Material;
@@ -8,6 +9,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.ChunkProviderSettings;
+import net.minecraft.world.gen.feature.BerrySpawns;
 import net.minecraft.world.gen.feature.WorldGenAbstractTree;
 import net.minecraft.world.gen.feature.WorldGenBigMushroom;
 import net.minecraft.world.gen.feature.WorldGenBush;
@@ -20,6 +22,7 @@ import net.minecraft.world.gen.feature.WorldGenMinable;
 import net.minecraft.world.gen.feature.WorldGenPumpkin;
 import net.minecraft.world.gen.feature.WorldGenReed;
 import net.minecraft.world.gen.feature.WorldGenSand;
+import net.minecraft.world.gen.feature.WorldGenSimpleBush;
 import net.minecraft.world.gen.feature.WorldGenWaterlily;
 import net.minecraft.world.gen.feature.WorldGenerator;
 
@@ -245,7 +248,20 @@ public class BiomeDecorator
             {
                 int l17 = random.nextInt(k14);
                 biomeGenBaseIn.getRandomWorldGenForGrass(random).generate(worldIn, random, this.chunkPos.add(j7, l17, i11));
+                
             }
+            if (this.grassPerChunk > 0 && random.nextInt(6) == 0)
+            {
+                int patches = 1 + this.grassPerChunk / 8;
+
+                for (int p = 0; p < patches; ++p)
+                {
+                    int bushX = random.nextInt(16) + 8;
+                    int bushZ = random.nextInt(16) + 8;
+                    (new WorldGenSimpleBush()).generate(worldIn, random, this.chunkPos.add(bushX, 0, bushZ));
+                }
+            }
+            BerrySpawns.generate(worldIn, random, this.chunkPos);
         }
 
         for (int j3 = 0; j3 < this.deadBushPerChunk; ++j3)

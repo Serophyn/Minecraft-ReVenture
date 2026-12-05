@@ -39,7 +39,7 @@ public class BlockBerryBush extends Block implements IGrowable
 
     public BlockBerryBush(boolean hasBerries)
     {
-        super(Material.LEAVES);
+    	super(Material.PLANTS);
         this.hasBerries = hasBerries;
         this.setDefaultState(this.blockState.getBaseState().withProperty(COLOR, EnumDyeColor.RED));
         this.setTickRandomly(!hasBerries);

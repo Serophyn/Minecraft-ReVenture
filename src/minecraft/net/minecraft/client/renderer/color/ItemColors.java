@@ -135,7 +135,7 @@ public class ItemColors
             {
                 return tintIndex == 1 ? BlockBerryBush.getBerryTint(EnumDyeColor.byMetadata(stack.getMetadata())) : ColorizerGrass.getGrassColor(0.5D, 1.0D);
             }
-        }, new Block[] {Blocks.BERRY_BUSH, Blocks.BERRY_BUSH_BARE});
+        }, new Block[] {Blocks.BERRY_BUSH, Blocks.BERRY_BUSH_BARE, Blocks.BUSH});
         return itemcolors;
     }
 

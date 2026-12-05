@@ -152,9 +152,10 @@ public class BlockColors
 
                 return worldIn != null && pos != null ? BiomeColorHelper.getGrassColorAtPos(worldIn, pos) : ColorizerGrass.getGrassColor(0.5D, 1.0D);
             }
-        }, new Block[] {Blocks.BERRY_BUSH, Blocks.BERRY_BUSH_BARE});
+        }, new Block[] {Blocks.BERRY_BUSH, Blocks.BERRY_BUSH_BARE, Blocks.BUSH});
         return blockcolors;
     }
+    
 
     public int func_189991_a(IBlockState p_189991_1_)
     {
