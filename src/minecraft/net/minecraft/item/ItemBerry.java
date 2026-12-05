@@ -73,9 +73,13 @@ public class ItemBerry extends ItemFood
                 give(player, MobEffects.JUMP_BOOST, 30, 0);
                 break;
             default:
-                // red: nothing.
-                // white (numbness), light blue (slow falling), magenta (thorny), purple: not added yet.
+            case WHITE: // numbness
+                give(player, MobEffects.NUMBNESS, 10, 0);
                 break;
+            case MAGENTA: // thorny
+                give(player, MobEffects.THORNY, 30, 0);
+                break;
+                // red: nothing.
         }
     }
 

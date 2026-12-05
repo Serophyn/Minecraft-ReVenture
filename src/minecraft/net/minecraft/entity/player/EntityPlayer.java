@@ -1,13 +1,16 @@
 package net.minecraft.entity.player;
 
-import com.google.common.base.Charsets;
-import com.google.common.collect.Lists;
-import com.mojang.authlib.GameProfile;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+
 import javax.annotation.Nullable;
+
+import com.google.common.base.Charsets;
+import com.google.common.collect.Lists;
+import com.mojang.authlib.GameProfile;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBed;
 import net.minecraft.block.BlockHorizontal;
@@ -52,6 +55,7 @@ import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.network.play.server.SPacketEntityVelocity;
+import net.minecraft.potion.BerryEffects;
 import net.minecraft.scoreboard.IScoreCriteria;
 import net.minecraft.scoreboard.Score;
 import net.minecraft.scoreboard.ScoreObjective;
@@ -231,6 +235,7 @@ public abstract class EntityPlayer extends EntityLivingBase
     public void onUpdate()
     {
         this.noClip = this.isSpectator();
+        BerryEffects.tickFreezing(this);
 
         if (this.isSpectator())
         {
@@ -1125,6 +1130,10 @@ public abstract class EntityPlayer extends EntityLivingBase
      */
     protected void damageEntity(DamageSource damageSrc, float damageAmount)
     {
+    	if (BerryEffects.absorbNumbness(this, damageSrc, damageAmount))
+    	{
+    	    return;
+    	}
         if (!this.isEntityInvulnerable(damageSrc))
         {
             damageAmount = this.applyArmorCalculations(damageSrc, damageAmount);
@@ -1848,6 +1857,10 @@ public abstract class EntityPlayer extends EntityLivingBase
      */
     public void jump()
     {
+    	if (this.isPotionActive(MobEffects.ENCUMBERED))
+    	{
+    	    return;
+    	}
         super.jump();
         this.addStat(StatList.JUMP);
 
@@ -2173,7 +2186,7 @@ public abstract class EntityPlayer extends EntityLivingBase
      */
     public boolean shouldHeal()
     {
-        return this.getHealth() > 0.0F && this.getHealth() < this.getMaxHealth();
+    	return (this.getHealth() > 0.0F && this.getHealth() < this.getMaxHealth()) || BerryEffects.hasNumbnessDebt(this);
     }
 
     public boolean isAllowEdit()

@@ -1,0 +1,166 @@
+package net.minecraft.potion;
+
+import java.util.Random;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.MobEffects;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.EnumSkyBlock;
+import net.minecraft.world.World;
+
+public class BerryEffects
+{
+    /* ---------------- Freezing ---------------- */
+
+    /** Called every tick from EntityPlayer.onUpdate. Checks once a second, server side only. */
+    public static void tickFreezing(EntityPlayer player)
+    {
+        World world = player.worldObj;
+
+        if (world.isRemote || player.ticksExisted % 20 != 0 || player.capabilities.isCreativeMode || player.isSpectator())
+        {
+            return;
+        }
+
+        BlockPos pos = new BlockPos(player.posX, player.posY + 0.5D, player.posZ);
+
+        // Warm enough (torch, fire, lava, furnace...): thaw out.
+        if (world.getLightFor(EnumSkyBlock.BLOCK, pos) >= EffectValues.FREEZING_WARM_LIGHT)
+        {
+            player.removePotionEffect(MobEffects.FREEZING);
+            return;
+        }
+
+        boolean coldBiome = world.getBiomeGenForCoords(pos).isSnowyBiome();
+        boolean outside = world.canSeeSky(pos);
+
+        if (inBlizzard(world, pos) || (coldBiome && outside && !wearsArmor(player)))
+        {
+            player.addPotionEffect(new PotionEffect(MobEffects.FREEZING, EffectValues.FREEZING_DURATION_TICKS, 0, false, true));
+        }
+    }
+
+    /** Placeholder for when blizzards exist. */
+    private static boolean inBlizzard(World world, BlockPos pos)
+    {
+        return false;
+    }
+
+    private static boolean wearsArmor(EntityPlayer player)
+    {
+        for (ItemStack piece : player.inventory.armorInventory)
+        {
+            if (piece != null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /* ---------------- Thorny / Glass Skin ---------------- */
+
+    /** Called from EnchantmentHelper.applyThornEnchantments (melee hits only, like the real enchantment). */
+    public static void applyThornEffects(EntityLivingBase victim, Entity attacker)
+    {
+        if (victim == null || attacker == null || victim.worldObj.isRemote)
+        {
+            return;
+        }
+
+        Random rand = victim.getRNG();
+
+        // Thorny: whoever hit you takes thorns damage.
+        if (victim.isPotionActive(MobEffects.THORNY) && rand.nextFloat() < EffectValues.THORNY_CHANCE)
+        {
+            attacker.attackEntityFrom(DamageSource.causeThornsDamage(victim), thornsDamage(rand));
+        }
+
+        // Glass Skin: you take thorns damage for hitting anything.
+        if (attacker instanceof EntityLivingBase && ((EntityLivingBase)attacker).isPotionActive(MobEffects.GLASS_SKIN) && rand.nextFloat() < EffectValues.GLASS_SKIN_CHANCE)
+        {
+            attacker.attackEntityFrom(DamageSource.causeThornsDamage(victim), thornsDamage(rand));
+        }
+    }
+
+    private static float thornsDamage(Random rand)
+    {
+        return (float)(EffectValues.THORNS_DAMAGE_MIN + rand.nextInt(EffectValues.THORNS_DAMAGE_MAX - EffectValues.THORNS_DAMAGE_MIN + 1));
+    }
+
+    /* ---------------- Vulnerability / Brittle ---------------- */
+
+    /** Vulnerability: keeps only a fraction of whatever armor or enchantments absorbed. */
+    public static float scaleProtection(EntityLivingBase entity, float before, float after)
+    {
+        if (!entity.isPotionActive(MobEffects.VULNERABILITY))
+        {
+            return after;
+        }
+
+        return before - (before - after) * EffectValues.VULNERABILITY_PROTECTION_KEPT;
+    }
+
+    /** Brittle: take extra damage. */
+    public static float applyBrittle(EntityLivingBase entity, float damage)
+    {
+        PotionEffect effect = entity.getActivePotionEffect(MobEffects.BRITTLE);
+
+        if (effect == null)
+        {
+            return damage;
+        }
+
+        return damage * (1.0F + EffectValues.BRITTLE_EXTRA_PER_LEVEL * (float)(effect.getAmplifier() + 1));
+    }
+
+    /* ---------------- Numbness ---------------- */
+
+    /** Returns true if the damage was swallowed into the stored pool instead of hurting you. */
+    public static boolean absorbNumbness(EntityLivingBase entity, DamageSource source, float damage)
+    {
+        if (damage <= 0.0F || !entity.isPotionActive(MobEffects.NUMBNESS) || source == DamageSource.outOfWorld || source == DamageSource.numbnessEnd)
+        {
+            return false;
+        }
+
+        entity.numbnessStoredDamage += damage;
+        return true;
+    }
+
+    public static boolean hasNumbnessDebt(EntityLivingBase entity)
+    {
+        return entity.isPotionActive(MobEffects.NUMBNESS) && entity.numbnessStoredDamage > 0.0F;
+    }
+
+    /** Healing (saturation regen, regeneration...) pays down stored damage first. Returns the healing left over. */
+    public static float payDownNumbness(EntityLivingBase entity, float healAmount)
+    {
+        if (healAmount <= 0.0F || EffectValues.NUMBNESS_HEAL_EFFICIENCY <= 0.0F || !hasNumbnessDebt(entity))
+        {
+            return healAmount;
+        }
+
+        float paid = Math.min(entity.numbnessStoredDamage, healAmount * EffectValues.NUMBNESS_HEAL_EFFICIENCY);
+        entity.numbnessStoredDamage -= paid;
+        return healAmount - paid / EffectValues.NUMBNESS_HEAL_EFFICIENCY;
+    }
+
+    /** The effect ended: everything you stored lands at once. */
+    public static void releaseNumbness(EntityLivingBase entity)
+    {
+        float stored = entity.numbnessStoredDamage;
+        entity.numbnessStoredDamage = 0.0F;
+
+        if (stored > 0.0F && !entity.worldObj.isRemote)
+        {
+            entity.hurtResistantTime = 0; // make sure invulnerability frames don't eat part of it
+            entity.attackEntityFrom(DamageSource.numbnessEnd, stored);
+        }
+    }
+}

@@ -22,7 +22,7 @@ import net.minecraft.world.biome.BiomeTaiga;
 public class BerrySpawns
 {
     /** Global scale: 1.0 = numbers in getRarity as written, 3.0 = everything three times rarer. */
-    private static final float RARITY_SCALE = 1.0F;
+    private static final float RARITY_SCALE = 6.0F;
 
     /** Called once per chunk. Every color rolls on its own. */
     public static void generate(World world, Random rand, BlockPos chunkPos)
@@ -69,10 +69,10 @@ public class BerrySpawns
         switch (color)
         {
             case ORANGE:     return hot ? 6 : 0;                  // hot biomes
-            case RED:        return treesy ? 5 : 0;               // forests, taigas, jungles
-            case BLUE:       return (snowy || taiga) ? 6 : 0;     // winter biomes
+            case RED:        return treesy ? 3 : 0;               // forests, taigas, jungles
+            case BLUE:       return (snowy || taiga) ? 2 : 0;     // winter biomes
             case YELLOW:     return plains ? 25 : 0;              // rare in plains
-            case GRAY:       return snowy ? 25 : 0;               // rare in winter biomes
+            case GRAY:       return snowy ? 15 : 0;               // rare in winter biomes
             case SILVER:     return (hills || beach) ? 10 : 0;    // mountains and beaches
             case LIGHT_BLUE: return hills ? 8 : 0;                // mountains
             case CYAN:       return beach ? 8 : 0;                // beaches

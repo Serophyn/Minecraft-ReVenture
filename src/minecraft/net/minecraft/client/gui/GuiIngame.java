@@ -168,7 +168,10 @@ public class GuiIngame extends Gui
         {
             this.renderSpyglassOverlay(scaledresolution);
         }
-
+        if (this.mc.thePlayer.isPotionActive(MobEffects.FREEZING))
+        {
+            this.renderFreezingOverlay(scaledresolution);
+        }
 
         if (!this.mc.thePlayer.isPotionActive(MobEffects.NAUSEA))
         {
@@ -1056,7 +1059,18 @@ public class GuiIngame extends Gui
         GlStateManager.enableAlpha();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
+    private void renderFreezingOverlay(ScaledResolution scaledRes)
+    {
+        int w = scaledRes.getScaledWidth();
+        int h = scaledRes.getScaledHeight();
+        int edge = h / 3;
 
+        GlStateManager.disableDepth();
+        drawRect(0, 0, w, h, 0x28C8E8FF);
+        this.drawGradientRect(0, 0, w, edge, 0x90C8E8FF, 0x00C8E8FF);
+        this.drawGradientRect(0, h - edge, w, h, 0x00C8E8FF, 0x90C8E8FF);
+        GlStateManager.enableDepth();
+    }
     protected void renderSpyglassOverlay(ScaledResolution scaledRes)
     {
         GlStateManager.disableDepth();

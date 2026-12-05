@@ -24,9 +24,9 @@ public class GameRules
         this.addGameRule("showDeathMessages", "true", GameRules.ValueType.BOOLEAN_VALUE);
         this.addGameRule("randomTickSpeed", "3", GameRules.ValueType.NUMERICAL_VALUE);
         this.addGameRule("sendCommandFeedback", "true", GameRules.ValueType.BOOLEAN_VALUE);
-        this.addGameRule("reducedDebugInfo", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("reducedDebugInfo", "true", GameRules.ValueType.BOOLEAN_VALUE);
         this.addGameRule("spectatorsGenerateChunks", "true", GameRules.ValueType.BOOLEAN_VALUE);
-        this.addGameRule("spawnRadius", "10", GameRules.ValueType.NUMERICAL_VALUE);
+        this.addGameRule("spawnRadius", "0", GameRules.ValueType.NUMERICAL_VALUE);
         this.addGameRule("disableElytraMovementCheck", "false", GameRules.ValueType.BOOLEAN_VALUE);
     }
 

@@ -1,19 +1,22 @@
 package net.minecraft.client.gui;
 
 import java.io.IOException;
+import java.util.List;
+
 import javax.annotation.Nullable;
-import net.minecraft.client.Minecraft;
-import net.minecraft.util.ITabCompleter;
-import net.minecraft.util.TabCompleter;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RayTraceResult;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TextComponentString;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
+
+import com.google.common.collect.Lists;
+
+import net.minecraft.network.play.client.CPacketTabComplete;
+import net.minecraft.util.ITabCompleter;
+import net.minecraft.util.TabCompleter;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.text.ITextComponent;
 
 public class GuiChat extends GuiScreen implements ITabCompleter
 {
@@ -26,6 +29,10 @@ public class GuiChat extends GuiScreen implements ITabCompleter
      */
     private int sentHistoryCursor = -1;
     private TabCompleter tabCompleter;
+    private final List<String> suggestions = Lists.<String>newArrayList();
+    private int suggestionIndex = 0;
+    private int suggestionScroll = 0;
+    private int pendingSuggestionRequests = 0;
 
     /** Chat entry field */
     protected GuiTextField inputField;
@@ -58,7 +65,19 @@ public class GuiChat extends GuiScreen implements ITabCompleter
         this.inputField.setFocused(true);
         this.inputField.setText(this.defaultInputFieldText);
         this.inputField.setCanLoseFocus(false);
-        this.tabCompleter = new GuiChat.ChatTabCompleter(this.inputField);
+        
+        // FIX: Replace GuiChat.ChatTabCompleter with the 1.10.2 TabCompleter implementation
+        this.tabCompleter = new TabCompleter(this.inputField, false)
+        {
+            @Nullable
+            public net.minecraft.util.math.BlockPos getTargetBlockPos()
+            {
+                // Returns null for standard chat (no specific target block like a command block)
+                return null;
+            }
+        };
+        
+        this.updateSuggestions();
     }
 
     /**
@@ -84,6 +103,23 @@ public class GuiChat extends GuiScreen implements ITabCompleter
      */
     protected void keyTyped(char typedChar, int keyCode) throws IOException
     {
+        if (!this.suggestions.isEmpty())
+        {
+            if (keyCode == 15) // Tab: accept the highlighted suggestion
+            {
+                this.applySuggestion();
+                this.updateSuggestions();
+                return;
+            }
+
+            if (keyCode == 200 || keyCode == 208) // Up / Down: move the highlight
+            {
+                int size = this.suggestions.size();
+                this.suggestionIndex = (this.suggestionIndex + (keyCode == 200 ? size - 1 : 1)) % size;
+                return;
+            }
+        }
+
         this.tabCompleter.resetRequested();
 
         if (keyCode == 15)
@@ -120,6 +156,7 @@ public class GuiChat extends GuiScreen implements ITabCompleter
             else
             {
                 this.inputField.textboxKeyTyped(typedChar, keyCode);
+                this.updateSuggestions();
             }
         }
         else
@@ -235,6 +272,7 @@ public class GuiChat extends GuiScreen implements ITabCompleter
     {
         drawRect(2, this.height - 14, this.width - 2, this.height - 2, Integer.MIN_VALUE);
         this.inputField.drawTextBox();
+        this.drawSuggestions();
         ITextComponent itextcomponent = this.mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(), Mouse.getY());
 
         if (itextcomponent != null && itextcomponent.getStyle().getHoverEvent() != null)
@@ -258,51 +296,103 @@ public class GuiChat extends GuiScreen implements ITabCompleter
      */
     public void setCompletions(String... newCompletions)
     {
+        // Responses to live suggestion requests are consumed here; only the newest one is shown.
+        if (this.pendingSuggestionRequests > 0)
+        {
+            --this.pendingSuggestionRequests;
+
+            if (this.pendingSuggestionRequests == 0)
+            {
+                this.receiveSuggestions(newCompletions);
+            }
+
+            return;
+        }
+
         this.tabCompleter.setCompletions(newCompletions);
     }
 
-    public static class ChatTabCompleter extends TabCompleter
+    /** Ask the server what could come next. Only for commands (text starting with a slash). */
+    private void updateSuggestions()
     {
-        private final Minecraft clientInstance = Minecraft.getMinecraft();
+        String text = this.inputField.getText();
+        String prefix = text.substring(0, Math.min(this.inputField.getCursorPosition(), text.length()));
 
-        public ChatTabCompleter(GuiTextField p_i46749_1_)
+        if (prefix.startsWith("/") && this.mc.thePlayer != null)
         {
-            super(p_i46749_1_, false);
+            ++this.pendingSuggestionRequests;
+            this.mc.thePlayer.connection.sendPacket(new CPacketTabComplete(prefix, this.tabCompleter.getTargetBlockPos(), false));
         }
-
-        public void complete()
+        else
         {
-            super.complete();
+            this.suggestions.clear();
+        }
+    }
 
-            if (this.completions.size() > 1)
+    private void receiveSuggestions(String[] matches)
+    {
+        this.suggestions.clear();
+        this.suggestionIndex = 0;
+        this.suggestionScroll = 0;
+
+        for (String match : matches)
+        {
+            if (!match.isEmpty())
             {
-                StringBuilder stringbuilder = new StringBuilder();
-
-                for (String s : this.completions)
-                {
-                    if (stringbuilder.length() > 0)
-                    {
-                        stringbuilder.append(", ");
-                    }
-
-                    stringbuilder.append(s);
-                }
-
-                this.clientInstance.ingameGUI.getChatGUI().printChatMessageWithOptionalDeletion(new TextComponentString(stringbuilder.toString()), 1);
+                this.suggestions.add(match);
             }
         }
+    }
 
-        @Nullable
-        public BlockPos getTargetBlockPos()
+    /** Replaces the word being typed with the highlighted suggestion. */
+    private void applySuggestion()
+    {
+        String choice = this.suggestions.get(this.suggestionIndex);
+        int wordStart = this.inputField.getNthWordFromPosWS(-1, this.inputField.getCursorPosition(), false);
+        this.inputField.deleteFromCursor(wordStart - this.inputField.getCursorPosition());
+        this.inputField.writeText(choice);
+        this.suggestions.clear();
+    }
+
+    /** The box above the input bar. Highlighted entry is yellow. */
+    private void drawSuggestions()
+    {
+        if (this.suggestions.isEmpty())
         {
-            BlockPos blockpos = null;
+            return;
+        }
 
-            if (this.clientInstance.objectMouseOver != null && this.clientInstance.objectMouseOver.typeOfHit == RayTraceResult.Type.BLOCK)
-            {
-                blockpos = this.clientInstance.objectMouseOver.getBlockPos();
-            }
+        int shown = Math.min(this.suggestions.size(), 10);
 
-            return blockpos;
+        if (this.suggestionIndex < this.suggestionScroll)
+        {
+            this.suggestionScroll = this.suggestionIndex;
+        }
+        else if (this.suggestionIndex >= this.suggestionScroll + shown)
+        {
+            this.suggestionScroll = this.suggestionIndex - shown + 1;
+        }
+
+        int textWidth = 0;
+
+        for (String suggestion : this.suggestions)
+        {
+            textWidth = Math.max(textWidth, this.fontRendererObj.getStringWidth(suggestion));
+        }
+
+        String text = this.inputField.getText();
+        int wordStart = Math.min(this.inputField.getNthWordFromPosWS(-1, this.inputField.getCursorPosition(), false), text.length());
+        int x = Math.max(4, Math.min(4 + this.fontRendererObj.getStringWidth(text.substring(0, wordStart)), this.width - textWidth - 8));
+        int bottom = this.height - 14;
+        int top = bottom - shown * 12 - 2;
+
+        drawRect(x - 2, top, x + textWidth + 3, bottom, Integer.MIN_VALUE);
+
+        for (int i = 0; i < shown; ++i)
+        {
+            int index = this.suggestionScroll + i;
+            int color = index == this.suggestionIndex ? 16777045 : 11184810; // yellow / light gray
+            this.fontRendererObj.drawStringWithShadow(this.suggestions.get(index), (float)x, (float)(top + 2 + i * 12), color);
         }
     }
 }
