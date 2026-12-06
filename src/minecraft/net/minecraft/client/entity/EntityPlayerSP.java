@@ -1,5 +1,5 @@
 package net.minecraft.client.entity;
-
+import net.minecraft.client.ClientCommands;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
@@ -350,6 +350,11 @@ public class EntityPlayerSP extends AbstractClientPlayer
      */
     public void sendChatMessage(String message)
     {
+        if (ClientCommands.handle(message))
+        {
+            return;
+        }
+
         this.connection.sendPacket(new CPacketChatMessage(message));
     }
 

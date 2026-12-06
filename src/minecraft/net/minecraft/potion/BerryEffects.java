@@ -6,62 +6,95 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.MobEffects;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.EnumSkyBlock;
+import net.minecraft.world.StormWeather;
 import net.minecraft.world.World;
+import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemStack;
 
 public class BerryEffects
 {
     /* ---------------- Freezing ---------------- */
 
     /** Called every tick from EntityPlayer.onUpdate. Checks once a second, server side only. */
-    public static void tickFreezing(EntityPlayer player)
-    {
-        World world = player.worldObj;
+	/** Called every tick from EntityPlayer.onUpdate. Checks once a second, server side only. */
+	public static void tickFreezing(EntityPlayer player)
+	{
+	    World world = player.worldObj;
 
-        if (world.isRemote || player.ticksExisted % 20 != 0 || player.capabilities.isCreativeMode || player.isSpectator())
-        {
-            return;
-        }
+	    if (world.isRemote || player.ticksExisted % 20 != 0 || player.isSpectator())
+	    {
+	        return;
+	    }
 
-        BlockPos pos = new BlockPos(player.posX, player.posY + 0.5D, player.posZ);
+	    // Damage over time lives here, not in the potion, so refreshing the effect never resets its timer.
+	    if (player.isPotionActive(MobEffects.FREEZING) && player.ticksExisted % EffectValues.FREEZING_DAMAGE_INTERVAL == 0)
+	    {
+	        player.attackEntityFrom(DamageSource.freeze, EffectValues.FREEZING_DAMAGE);
+	    }
 
-        // Warm enough (torch, fire, lava, furnace...): thaw out.
-        if (world.getLightFor(EnumSkyBlock.BLOCK, pos) >= EffectValues.FREEZING_WARM_LIGHT)
-        {
-            player.removePotionEffect(MobEffects.FREEZING);
-            return;
-        }
+	    BlockPos pos = new BlockPos(player.posX, player.posY + 0.5D, player.posZ);
 
-        boolean coldBiome = world.getBiomeGenForCoords(pos).isSnowyBiome();
-        boolean outside = world.canSeeSky(pos);
+	    // Warm enough (torch, fire, lava, furnace...): thaw out.
+	    if (world.getLightFor(EnumSkyBlock.BLOCK, pos) >= EffectValues.FREEZING_WARM_LIGHT)
+	    {
+	        player.removePotionEffect(MobEffects.FREEZING);
+	        player.freezeExposure = 0;
+	        return;
+	    }
 
-        if (inBlizzard(world, pos) || (coldBiome && outside && !wearsArmor(player)))
-        {
-            player.addPotionEffect(new PotionEffect(MobEffects.FREEZING, EffectValues.FREEZING_DURATION_TICKS, 0, false, true));
-        }
-    }
+	    boolean outside = world.canSeeSky(pos);
+	    boolean blizzard = inBlizzard(world, pos);
+	    int warm = countWarmArmor(player);
 
-    /** Placeholder for when blizzards exist. */
-    private static boolean inBlizzard(World world, BlockPos pos)
-    {
-        return false;
-    }
+	    // In a plain snow biome only unprotected players freeze. In a blizzard everyone does, warm armor just takes longer.
+	    boolean exposed = blizzard || (StormWeather.isCold(world, pos) && outside && warm == 0);
 
-    private static boolean wearsArmor(EntityPlayer player)
-    {
-        for (ItemStack piece : player.inventory.armorInventory)
-        {
-            if (piece != null)
-            {
-                return true;
-            }
-        }
+	    if (!exposed)
+	    {
+	        player.freezeExposure = Math.max(0, player.freezeExposure - 40);
+	        return;
+	    }
 
-        return false;
-    }
+	    player.freezeExposure += 20;
+
+	    int graceSeconds = EffectValues.FREEZING_GRACE_UNPROTECTED_SECONDS
+	        + (EffectValues.FREEZING_GRACE_FULL_WARM_SET_SECONDS - EffectValues.FREEZING_GRACE_UNPROTECTED_SECONDS) * warm / 4;
+
+	    if (player.freezeExposure >= graceSeconds * 20)
+	    {
+	        player.addPotionEffect(new PotionEffect(MobEffects.FREEZING, EffectValues.FREEZING_DURATION_TICKS, 0, false, true));
+	    }
+	}
+	
+	/** Outside in a blizzard. Uses canSeeSky, so standing under a tree or a roof still thaws you. */
+	private static boolean inBlizzard(World world, BlockPos pos)
+	{
+	    return StormWeather.getType(world, pos) == StormWeather.Type.BLIZZARD && world.canSeeSky(pos);
+	}
+
+	/** Leather and diamond count as warm. Iron, chainmail and gold are metal and just conduct the cold. */
+	private static int countWarmArmor(EntityPlayer player)
+	{
+	    int count = 0;
+
+	    for (ItemStack piece : player.inventory.armorInventory)
+	    {
+	        if (piece != null && piece.getItem() instanceof ItemArmor)
+	        {
+	            ItemArmor.ArmorMaterial material = ((ItemArmor)piece.getItem()).getArmorMaterial();
+
+	            if (material == ItemArmor.ArmorMaterial.LEATHER || material == ItemArmor.ArmorMaterial.DIAMOND)
+	            {
+	                ++count;
+	            }
+	        }
+	    }
+
+	    return count;
+	}
 
     /* ---------------- Thorny / Glass Skin ---------------- */
 

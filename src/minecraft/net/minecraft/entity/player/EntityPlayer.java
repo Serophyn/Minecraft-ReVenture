@@ -128,6 +128,7 @@ public abstract class EntityPlayer extends EntityLivingBase
     protected int flyToggleTimer;
     public float prevCameraYaw;
     public float cameraYaw;
+    public int freezeExposure;
 
     /**
      * Used by EntityPlayer to prevent too many xp orbs from getting absorbed at once.

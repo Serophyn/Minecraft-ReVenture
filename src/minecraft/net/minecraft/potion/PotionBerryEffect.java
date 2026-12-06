@@ -15,7 +15,7 @@ public class PotionBerryEffect extends Potion
 
     public boolean isReady(int duration, int amplifier)
     {
-        return this.freezing && duration % EffectValues.FREEZING_DAMAGE_INTERVAL == 0;
+        return false; // freezing damage is handled in BerryEffects.tickFreezing
     }
 
     public void performEffect(EntityLivingBase entity, int amplifier)

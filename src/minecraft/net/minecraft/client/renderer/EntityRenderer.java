@@ -1,8 +1,5 @@
 package net.minecraft.client.renderer;
 
-import com.google.common.base.Predicate;
-import com.google.common.base.Predicates;
-import com.google.gson.JsonSyntaxException;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 import java.awt.image.ImageObserver;
@@ -10,8 +7,21 @@ import java.io.IOException;
 import java.nio.FloatBuffer;
 import java.util.List;
 import java.util.Random;
+
 import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.GLContext;
+import org.lwjgl.util.glu.Project;
+
+import com.google.common.base.Predicate;
+import com.google.common.base.Predicates;
+import com.google.gson.JsonSyntaxException;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBed;
 import net.minecraft.block.material.Material;
@@ -22,6 +32,7 @@ import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.MapItemRenderer;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.particle.ParticleManager;
+import net.minecraft.client.particle.RainParticles;
 import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.culling.ICamera;
@@ -67,12 +78,6 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameType;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.Display;
-import org.lwjgl.opengl.GLContext;
-import org.lwjgl.util.glu.Project;
 
 public class EntityRenderer implements IResourceManagerReloadListener
 {
@@ -80,6 +85,10 @@ public class EntityRenderer implements IResourceManagerReloadListener
     private static final ResourceLocation RAIN_TEXTURES = new ResourceLocation("textures/environment/rain.png");
     private static final ResourceLocation SNOW_TEXTURES = new ResourceLocation("textures/environment/snow.png");
     public static boolean anaglyphEnable;
+    
+    private static final float BRIGHTNESS_MAX_BOOST = 0.55F; // 1.0 = vanilla "Bright". Lower = Bright is less like night vision
+    private static final float MOODY_CURVE = 1.35F;          // above 1.0 makes dim light darker. 1.0 = vanilla
+    private static final float MOODY_FLOOR = 0.01F;          // vanilla is 0.03, the minimum light level
 
     /** Anaglyph field (0=R, 1=GB) */
     public static int anaglyphField;
@@ -348,6 +357,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
         ++this.rendererUpdateCount;
         this.itemRenderer.updateEquippedItem();
         this.addRainParticles();
+        RainParticles.spawn(this.mc);
         this.bossColorModifierPrev = this.bossColorModifier;
 
         if (this.mc.ingameGUI.getBossOverlay().shouldDarkenSky())
@@ -870,6 +880,10 @@ public class EntityRenderer implements IResourceManagerReloadListener
         GlStateManager.disableTexture2D();
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
+    
+    public float getFogColorRed() { return this.fogColorRed; }
+    public float getFogColorGreen() { return this.fogColorGreen; }
+    public float getFogColorBlue() { return this.fogColorBlue; }
 
     public void enableLightmap()
     {
@@ -984,7 +998,11 @@ public class EntityRenderer implements IResourceManagerReloadListener
                         f10 = 1.0F;
                     }
 
-                    float f16 = this.mc.gameSettings.gammaSetting;
+                    f8 = (float)Math.pow((double)f8, (double)MOODY_CURVE);
+                    f9 = (float)Math.pow((double)f9, (double)MOODY_CURVE);
+                    f10 = (float)Math.pow((double)f10, (double)MOODY_CURVE);
+
+                    float f16 = this.mc.gameSettings.gammaSetting * BRIGHTNESS_MAX_BOOST;
                     float f17 = 1.0F - f8;
                     float f13 = 1.0F - f9;
                     float f14 = 1.0F - f10;
@@ -994,9 +1012,9 @@ public class EntityRenderer implements IResourceManagerReloadListener
                     f8 = f8 * (1.0F - f16) + f17 * f16;
                     f9 = f9 * (1.0F - f16) + f13 * f16;
                     f10 = f10 * (1.0F - f16) + f14 * f16;
-                    f8 = f8 * 0.96F + 0.03F;
-                    f9 = f9 * 0.96F + 0.03F;
-                    f10 = f10 * 0.96F + 0.03F;
+                    f8 = f8 * (1.0F - MOODY_FLOOR) + MOODY_FLOOR;
+                    f9 = f9 * (1.0F - MOODY_FLOOR) + MOODY_FLOOR;
+                    f10 = f10 * (1.0F - MOODY_FLOOR) + MOODY_FLOOR;
 
                     if (f8 > 1.0F)
                     {
@@ -1668,7 +1686,11 @@ public class EntityRenderer implements IResourceManagerReloadListener
                             blockpos$mutableblockpos.set(l1, k2, k1);
                             float f2 = biome.getFloatTemperature(blockpos$mutableblockpos);
 
-                            if (world.getBiomeProvider().getTemperatureAtHeight(f2, j2) >= 0.15F)
+                            if (RainParticles.isActive(this.mc) && world.getBiomeProvider().getTemperatureAtHeight(f2, j2) >= 0.15F)
+                            {
+                                // vanilla rain streaks are replaced by particles
+                            }
+                            else if (world.getBiomeProvider().getTemperatureAtHeight(f2, j2) >= 0.15F)
                             {
                                 if (j1 != 0)
                                 {
@@ -1930,6 +1952,15 @@ public class EntityRenderer implements IResourceManagerReloadListener
             this.fogColorGreen = f17;
             this.fogColorBlue = f7;
         }
+        float storm = RainParticles.getStormStrength();
+
+        if (storm > 0.0F)
+        {
+            float[] stormColor = RainParticles.getStormColor();
+            this.fogColorRed = this.fogColorRed * (1.0F - storm) + stormColor[0] * storm;
+            this.fogColorGreen = this.fogColorGreen * (1.0F - storm) + stormColor[1] * storm;
+            this.fogColorBlue = this.fogColorBlue * (1.0F - storm) + stormColor[2] * storm;
+        }
 
         GlStateManager.clearColor(this.fogColorRed, this.fogColorGreen, this.fogColorBlue, 0.0F);
     }
@@ -2030,6 +2061,15 @@ public class EntityRenderer implements IResourceManagerReloadListener
                 GlStateManager.setFogStart(f * 0.05F);
                 GlStateManager.setFogEnd(Math.min(f, 192.0F) * 0.5F);
             }
+        }
+        float storm = RainParticles.getStormStrength();
+
+        if (storm > 0.0F && iblockstate.getMaterial() != Material.WATER && iblockstate.getMaterial() != Material.LAVA)
+        {
+            float far = this.farPlaneDistance;
+            GlStateManager.setFog(GlStateManager.FogMode.LINEAR);
+            GlStateManager.setFogStart((startCoords == -1 ? 0.0F : far * 0.75F) * (1.0F - storm));
+            GlStateManager.setFogEnd(far + (Math.min(RainParticles.getStormVisibility(), far) - far) * storm);
         }
 
         GlStateManager.enableColorMaterial();

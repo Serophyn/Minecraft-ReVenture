@@ -62,6 +62,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.audio.MusicTicker;
 import net.minecraft.client.audio.SoundHandler;
+import net.minecraft.client.discord.DiscordPresence;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiChat;
@@ -594,6 +595,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         GlStateManager.viewport(0, 0, this.displayWidth, this.displayHeight);
         this.effectRenderer = new ParticleManager(this.theWorld, this.renderEngine);
         this.checkGLError("Post startup");
+        DiscordPresence.start(this.gameSettings.discordApplicationId);
         this.ingameGUI = new GuiIngame(this);
 
         if (this.serverName != null)
@@ -1089,6 +1091,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         }
         finally
         {
+        	DiscordPresence.stop();
             Display.destroy();
 
             if (!this.hasCrashed)
@@ -1763,6 +1766,8 @@ public class Minecraft implements IThreadListener, ISnooperInfo
      */
     public void runTick() throws IOException
     {
+    	DiscordPresence.tick(this, this.session);
+
         if (this.rightClickDelayTimer > 0)
         {
             --this.rightClickDelayTimer;

@@ -3,10 +3,12 @@ package net.minecraft.potion;
 public class EffectValues
 {
     // Freezing
-    public static final int FREEZING_DURATION_TICKS = 100;  // refreshed every second while you are cold
+    public static final int FREEZING_DURATION_TICKS = 60;  // refreshed every second while you are cold
     public static final int FREEZING_DAMAGE_INTERVAL = 40;  // ticks between damage hits
     public static final float FREEZING_DAMAGE = 1.0F;       // half a heart per hit
     public static final int FREEZING_WARM_LIGHT = 10;       // block light at or above this thaws you
+    public static final int FREEZING_GRACE_UNPROTECTED_SECONDS = 3;    // exposure time before the effect starts, with no warm armor
+    public static final int FREEZING_GRACE_FULL_WARM_SET_SECONDS = 15; // ...with four pieces of leather or diamond
 
     // Thorny / Glass Skin
     public static final float THORNY_CHANCE = 0.5F;

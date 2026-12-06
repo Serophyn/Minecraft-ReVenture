@@ -1,11 +1,5 @@
 package net.minecraft.client.settings;
 
-import com.google.common.base.Splitter;
-import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
-import com.google.gson.Gson;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileWriter;
@@ -18,6 +12,22 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.ArrayUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.Display;
+
+import com.google.common.base.Splitter;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import com.google.gson.Gson;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiNewChat;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -31,13 +41,6 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.datafix.FixTypes;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.EnumDifficulty;
-import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang3.ArrayUtils;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.Display;
 
 public class GameSettings
 {
@@ -158,6 +161,7 @@ public class GameSettings
 
     /** The lastServer string. */
     public String lastServer;
+    public String discordApplicationId = "";
 
     /** Smooth Camera Toggle */
     public boolean smoothCamera;
@@ -197,8 +201,8 @@ public class GameSettings
 
         this.renderDistanceChunks = mcIn.isJava64bit() ? 12 : 8;
         this.loadOptions();
+        
     }
-
     public GameSettings()
     {
         this.keyBindings = (KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines,this.keyBindSwapHands, this.keyBindSpyglass}, this.keyBindsHotbar);
@@ -788,6 +792,10 @@ public class GameSettings
                     {
                         this.lastServer = s2;
                     }
+                    if ("discordApplicationId".equals(s1))
+                    {
+                        this.discordApplicationId = s2;
+                    }
 
                     if ("lang".equals(s1))
                     {
@@ -1088,6 +1096,11 @@ public class GameSettings
             printwriter.println("realmsNotifications:" + this.realmsNotifications);
             printwriter.println("enableWeakAttacks:" + this.field_189422_N);
             printwriter.println("autoJump:" + this.field_189989_R);
+            
+            if (!this.discordApplicationId.isEmpty())
+            {
+                printwriter.println("discordApplicationId:" + this.discordApplicationId);
+            }
 
             for (KeyBinding keybinding : this.keyBindings)
             {

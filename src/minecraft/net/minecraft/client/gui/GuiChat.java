@@ -32,7 +32,6 @@ public class GuiChat extends GuiScreen implements ITabCompleter
     private final List<String> suggestions = Lists.<String>newArrayList();
     private int suggestionIndex = 0;
     private int suggestionScroll = 0;
-    private int pendingSuggestionRequests = 0;
 
     /** Chat entry field */
     protected GuiTextField inputField;
@@ -65,8 +64,7 @@ public class GuiChat extends GuiScreen implements ITabCompleter
         this.inputField.setFocused(true);
         this.inputField.setText(this.defaultInputFieldText);
         this.inputField.setCanLoseFocus(false);
-        
-        // FIX: Replace GuiChat.ChatTabCompleter with the 1.10.2 TabCompleter implementation
+
         this.tabCompleter = new TabCompleter(this.inputField, false)
         {
             @Nullable
@@ -76,7 +74,7 @@ public class GuiChat extends GuiScreen implements ITabCompleter
                 return null;
             }
         };
-        
+
         this.updateSuggestions();
     }
 
@@ -103,16 +101,20 @@ public class GuiChat extends GuiScreen implements ITabCompleter
      */
     protected void keyTyped(char typedChar, int keyCode) throws IOException
     {
-        if (!this.suggestions.isEmpty())
+        if (this.inputField.getText().startsWith("/"))
         {
             if (keyCode == 15) // Tab: accept the highlighted suggestion
             {
-                this.applySuggestion();
-                this.updateSuggestions();
+                if (!this.suggestions.isEmpty())
+                {
+                    this.applySuggestion();
+                    this.updateSuggestions();
+                }
+
                 return;
             }
 
-            if (keyCode == 200 || keyCode == 208) // Up / Down: move the highlight
+            if (!this.suggestions.isEmpty() && (keyCode == 200 || keyCode == 208)) // Up / Down: move the highlight
             {
                 int size = this.suggestions.size();
                 this.suggestionIndex = (this.suggestionIndex + (keyCode == 200 ? size - 1 : 1)) % size;
@@ -292,20 +294,13 @@ public class GuiChat extends GuiScreen implements ITabCompleter
     }
 
     /**
-     * Sets the list of tab completions, as long as they were previously requested.
+     * Sets the list of tab completions. For command text, the live suggestion box shows whatever the server sends.
      */
     public void setCompletions(String... newCompletions)
     {
-        // Responses to live suggestion requests are consumed here; only the newest one is shown.
-        if (this.pendingSuggestionRequests > 0)
+        if (this.inputField.getText().startsWith("/"))
         {
-            --this.pendingSuggestionRequests;
-
-            if (this.pendingSuggestionRequests == 0)
-            {
-                this.receiveSuggestions(newCompletions);
-            }
-
+            this.receiveSuggestions(newCompletions);
             return;
         }
 
@@ -320,7 +315,6 @@ public class GuiChat extends GuiScreen implements ITabCompleter
 
         if (prefix.startsWith("/") && this.mc.thePlayer != null)
         {
-            ++this.pendingSuggestionRequests;
             this.mc.thePlayer.connection.sendPacket(new CPacketTabComplete(prefix, this.tabCompleter.getTargetBlockPos(), false));
         }
         else
@@ -342,15 +336,27 @@ public class GuiChat extends GuiScreen implements ITabCompleter
                 this.suggestions.add(match);
             }
         }
+
+        // Client-side commands aren't known to the server, so add them here.
+        String text = this.inputField.getText();
+        String typed = text.substring(0, Math.min(this.inputField.getCursorPosition(), text.length())).toLowerCase();
+
+        if (!typed.contains(" ") && "/discordrpc".startsWith(typed) && !this.suggestions.contains("/discordrpc"))
+        {
+            this.suggestions.add("/discordrpc");
+            java.util.Collections.sort(this.suggestions);
+        }
     }
 
-    /** Replaces the word being typed with the highlighted suggestion. */
+    
+    /** Replaces the word being typed with the highlighted suggestion, then adds a space ready for the next argument. */
     private void applySuggestion()
     {
         String choice = this.suggestions.get(this.suggestionIndex);
         int wordStart = this.inputField.getNthWordFromPosWS(-1, this.inputField.getCursorPosition(), false);
         this.inputField.deleteFromCursor(wordStart - this.inputField.getCursorPosition());
         this.inputField.writeText(choice);
+        this.inputField.writeText(" ");
         this.suggestions.clear();
     }
 

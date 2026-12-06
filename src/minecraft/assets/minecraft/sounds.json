@@ -3861,6 +3861,12 @@
       "random/click"
     ]
   },
+"weather.blizzard": {
+    "category": "weather",
+    "sounds": [
+        "ambient/weather/blizzardwind"
+    ]
+},
   "weather.rain": {
     "sounds": [
       "ambient/weather/rain1",
