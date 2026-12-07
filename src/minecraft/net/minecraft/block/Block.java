@@ -1350,6 +1350,8 @@ public class Block
         registerBlock(218, "berry_bush", (new BlockBerryBush(true)).setUnlocalizedName("berryBush"));
         registerBlock(219, "berry_bush_bare", (new BlockBerryBush(false)).setUnlocalizedName("berryBushBare"));
         registerBlock(220, "bush", (new BlockSimpleBush()).setUnlocalizedName("bush"));
+        registerBlock(221, "copper_ore", (new BlockModOre(false)).setUnlocalizedName("oreCopper"));
+        registerBlock(222, "ruby_ore", (new BlockModOre(true)).setUnlocalizedName("oreRuby"));
         REGISTRY.validateKey();
 
         for (Block block15 : REGISTRY)

@@ -6,13 +6,13 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.MobEffects;
+import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.StormWeather;
 import net.minecraft.world.World;
-import net.minecraft.item.ItemArmor;
-import net.minecraft.item.ItemStack;
 
 public class BerryEffects
 {
@@ -26,6 +26,14 @@ public class BerryEffects
 
 	    if (world.isRemote || player.ticksExisted % 20 != 0 || player.isSpectator())
 	    {
+	        return;
+	    }
+
+	    // Creative players are immune, and lose any freezing they already had.
+	    if (player.capabilities.isCreativeMode)
+	    {
+	        player.removePotionEffect(MobEffects.FREEZING);
+	        player.freezeExposure = 0;
 	        return;
 	    }
 
@@ -47,10 +55,16 @@ public class BerryEffects
 
 	    boolean outside = world.canSeeSky(pos);
 	    boolean blizzard = inBlizzard(world, pos);
+	    boolean snowBiome = world.getBiomeGenForCoords(pos).isSnowyBiome();
 	    int warm = countWarmArmor(player);
 
-	    // In a plain snow biome only unprotected players freeze. In a blizzard everyone does, warm armor just takes longer.
-	    boolean exposed = blizzard || (StormWeather.isCold(world, pos) && outside && warm == 0);
+	    // Plain freezing: only real snow biomes, only without any warm armor. A blizzard gets everyone, warm armor just takes longer.
+	    boolean exposed = blizzard || (snowBiome && outside && warm == 0);
+
+	    if (EffectValues.DEBUG_FREEZING)
+	    {
+	        System.out.println("[Freezing] blizzard=" + blizzard + " snowBiome=" + snowBiome + " outside=" + outside + " warmArmor=" + warm + " exposed=" + exposed + " exposure=" + player.freezeExposure);
+	    }
 
 	    if (!exposed)
 	    {
@@ -67,7 +81,7 @@ public class BerryEffects
 	    {
 	        player.addPotionEffect(new PotionEffect(MobEffects.FREEZING, EffectValues.FREEZING_DURATION_TICKS, 0, false, true));
 	    }
-	}
+	}	
 	
 	/** Outside in a blizzard. Uses canSeeSky, so standing under a tree or a roof still thaws you. */
 	private static boolean inBlizzard(World world, BlockPos pos)
@@ -75,7 +89,7 @@ public class BerryEffects
 	    return StormWeather.getType(world, pos) == StormWeather.Type.BLIZZARD && world.canSeeSky(pos);
 	}
 
-	/** Leather and diamond count as warm. Iron, chainmail and gold are metal and just conduct the cold. */
+	/** Leather and diamond count as warm. Iron, chainmail, gold and copper are metal and just conduct the cold. */
 	private static int countWarmArmor(EntityPlayer player)
 	{
 	    int count = 0;

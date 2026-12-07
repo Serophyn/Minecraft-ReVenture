@@ -430,6 +430,14 @@ public class BiomeDecorator
                 BlockPos blockpos3 = this.chunkPos.add(j10, j17, i14);
                 (new WorldGenLiquids(Blocks.FLOWING_LAVA)).generate(worldIn, random, blockpos3);
             }
+         // Copper: rare, small veins in the lower half of the world (about one vein per two chunks)
+            if (random.nextInt(2) == 0)
+            {
+                this.genStandardOre1(worldIn, random, 8, new WorldGenMinable(Blocks.COPPER_ORE.getDefaultState(), 8), 10, 60);
+            }
+
+            // Rubies: single blocks at every height in every biome, the same number of attempts as emeralds
+            this.genStandardOre1(worldIn, random, 3 + random.nextInt(6), new WorldGenMinable(Blocks.RUBY_ORE.getDefaultState(), 1), 1, 255);
         }
     }
 

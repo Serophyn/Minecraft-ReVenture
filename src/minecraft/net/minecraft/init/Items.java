@@ -221,6 +221,17 @@ public class Items
     public static final Item BEETROOT;
     public static final Item BEETROOT_SOUP;
     public static final Item[] BERRIES_BY_COLOR = new Item[16];
+    public static final Item COPPER_INGOT;
+    public static final Item COPPER_SHOVEL;
+    public static final Item COPPER_PICKAXE;
+    public static final Item COPPER_AXE;
+    public static final Item COPPER_SWORD;
+    public static final Item COPPER_HOE;
+    public static final Item COPPER_HELMET;
+    public static final Item COPPER_CHESTPLATE;
+    public static final Item COPPER_LEGGINGS;
+    public static final Item COPPER_BOOTS;
+    public static final Item RUBY;
 
     private static Item getRegisteredItem(String name)
     {
@@ -449,6 +460,17 @@ public class Items
             BEETROOT_SEEDS = getRegisteredItem("beetroot_seeds");
             BEETROOT = getRegisteredItem("beetroot");
             BEETROOT_SOUP = getRegisteredItem("beetroot_soup");
+            COPPER_INGOT = getRegisteredItem("copper_ingot");
+            COPPER_SHOVEL = getRegisteredItem("copper_shovel");
+            COPPER_PICKAXE = getRegisteredItem("copper_pickaxe");
+            COPPER_AXE = getRegisteredItem("copper_axe");
+            COPPER_SWORD = getRegisteredItem("copper_sword");
+            COPPER_HOE = getRegisteredItem("copper_hoe");
+            COPPER_HELMET = getRegisteredItem("copper_helmet");
+            COPPER_CHESTPLATE = getRegisteredItem("copper_chestplate");
+            COPPER_LEGGINGS = getRegisteredItem("copper_leggings");
+            COPPER_BOOTS = getRegisteredItem("copper_boots");
+            RUBY = getRegisteredItem("ruby");
             for (EnumDyeColor c : EnumDyeColor.values())
             {
                 BERRIES_BY_COLOR[c.getMetadata()] = getRegisteredItem("berries_" + c.getName());

@@ -2,7 +2,6 @@ package net.minecraft.client.particle;
 
 import java.util.Random;
 
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.MovingSoundBlizzard;
 import net.minecraft.entity.Entity;
@@ -22,6 +21,7 @@ public class RainParticles
     private static final int BLIZZARD_PARTICLES = 150;
     private static final int BLIZZARD_RADIUS = 6;
     private static final double BLIZZARD_SPEED = 1.2D;    // blocks per tick, sideways
+    private static final double SANDSTORM_SPEED = 1.2D;    // blocks per tick, sideways
     private static final int SANDSTORM_PARTICLES = 140;   // per tick at full sandstorm
     private static final float BLIZZARD_VISIBILITY = 16.0F;   // blocks you can see in a full blizzard
     private static final float SANDSTORM_VISIBILITY = 10.0F;  // blocks you can see in a full sandstorm
@@ -202,7 +202,6 @@ public class RainParticles
 
     private static void spawnStorm(Minecraft mc, World world, Entity viewer)
     {
-    	
         if (stormStrength < 0.05F)
         {
             return;
@@ -217,41 +216,21 @@ public class RainParticles
         }
 
         int count = randomRound(amount);
+        double speed = sand ? SANDSTORM_SPEED : BLIZZARD_SPEED;
+        String sprite = sand ? "minecraft:particle/dust" : "minecraft:particle/snowflake";
 
-        if (sand)
-        {
-            for (int i = 0; i < count; ++i)
-            {
-                double x = viewer.posX + (RAND.nextDouble() * 2.0D - 1.0D) * (double)RADIUS;
-                double y = viewer.posY - 3.0D + RAND.nextDouble() * 11.0D;
-                double z = viewer.posZ + (RAND.nextDouble() * 2.0D - 1.0D) * (double)RADIUS;
-
-                if (!isInStorm(world, new BlockPos(x, y, z)))
-                {
-                    continue;
-                }
-
-                mc.effectRenderer.addEffect(new ParticleRainStreak(world, x, y, z,
-                    -0.75D + RAND.nextDouble() * 0.15D, -0.02D - RAND.nextDouble() * 0.04D, 0.2D + RAND.nextDouble() * 0.1D,
-                    0.85F, 0.70F, 0.45F, 0.5F, 0.035F, 0.7F, 30, 0.03F));
-            }
-
-            return;
-        }
-
-        // Blizzard: flakes arrive in gusty clumps that all move the same way.
+        // Gusty clumps that all move the same way
         int clumps = Math.max(1, count / 10);
         int perClump = Math.max(1, count / clumps);
 
         for (int c = 0; c < clumps; ++c)
         {
-            // Spawn mostly upwind of you so the clumps sweep across your view
             double cx = viewer.posX + RAND.nextDouble() * 2.0D * (double)BLIZZARD_RADIUS - (double)BLIZZARD_RADIUS * 0.4D;
             double cy = viewer.posY - 2.0D + RAND.nextDouble() * 8.0D;
             double cz = viewer.posZ + (RAND.nextDouble() * 2.0D - 1.0D) * (double)BLIZZARD_RADIUS;
 
-            double vx = -(BLIZZARD_SPEED * 0.8D + RAND.nextDouble() * BLIZZARD_SPEED * 0.4D);
-            double vy = -0.10D - RAND.nextDouble() * 0.08D;
+            double vx = -(speed * 0.8D + RAND.nextDouble() * speed * 0.4D);
+            double vy = (sand ? -0.03D : -0.10D) - RAND.nextDouble() * 0.06D;
             double vz = 0.25D + RAND.nextDouble() * 0.15D;
 
             for (int i = 0; i < perClump; ++i)
@@ -267,7 +246,7 @@ public class RainParticles
 
                 mc.effectRenderer.addEffect(new ParticleSnowflake(world, x, y, z,
                     vx + RAND.nextGaussian() * 0.04D, vy + RAND.nextGaussian() * 0.02D, vz + RAND.nextGaussian() * 0.03D,
-                    24, 0.04F));
+                    24, 0.04F, sprite));
             }
         }
     }

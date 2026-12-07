@@ -1,6 +1,6 @@
 package net.minecraft.client.gui;
 
-import com.google.common.collect.Lists;
+import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.Closeable;
 import java.io.IOException;
@@ -11,6 +11,18 @@ import java.util.Date;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import javax.imageio.ImageIO;
+
+import org.apache.commons.io.Charsets;
+import org.apache.commons.io.IOUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.lwjgl.opengl.GLContext;
+import org.lwjgl.util.glu.Project;
+
+import com.google.common.collect.Lists;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -28,12 +40,6 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.demo.DemoWorldServer;
 import net.minecraft.world.storage.ISaveFormat;
 import net.minecraft.world.storage.WorldInfo;
-import org.apache.commons.io.Charsets;
-import org.apache.commons.io.IOUtils;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.lwjgl.opengl.GLContext;
-import org.lwjgl.util.glu.Project;
 
 public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
 {
@@ -552,21 +558,10 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
         int k = 30;
         this.drawGradientRect(0, 0, this.width, this.height, -2130706433, 16777215);
         this.drawGradientRect(0, 0, this.width, this.height, 0, Integer.MIN_VALUE);
-        this.mc.getTextureManager().bindTexture(MINECRAFT_TITLE_TEXTURES);
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-
-        if ((double)this.updateCounter < 1.0E-4D)
+        this.drawTitle();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);        
         {
-            this.drawTexturedModalRect(j + 0, 30, 0, 0, 99, 44);
-            this.drawTexturedModalRect(j + 99, 30, 129, 0, 27, 44);
-            this.drawTexturedModalRect(j + 99 + 26, 30, 126, 0, 3, 44);
-            this.drawTexturedModalRect(j + 99 + 26 + 3, 30, 99, 0, 26, 44);
-            this.drawTexturedModalRect(j + 155, 30, 0, 45, 155, 44);
-        }
-        else
-        {
-            this.drawTexturedModalRect(j + 0, 30, 0, 0, 155, 44);
-            this.drawTexturedModalRect(j + 155, 30, 0, 45, 155, 44);
+           
         }
 
         GlStateManager.pushMatrix();
@@ -606,6 +601,48 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
             this.realmsNotification.drawScreen(mouseX, mouseY, partialTicks);
         }
     }
+    
+    private static final ResourceLocation TITLE_TEXTURE = new ResourceLocation("textures/gui/title/title.png");
+    private static final int TITLE_WIDTH = 1003; // how wide the logo is drawn, in GUI pixels
+    private int titleTexWidth = -1;
+    private int titleTexHeight = 0;
+
+    private void drawTitle()
+    {
+        if (this.titleTexWidth < 0)
+        {
+            this.titleTexWidth = 0;
+
+            try (IResource resource = this.mc.getResourceManager().getResource(TITLE_TEXTURE))
+            {
+                BufferedImage image = ImageIO.read(resource.getInputStream());
+                this.titleTexWidth = image.getWidth();
+                this.titleTexHeight = image.getHeight();
+            }
+            catch (IOException e)
+            {
+                ;
+            }
+        }
+
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+
+        if (this.titleTexWidth > 0)
+        {
+            int drawHeight = Math.round((float)TITLE_WIDTH * (float)this.titleTexHeight / (float)this.titleTexWidth);
+            this.mc.getTextureManager().bindTexture(TITLE_TEXTURE);
+            drawModalRectWithCustomSizedTexture(this.width / 2 - TITLE_WIDTH / 2, 30 + (44 - drawHeight) / 2, 0.0F, 0.0F, TITLE_WIDTH, drawHeight, (float)TITLE_WIDTH, (float)drawHeight);
+        }
+        else
+        {
+            // title.png is missing: fall back to the vanilla two-piece logo
+            int j = this.width / 2 - 137;
+            this.mc.getTextureManager().bindTexture(MINECRAFT_TITLE_TEXTURES);
+            this.drawTexturedModalRect(j + 0, 30, 0, 0, 155, 44);
+            this.drawTexturedModalRect(j + 155, 30, 0, 45, 155, 44);
+        }
+    }
+    
 
     /**
      * Called when the mouse is clicked. Args : mouseX, mouseY, clickedButton

@@ -266,6 +266,8 @@ public class Blocks
     public static final Block BERRY_BUSH;
     public static final Block BERRY_BUSH_BARE;
     public static final Block BUSH;
+    public static final Block COPPER_ORE;
+    public static final Block RUBY_ORE;
 
     @Nullable
 
@@ -517,6 +519,8 @@ public class Blocks
             BERRY_BUSH = getRegisteredBlock("berry_bush");
             BERRY_BUSH_BARE = getRegisteredBlock("berry_bush_bare");
             BUSH = getRegisteredBlock("bush");
+            COPPER_ORE = getRegisteredBlock("copper_ore");
+            RUBY_ORE = getRegisteredBlock("ruby_ore");
             CACHE.clear();
         }
     }

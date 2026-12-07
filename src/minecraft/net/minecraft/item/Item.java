@@ -693,6 +693,8 @@ public class Item
         registerItemBlock(Blocks.CRAFTING_TABLE);
         registerItemBlock(Blocks.FARMLAND);
         registerItemBlock(Blocks.FURNACE);
+        registerItemBlock(Blocks.COPPER_ORE);
+        registerItemBlock(Blocks.RUBY_ORE);
         registerItemBlock(Blocks.LADDER);
         registerItemBlock(Blocks.RAIL);
         registerItemBlock(Blocks.STONE_STAIRS);
@@ -721,6 +723,7 @@ public class Item
         registerItemBlock(Blocks.LIT_PUMPKIN);
         registerItemBlock(Blocks.TRAPDOOR);
         registerItemBlock(Blocks.MONSTER_EGG, (new ItemMultiTexture(Blocks.MONSTER_EGG, Blocks.MONSTER_EGG, new Function<ItemStack, String>()
+        
         {
             @Nullable
             public String apply(@Nullable ItemStack p_apply_1_)
@@ -1053,6 +1056,17 @@ public class Item
         registerItem(2266, "record_11", (new ItemRecord("11", SoundEvents.RECORD_11)).setUnlocalizedName("record"));
         registerItem(2267, "record_wait", (new ItemRecord("wait", SoundEvents.RECORD_WAIT)).setUnlocalizedName("record"));
         registerItem(450, "spyglass", (new ItemSpyglass()).setUnlocalizedName("spyglass"));
+        registerItem(500, "copper_ingot", (new Item()).setUnlocalizedName("ingotCopper").setCreativeTab(CreativeTabs.MATERIALS));
+        registerItem(501, "copper_shovel", (new ItemSpade(Item.ToolMaterial.COPPER)).setUnlocalizedName("shovelCopper"));
+        registerItem(502, "copper_pickaxe", (new ItemPickaxe(Item.ToolMaterial.COPPER)).setUnlocalizedName("pickaxeCopper"));
+        registerItem(503, "copper_axe", (new ItemAxe(Item.ToolMaterial.COPPER)).setUnlocalizedName("hatchetCopper"));
+        registerItem(504, "copper_sword", (new ItemSword(Item.ToolMaterial.COPPER)).setUnlocalizedName("swordCopper"));
+        registerItem(505, "copper_hoe", (new ItemHoe(Item.ToolMaterial.COPPER)).setUnlocalizedName("hoeCopper"));
+        registerItem(506, "copper_helmet", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.HEAD)).setUnlocalizedName("helmetCopper"));
+        registerItem(507, "copper_chestplate", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.CHEST)).setUnlocalizedName("chestplateCopper"));
+        registerItem(508, "copper_leggings", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.LEGS)).setUnlocalizedName("leggingsCopper"));
+        registerItem(509, "copper_boots", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.FEET)).setUnlocalizedName("bootsCopper"));
+        registerItem(510, "ruby", (new Item()).setUnlocalizedName("ruby").setCreativeTab(CreativeTabs.MATERIALS));
         for (EnumDyeColor c : EnumDyeColor.values())
         {
         	registerItem(451 + c.getMetadata(), "berries_" + c.getName(),
@@ -1089,11 +1103,12 @@ public class Item
 
     public static enum ToolMaterial
     {
-        WOOD(0, 59, 2.0F, 0.0F, 15),
-        STONE(1, 131, 4.0F, 1.0F, 5),
-        IRON(2, 250, 6.0F, 2.0F, 14),
-        DIAMOND(3, 1561, 8.0F, 3.0F, 10),
-        GOLD(0, 32, 12.0F, 0.0F, 22);
+    	WOOD(0, 59, 2.0F, 0.0F, 15),
+    	STONE(1, 131, 4.0F, 1.0F, 5),
+    	IRON(3, 250, 6.0F, 2.0F, 14),
+    	DIAMOND(4, 1561, 8.0F, 3.0F, 10),
+    	GOLD(0, 32, 12.0F, 0.0F, 22),
+    	COPPER(2, 190, 5.0F, 1.5F, 8);
 
         private final int harvestLevel;
         private final int maxUses;
@@ -1137,7 +1152,11 @@ public class Item
 
         public Item getRepairItem()
         {
-            return this == WOOD ? Item.getItemFromBlock(Blocks.PLANKS) : (this == STONE ? Item.getItemFromBlock(Blocks.COBBLESTONE) : (this == GOLD ? Items.GOLD_INGOT : (this == IRON ? Items.IRON_INGOT : (this == DIAMOND ? Items.DIAMOND : null))));
+        	if (this == COPPER)
+        	{
+        	    return Items.COPPER_INGOT;
+        	}   
+        	return this == WOOD ? Item.getItemFromBlock(Blocks.PLANKS) : (this == STONE ? Item.getItemFromBlock(Blocks.COBBLESTONE) : (this == GOLD ? Items.GOLD_INGOT : (this == IRON ? Items.IRON_INGOT : (this == DIAMOND ? Items.DIAMOND : null))));
         }
     }
 }

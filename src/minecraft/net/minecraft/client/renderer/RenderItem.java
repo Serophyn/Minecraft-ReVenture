@@ -1019,6 +1019,19 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerItem(Items.CAULDRON, "cauldron");
         this.registerItem(Items.ENDER_EYE, "ender_eye");
         this.registerItem(Items.SPECKLED_MELON, "speckled_melon");
+        this.registerItem(Items.COPPER_INGOT, "copper_ingot");
+        this.registerItem(Items.COPPER_SHOVEL, "copper_shovel");
+        this.registerItem(Items.COPPER_PICKAXE, "copper_pickaxe");
+        this.registerItem(Items.COPPER_AXE, "copper_axe");
+        this.registerItem(Items.COPPER_SWORD, "copper_sword");
+        this.registerItem(Items.COPPER_HOE, "copper_hoe");
+        this.registerItem(Items.COPPER_HELMET, "copper_helmet");
+        this.registerItem(Items.COPPER_CHESTPLATE, "copper_chestplate");
+        this.registerItem(Items.COPPER_LEGGINGS, "copper_leggings");
+        this.registerItem(Items.COPPER_BOOTS, "copper_boots");
+        this.registerItem(Items.RUBY, "ruby");
+        this.registerBlock(Blocks.COPPER_ORE, "copper_ore");
+        this.registerBlock(Blocks.RUBY_ORE, "ruby_ore");
         for (int i = 0; i < 16; ++i)
         {
             this.registerBlock(Blocks.BERRY_BUSH, i, "berry_bush");
