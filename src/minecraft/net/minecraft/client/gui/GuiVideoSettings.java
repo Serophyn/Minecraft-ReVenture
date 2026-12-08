@@ -27,6 +27,7 @@ public class GuiVideoSettings extends GuiScreen
      */
     public void initGui()
     {
+    	GameSettings.Options.GUI_SCALE.setValueMax((float)ScaledResolution.getMaxScale(this.mc));
         this.screenTitle = I18n.format("options.videoTitle", new Object[0]);
         this.buttonList.clear();
         this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height - 27, I18n.format("gui.done", new Object[0])));

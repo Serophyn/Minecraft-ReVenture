@@ -45,6 +45,7 @@ public class CraftingManager
         (new RecipesArmor()).addRecipes(this);
         (new RecipesDyes()).addRecipes(this);
         (new RecipesCopper()).addRecipes(this);
+        (new RecipesBerries()).addRecipes(this);
         this.recipes.add(new RecipesArmorDyes());
         this.recipes.add(new RecipeBookCloning());
         this.recipes.add(new RecipesMapCloning());

@@ -1067,6 +1067,16 @@ public class Item
         registerItem(508, "copper_leggings", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.LEGS)).setUnlocalizedName("leggingsCopper"));
         registerItem(509, "copper_boots", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.FEET)).setUnlocalizedName("bootsCopper"));
         registerItem(510, "ruby", (new Item()).setUnlocalizedName("ruby").setCreativeTab(CreativeTabs.MATERIALS));
+        registerItem(520, "jar", (new Item()).setUnlocalizedName("jar").setCreativeTab(CreativeTabs.MATERIALS));
+
+        for (EnumDyeColor c : EnumDyeColor.values())
+        {
+            int i = c.getMetadata();
+            // Jars of jam: double the time and one level higher than the berry or raisin. You get the jar back.
+            registerItem(521 + i, "jam_" + c.getName(), (new ItemBerryProduct(c, false, 2.0F, 1, 6, true)).setUnlocalizedName("jam_" + c.getName()).setCreativeTab(CreativeTabs.FOOD));
+            registerItem(537 + i, "raisin_jam_" + c.getName(), (new ItemBerryProduct(c, true, 2.0F, 1, 6, true)).setUnlocalizedName("raisin_jam_" + c.getName()).setCreativeTab(CreativeTabs.FOOD));
+            registerItem(553 + i, "raisins_" + c.getName(), (new ItemBerryProduct(c, true, 1.0F, 0, 2, false)).setUnlocalizedName("raisins_" + c.getName()).setCreativeTab(CreativeTabs.FOOD));
+        }
         for (EnumDyeColor c : EnumDyeColor.values())
         {
         	registerItem(451 + c.getMetadata(), "berries_" + c.getName(),

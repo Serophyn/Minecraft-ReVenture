@@ -64,4 +64,15 @@ public class ScaledResolution
     {
         return this.scaleFactor;
     }
+    public static int getMaxScale(Minecraft mc)
+    {
+        int scale = 1;
+
+        while (mc.displayWidth / (scale + 1) >= 320 && mc.displayHeight / (scale + 1) >= 240)
+        {
+            ++scale;
+        }
+
+        return scale;
+    }
 }

@@ -312,6 +312,10 @@ public class GameSettings
             this.renderDistanceChunks = (int)value;
             this.mc.renderGlobal.setDisplayListEntitiesDirty();
         }
+        if (settingsOption == GameSettings.Options.GUI_SCALE)
+        {
+            this.guiScale = (int)value;
+        }
     }
 
     /**
@@ -470,6 +474,10 @@ public class GameSettings
 
     public float getOptionFloatValue(GameSettings.Options settingOption)
     {
+    	if (settingOption == GameSettings.Options.GUI_SCALE)
+    	{
+    	    return (float)this.guiScale;
+    	}
         return settingOption == GameSettings.Options.FOV ? this.fovSetting : (settingOption == GameSettings.Options.GAMMA ? this.gammaSetting : (settingOption == GameSettings.Options.SATURATION ? this.saturation : (settingOption == GameSettings.Options.SENSITIVITY ? this.mouseSensitivity : (settingOption == GameSettings.Options.CHAT_OPACITY ? this.chatOpacity : (settingOption == GameSettings.Options.CHAT_HEIGHT_FOCUSED ? this.chatHeightFocused : (settingOption == GameSettings.Options.CHAT_HEIGHT_UNFOCUSED ? this.chatHeightUnfocused : (settingOption == GameSettings.Options.CHAT_SCALE ? this.chatScale : (settingOption == GameSettings.Options.CHAT_WIDTH ? this.chatWidth : (settingOption == GameSettings.Options.FRAMERATE_LIMIT ? (float)this.limitFramerate : (settingOption == GameSettings.Options.MIPMAP_LEVELS ? (float)this.mipmapLevels : (settingOption == GameSettings.Options.RENDER_DISTANCE ? (float)this.renderDistanceChunks : 0.0F)))))))))));
     }
 
@@ -597,6 +605,7 @@ public class GameSettings
         }
         else if (settingOption == GameSettings.Options.GRAPHICS)
         {
+        	
             if (this.fancyGraphics)
             {
                 return s + I18n.format("options.graphics.fancy", new Object[0]);
@@ -611,6 +620,7 @@ public class GameSettings
         {
             return settingOption == GameSettings.Options.ATTACK_INDICATOR ? s + getTranslation(ATTACK_INDICATORS, this.attackIndicator) : s;
         }
+        
     }
 
     /**
@@ -1222,7 +1232,7 @@ public class GameSettings
         RENDER_CLOUDS("options.renderClouds", false, false),
         GRAPHICS("options.graphics", false, false),
         AMBIENT_OCCLUSION("options.ao", false, false),
-        GUI_SCALE("options.guiScale", false, false),
+        GUI_SCALE("options.guiScale", true, false, 0.0F, 6.0F, 1.0F),
         PARTICLES("options.particles", false, false),
         CHAT_VISIBILITY("options.chat.visibility", false, false),
         CHAT_COLOR("options.chat.color", false, true),
@@ -1248,6 +1258,7 @@ public class GameSettings
         SHOW_SUBTITLES("options.showSubtitles", false, true),
         REALMS_NOTIFICATIONS("options.realmsNotifications", false, true),
         AUTO_JUMP("options.autoJump", false, true);
+    	
 
         private final boolean enumFloat;
         private final boolean enumBoolean;

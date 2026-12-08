@@ -603,7 +603,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
     }
     
     private static final ResourceLocation TITLE_TEXTURE = new ResourceLocation("textures/gui/title/title.png");
-    private static final int TITLE_WIDTH = 1003; // how wide the logo is drawn, in GUI pixels
+    private static final int TITLE_WIDTH = 299; // how wide the logo is drawn, in GUI pixels
     private int titleTexWidth = -1;
     private int titleTexHeight = 0;
 

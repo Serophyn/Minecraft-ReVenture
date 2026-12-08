@@ -64,6 +64,10 @@ public class FurnaceRecipes
         this.addSmeltingRecipeForBlock(Blocks.REDSTONE_ORE, new ItemStack(Items.REDSTONE), 0.7F);
         this.addSmeltingRecipeForBlock(Blocks.LAPIS_ORE, new ItemStack(Items.DYE, 1, EnumDyeColor.BLUE.getDyeDamage()), 0.2F);
         this.addSmeltingRecipeForBlock(Blocks.QUARTZ_ORE, new ItemStack(Items.QUARTZ), 0.2F);
+        for (EnumDyeColor c : EnumDyeColor.values())
+        {
+            this.addSmelting(Items.BERRIES_BY_COLOR[c.getMetadata()], new ItemStack(Items.RAISINS_BY_COLOR[c.getMetadata()]), 0.1F);
+        }
     }
 
     /**

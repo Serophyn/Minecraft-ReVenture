@@ -141,6 +141,10 @@ public class Items
     public static final Item MUTTON;
     public static final Item COOKED_MUTTON;
     public static final Item RABBIT;
+    public static final Item JAR;
+    public static final Item[] JAM_BY_COLOR = new Item[16];
+    public static final Item[] JARRED_JAM_BY_COLOR = new Item[16];
+    public static final Item[] RAISINS_BY_COLOR = new Item[16];
     public static final Item COOKED_RABBIT;
     public static final Item RABBIT_STEW;
     public static final Item RABBIT_FOOT;
@@ -232,6 +236,7 @@ public class Items
     public static final Item COPPER_LEGGINGS;
     public static final Item COPPER_BOOTS;
     public static final Item RUBY;
+    public static final Item[] RAISIN_JAM_BY_COLOR = new Item[16];
 
     private static Item getRegisteredItem(String name)
     {
@@ -474,6 +479,14 @@ public class Items
             for (EnumDyeColor c : EnumDyeColor.values())
             {
                 BERRIES_BY_COLOR[c.getMetadata()] = getRegisteredItem("berries_" + c.getName());
+            }
+            JAR = getRegisteredItem("jar");
+
+            for (EnumDyeColor c : EnumDyeColor.values())
+            {
+                JAM_BY_COLOR[c.getMetadata()] = getRegisteredItem("jam_" + c.getName());
+                RAISIN_JAM_BY_COLOR[c.getMetadata()] = getRegisteredItem("raisin_jam_" + c.getName());
+                RAISINS_BY_COLOR[c.getMetadata()] = getRegisteredItem("raisins_" + c.getName());
             }
         }
     }

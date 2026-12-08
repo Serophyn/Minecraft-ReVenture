@@ -1032,6 +1032,14 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerItem(Items.RUBY, "ruby");
         this.registerBlock(Blocks.COPPER_ORE, "copper_ore");
         this.registerBlock(Blocks.RUBY_ORE, "ruby_ore");
+        this.registerItem(Items.JAR, "jar");
+
+        for (EnumDyeColor c : EnumDyeColor.values())
+        {
+            this.registerItem(Items.JAM_BY_COLOR[c.getMetadata()], "jam_" + c.getName());
+            this.registerItem(Items.RAISIN_JAM_BY_COLOR[c.getMetadata()], "raisin_jam_" + c.getName());
+            this.registerItem(Items.RAISINS_BY_COLOR[c.getMetadata()], "raisins_" + c.getName());
+        }
         for (int i = 0; i < 16; ++i)
         {
             this.registerBlock(Blocks.BERRY_BUSH, i, "berry_bush");
