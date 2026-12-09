@@ -1,8 +1,10 @@
 package net.minecraft.world;
 
 import javax.annotation.Nullable;
+
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.DynamicLights;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -80,6 +82,8 @@ public class ChunkCache implements IBlockAccess
     {
         int i = this.getLightForExt(EnumSkyBlock.SKY, pos);
         int j = this.getLightForExt(EnumSkyBlock.BLOCK, pos);
+        
+        j = Math.max(j, DynamicLights.getLight(pos));
 
         if (j < lightValue)
         {

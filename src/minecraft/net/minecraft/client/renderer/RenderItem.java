@@ -363,6 +363,13 @@ public class RenderItem implements IResourceManagerReloadListener
 
     protected void renderItemModelIntoGUI(ItemStack stack, int x, int y, IBakedModel bakedmodel)
     {
+    	
+    	// The lantern is 3D everywhere except the inventory, where it shows a flat sprite.
+    	if (stack != null && stack.getItem() == Item.getItemFromBlock(Blocks.LANTERN))
+    	{
+    	    bakedmodel = this.itemModelMesher.getItemModel(new ItemStack(stack.getItem(), 1, 1));
+    	}
+    	
         GlStateManager.pushMatrix();
         this.textureManager.bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
         this.textureManager.getTexture(TextureMap.LOCATION_BLOCKS_TEXTURE).setBlurMipmap(false, false);
@@ -1033,6 +1040,8 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerBlock(Blocks.COPPER_ORE, "copper_ore");
         this.registerBlock(Blocks.RUBY_ORE, "ruby_ore");
         this.registerItem(Items.JAR, "jar");
+        this.registerBlock(Blocks.LANTERN, 0, "lantern");
+        this.registerBlock(Blocks.LANTERN, 1, "lantern_2d"); // the flat inventory version	
 
         for (EnumDyeColor c : EnumDyeColor.values())
         {

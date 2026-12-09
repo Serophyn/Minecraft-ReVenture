@@ -24,5 +24,6 @@ public class RecipesCopper
         manager.addShapelessRecipe(new ItemStack(Blocks.GRAVEL), new Object[] {Blocks.STONE});
         Item spyglass = Item.getByNameOrId("spyglass");
         manager.addRecipe(new ItemStack(spyglass), new Object[] {"R", "C", "C", 'R', Items.RUBY, 'C', Items.COPPER_INGOT});	
+        manager.addRecipe(new ItemStack(Blocks.LANTERN), new Object[] {" C ", "CTC", " C ", 'C', Items.IRON_INGOT, 'T', Blocks.TORCH});
     }
 }

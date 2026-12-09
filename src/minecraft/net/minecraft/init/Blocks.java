@@ -268,6 +268,7 @@ public class Blocks
     public static final Block BUSH;
     public static final Block COPPER_ORE;
     public static final Block RUBY_ORE;
+    public static final Block LANTERN;
 
     @Nullable
 
@@ -521,6 +522,7 @@ public class Blocks
             BUSH = getRegisteredBlock("bush");
             COPPER_ORE = getRegisteredBlock("copper_ore");
             RUBY_ORE = getRegisteredBlock("ruby_ore");
+            LANTERN = getRegisteredBlock("lantern");
             CACHE.clear();
         }
     }

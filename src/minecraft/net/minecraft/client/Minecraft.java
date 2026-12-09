@@ -89,6 +89,7 @@ import net.minecraft.client.network.NetHandlerLoginClient;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.client.particle.ParticleManager;
 import net.minecraft.client.renderer.BlockRendererDispatcher;
+import net.minecraft.client.renderer.DynamicLights;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.ItemRenderer;
@@ -596,6 +597,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         this.effectRenderer = new ParticleManager(this.theWorld, this.renderEngine);
         this.checkGLError("Post startup");
         DiscordPresence.start(this.gameSettings.discordApplicationId);
+        DynamicLights.tick(this);
         this.ingameGUI = new GuiIngame(this);
 
         if (this.serverName != null)
