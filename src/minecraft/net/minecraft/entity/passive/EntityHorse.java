@@ -1543,6 +1543,7 @@ public class EntityHorse extends EntityAnimal implements IInventoryChangedListen
         entityhorse1.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(d0 / 3.0D);
         return entityhorse1;
     }
+    
 
     @Nullable
 
@@ -1780,7 +1781,8 @@ public class EntityHorse extends EntityAnimal implements IInventoryChangedListen
      */
     private double getModifiedMovementSpeed()
     {
-        return (0.44999998807907104D + this.rand.nextDouble() * 0.3D + this.rand.nextDouble() * 0.3D + this.rand.nextDouble() * 0.3D) * 0.25D;
+        // Vanilla starts at 0.45, which makes some horses painfully slow. A higher floor removes those.
+        return (0.70D + this.rand.nextDouble() * 0.25D + this.rand.nextDouble() * 0.25D + this.rand.nextDouble() * 0.25D) * 0.25D;
     }
 
     public boolean isSkeletonTrap()

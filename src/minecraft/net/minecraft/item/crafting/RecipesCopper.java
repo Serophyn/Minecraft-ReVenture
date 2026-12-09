@@ -1,6 +1,8 @@
 package net.minecraft.item.crafting;
 
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
 public class RecipesCopper
@@ -19,5 +21,8 @@ public class RecipesCopper
         manager.addRecipe(new ItemStack(Items.COPPER_CHESTPLATE), new Object[] {"X X", "XXX", "XXX", 'X', ingot});
         manager.addRecipe(new ItemStack(Items.COPPER_LEGGINGS), new Object[] {"XXX", "X X", "X X", 'X', ingot});
         manager.addRecipe(new ItemStack(Items.COPPER_BOOTS), new Object[] {"X X", "X X", 'X', ingot});
+        manager.addShapelessRecipe(new ItemStack(Blocks.GRAVEL), new Object[] {Blocks.STONE});
+        Item spyglass = Item.getByNameOrId("spyglass");
+        manager.addRecipe(new ItemStack(spyglass), new Object[] {"R", "C", "C", 'R', Items.RUBY, 'C', Items.COPPER_INGOT});	
     }
 }

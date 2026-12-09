@@ -1,6 +1,8 @@
 package net.minecraft.client.gui;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.GameSettings;
@@ -11,9 +13,17 @@ public class GuiVideoSettings extends GuiScreen
     protected String screenTitle = "Video Settings";
     private final GameSettings guiGameSettings;
     private GuiListExtended optionsRowList;
+    private int tab = 0;
 
-    /** An array of all of GameSettings.Options's video options. */
-    private static final GameSettings.Options[] VIDEO_OPTIONS = new GameSettings.Options[] {GameSettings.Options.GRAPHICS, GameSettings.Options.RENDER_DISTANCE, GameSettings.Options.AMBIENT_OCCLUSION, GameSettings.Options.FRAMERATE_LIMIT, GameSettings.Options.ANAGLYPH, GameSettings.Options.VIEW_BOBBING, GameSettings.Options.GUI_SCALE, GameSettings.Options.ATTACK_INDICATOR, GameSettings.Options.GAMMA, GameSettings.Options.RENDER_CLOUDS, GameSettings.Options.PARTICLES, GameSettings.Options.USE_FULLSCREEN, GameSettings.Options.ENABLE_VSYNC, GameSettings.Options.MIPMAP_LEVELS, GameSettings.Options.USE_VBO, GameSettings.Options.ENTITY_SHADOWS};
+    /** One name per tab. Add a name here and a row in TAB_OPTIONS to add a tab. */
+    private static final String[] TAB_NAMES = new String[] {"Video", "Graphics", "Accessibility"};
+
+    private static final GameSettings.Options[][] TAB_OPTIONS = new GameSettings.Options[][]
+    {
+        {GameSettings.Options.USE_FULLSCREEN, GameSettings.Options.ENABLE_VSYNC, GameSettings.Options.FRAMERATE_LIMIT, GameSettings.Options.RENDER_DISTANCE, GameSettings.Options.GUI_SCALE, GameSettings.Options.GAMMA},
+        {GameSettings.Options.GRAPHICS, GameSettings.Options.AMBIENT_OCCLUSION, GameSettings.Options.RENDER_CLOUDS, GameSettings.Options.PARTICLES, GameSettings.Options.MIPMAP_LEVELS, GameSettings.Options.USE_VBO, GameSettings.Options.ENTITY_SHADOWS},
+        {GameSettings.Options.VIEW_BOBBING, GameSettings.Options.ATTACK_INDICATOR, GameSettings.Options.ANAGLYPH}
+    };
 
     public GuiVideoSettings(GuiScreen parentScreenIn, GameSettings gameSettingsIn)
     {
@@ -21,68 +31,62 @@ public class GuiVideoSettings extends GuiScreen
         this.guiGameSettings = gameSettingsIn;
     }
 
-    /**
-     * Adds the buttons (and other controls) to the screen in question. Called when the GUI is displayed and when the
-     * window resizes, the buttonList is cleared beforehand.
-     */
     public void initGui()
     {
-    	GameSettings.Options.GUI_SCALE.setValueMax((float)ScaledResolution.getMaxScale(this.mc));
+        GameSettings.Options.GUI_SCALE.setValueMax((float)ScaledResolution.getMaxScale(this.mc));
         this.screenTitle = I18n.format("options.videoTitle", new Object[0]);
         this.buttonList.clear();
         this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height - 27, I18n.format("gui.done", new Object[0])));
 
-        if (OpenGlHelper.vboSupported)
-        {
-            this.optionsRowList = new GuiOptionsRowList(this.mc, this.width, this.height, 32, this.height - 32, 25, VIDEO_OPTIONS);
-        }
-        else
-        {
-            GameSettings.Options[] agamesettings$options = new GameSettings.Options[VIDEO_OPTIONS.length - 1];
-            int i = 0;
+        int tabWidth = 100;
+        int gap = 4;
+        int left = this.width / 2 - (TAB_NAMES.length * tabWidth + (TAB_NAMES.length - 1) * gap) / 2;
 
-            for (GameSettings.Options gamesettings$options : VIDEO_OPTIONS)
+        for (int i = 0; i < TAB_NAMES.length; ++i)
+        {
+            GuiButton tabButton = new GuiButton(300 + i, left + i * (tabWidth + gap), 28, tabWidth, 20, TAB_NAMES[i]);
+            tabButton.enabled = i != this.tab; // the open tab is greyed out
+            this.buttonList.add(tabButton);
+        }
+
+        List<GameSettings.Options> options = new ArrayList<GameSettings.Options>();
+
+        for (GameSettings.Options option : TAB_OPTIONS[this.tab])
+        {
+            if (option != GameSettings.Options.USE_VBO || OpenGlHelper.vboSupported)
             {
-                if (gamesettings$options == GameSettings.Options.USE_VBO)
-                {
-                    break;
-                }
-
-                agamesettings$options[i] = gamesettings$options;
-                ++i;
+                options.add(option);
             }
-
-            this.optionsRowList = new GuiOptionsRowList(this.mc, this.width, this.height, 32, this.height - 32, 25, agamesettings$options);
         }
+
+        this.optionsRowList = new GuiOptionsRowList(this.mc, this.width, this.height, 54, this.height - 32, 25, options.toArray(new GameSettings.Options[options.size()]));
     }
 
-    /**
-     * Handles mouse input.
-     */
     public void handleMouseInput() throws IOException
     {
         super.handleMouseInput();
         this.optionsRowList.handleMouseInput();
     }
 
-    /**
-     * Called by the controls from the buttonList when activated. (Mouse pressed for buttons)
-     */
     protected void actionPerformed(GuiButton button) throws IOException
     {
-        if (button.enabled)
+        if (!button.enabled)
         {
-            if (button.id == 200)
-            {
-                this.mc.gameSettings.saveOptions();
-                this.mc.displayGuiScreen(this.parentGuiScreen);
-            }
+            return;
+        }
+
+        if (button.id == 200)
+        {
+            this.mc.gameSettings.saveOptions();
+            this.mc.displayGuiScreen(this.parentGuiScreen);
+        }
+        else if (button.id >= 300 && button.id < 300 + TAB_NAMES.length)
+        {
+            this.tab = button.id - 300;
+            this.initGui();
         }
     }
 
-    /**
-     * Called when the mouse is clicked. Args : mouseX, mouseY, clickedButton
-     */
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
     {
         int i = this.guiGameSettings.guiScale;
@@ -92,15 +96,10 @@ public class GuiVideoSettings extends GuiScreen
         if (this.guiGameSettings.guiScale != i)
         {
             ScaledResolution scaledresolution = new ScaledResolution(this.mc);
-            int j = scaledresolution.getScaledWidth();
-            int k = scaledresolution.getScaledHeight();
-            this.setWorldAndResolution(this.mc, j, k);
+            this.setWorldAndResolution(this.mc, scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
         }
     }
 
-    /**
-     * Called when a mouse button is released.
-     */
     protected void mouseReleased(int mouseX, int mouseY, int state)
     {
         int i = this.guiGameSettings.guiScale;
@@ -110,15 +109,10 @@ public class GuiVideoSettings extends GuiScreen
         if (this.guiGameSettings.guiScale != i)
         {
             ScaledResolution scaledresolution = new ScaledResolution(this.mc);
-            int j = scaledresolution.getScaledWidth();
-            int k = scaledresolution.getScaledHeight();
-            this.setWorldAndResolution(this.mc, j, k);
+            this.setWorldAndResolution(this.mc, scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
         }
     }
 
-    /**
-     * Draws the screen and all the components in it.
-     */
     public void drawScreen(int mouseX, int mouseY, float partialTicks)
     {
         this.drawDefaultBackground();

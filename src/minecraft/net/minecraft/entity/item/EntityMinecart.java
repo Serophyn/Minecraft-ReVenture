@@ -448,7 +448,7 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
      */
     protected double getMaximumSpeed()
     {
-        return 0.4D;
+        return 0.8D;
     }
 
     /**
@@ -670,8 +670,8 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
             if (d15 > 0.01D)
             {
                 double d16 = 0.06D;
-                this.motionX += this.motionX / d15 * 0.06D;
-                this.motionZ += this.motionZ / d15 * 0.06D;
+                this.motionX += this.motionX / d15 * 0.12D;
+                this.motionZ += this.motionZ / d15 * 0.12D;
             }
             else if (blockrailbase$enumraildirection == BlockRailBase.EnumRailDirection.EAST_WEST)
             {

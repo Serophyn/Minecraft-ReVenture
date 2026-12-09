@@ -51,6 +51,7 @@ public class FurnaceRecipes
         this.addSmeltingRecipe(new ItemStack(Blocks.SPONGE, 1, 1), new ItemStack(Blocks.SPONGE, 1, 0), 0.15F);
         this.addSmelting(Items.CHORUS_FRUIT, new ItemStack(Items.CHORUS_FRUIT_POPPED), 0.1F);
         this.addSmeltingRecipeForBlock(Blocks.COPPER_ORE, new ItemStack(Items.COPPER_INGOT), 0.7F);
+        this.addSmeltingRecipeForBlock(Blocks.GRAVEL, new ItemStack(Blocks.SAND), 0.1F);
 
         for (ItemFishFood.FishType itemfishfood$fishtype : ItemFishFood.FishType.values())
         {
