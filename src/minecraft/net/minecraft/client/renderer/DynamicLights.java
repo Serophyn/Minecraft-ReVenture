@@ -18,8 +18,8 @@ public class DynamicLights
     /** Master switch. A setting can drive this later. */
     public static boolean enabled = true;
 
-    private static final int TORCH_LIGHT = 10;
-    private static final int LANTERN_LIGHT = 14;
+    private static final int TORCH_LIGHT = 5;
+    private static final int LANTERN_LIGHT = 12;
 
     /** Flattened as x, y, z, level per source. Replaced as a whole, because chunk rebuild threads read it. */
     private static volatile int[] sourceData = new int[0];

@@ -1067,7 +1067,7 @@ public class Item
         registerItem(508, "copper_leggings", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.LEGS)).setUnlocalizedName("leggingsCopper"));
         registerItem(509, "copper_boots", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.FEET)).setUnlocalizedName("bootsCopper"));
         registerItem(510, "ruby", (new Item()).setUnlocalizedName("ruby").setCreativeTab(CreativeTabs.MATERIALS));
-        registerItem(520, "jar", (new Item()).setUnlocalizedName("jar").setCreativeTab(CreativeTabs.MATERIALS));
+        registerItem(511, "jar", (new Item()).setUnlocalizedName("jar").setCreativeTab(CreativeTabs.MATERIALS));
 
         for (EnumDyeColor c : EnumDyeColor.values())
         {
