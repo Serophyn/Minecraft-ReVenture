@@ -1,11 +1,17 @@
 package net.minecraft.entity;
 
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
 import javax.annotation.Nullable;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+
 import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.entity.boss.EntityWither;
 import net.minecraft.entity.effect.EntityLightningBolt;
@@ -69,6 +75,7 @@ import net.minecraft.entity.projectile.EntityEgg;
 import net.minecraft.entity.projectile.EntityLargeFireball;
 import net.minecraft.entity.projectile.EntityPotion;
 import net.minecraft.entity.projectile.EntityShulkerBullet;
+import net.minecraft.entity.projectile.EntitySlingshotProjectile;
 import net.minecraft.entity.projectile.EntitySmallFireball;
 import net.minecraft.entity.projectile.EntitySnowball;
 import net.minecraft.entity.projectile.EntitySpectralArrow;
@@ -78,8 +85,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.stats.StatBase;
 import net.minecraft.stats.StatList;
 import net.minecraft.world.World;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 public class EntityList
 {
@@ -328,6 +333,7 @@ public class EntityList
         addMapping(EntityPainting.class, "Painting", 9);
         addMapping(EntityTippedArrow.class, "Arrow", 10);
         addMapping(EntitySnowball.class, "Snowball", 11);
+        addMapping(EntitySlingshotProjectile.class, "SlingshotProjectile", 210);
         addMapping(EntityLargeFireball.class, "Fireball", 12);
         addMapping(EntitySmallFireball.class, "SmallFireball", 13);
         addMapping(EntityEnderPearl.class, "ThrownEnderpearl", 14);

@@ -71,7 +71,8 @@ public abstract class LayerArmorBase<T extends ModelBase> implements LayerRender
                         GlStateManager.color(this.colorR * f, this.colorG * f1, this.colorB * f2, this.alpha);
                         t.render(entityLivingBaseIn, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
                         this.renderer.bindTexture(this.getArmorResource(itemarmor, flag, "overlay"));
-
+                        
+                    case COPPER:
                     case CHAIN:
                     case IRON:
                     case GOLD:

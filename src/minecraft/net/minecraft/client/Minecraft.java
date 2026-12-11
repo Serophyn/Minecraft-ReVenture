@@ -597,7 +597,6 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         this.effectRenderer = new ParticleManager(this.theWorld, this.renderEngine);
         this.checkGLError("Post startup");
         DiscordPresence.start(this.gameSettings.discordApplicationId);
-        DynamicLights.tick(this);
         this.ingameGUI = new GuiIngame(this);
 
         if (this.serverName != null)
@@ -1769,6 +1768,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
     public void runTick() throws IOException
     {
     	DiscordPresence.tick(this, this.session);
+    	DynamicLights.tick(this);
 
         if (this.rightClickDelayTimer > 0)
         {

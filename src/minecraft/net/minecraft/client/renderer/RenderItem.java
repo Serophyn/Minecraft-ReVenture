@@ -1042,6 +1042,7 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerItem(Items.JAR, "jar");
         this.registerBlock(Blocks.LANTERN, 0, "lantern");
         this.registerBlock(Blocks.LANTERN, 1, "lantern_2d"); // the flat inventory version	
+        this.registerItem(Items.SLINGSHOT, "slingshot");
 
         for (EnumDyeColor c : EnumDyeColor.values())
         {

@@ -21,6 +21,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemSlingshot;
 import net.minecraft.item.ItemSpyglass;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
@@ -83,6 +84,30 @@ public class ItemRenderer
 
             GlStateManager.popMatrix();
         }
+    }
+    
+    private void renderCenteredSlingshot(AbstractClientPlayer player, float partialTicks, ItemStack stack, float equipProgress)
+    {
+        float pull = 0.0F;
+
+        if (player.isHandActive() && player.getActiveItemStack() == stack)
+        {
+            pull = ((float)stack.getMaxItemUseDuration() - ((float)player.getItemInUseCount() - partialTicks + 1.0F)) / (float)ItemSlingshot.FULL_CHARGE_TICKS;
+            pull = MathHelper.clamp_float(pull, 0.0F, 1.0F);
+        }
+
+        GlStateManager.pushMatrix();
+        // Centered instead of off to one side. It eases back as it charges and trembles slightly when fully drawn.
+        GlStateManager.translate(0.0F, -0.42F + equipProgress * -0.6F, -0.75F + pull * 0.1F);
+
+        if (pull >= 1.0F)
+        {
+            GlStateManager.translate(MathHelper.sin(((float)player.ticksExisted + partialTicks) * 2.0F) * 0.004F, 0.0F, 0.0F);
+        }
+
+        GlStateManager.enableRescaleNormal();
+        this.renderItemSide(player, stack, ItemCameraTransforms.TransformType.FIRST_PERSON_RIGHT_HAND, false);
+        GlStateManager.popMatrix();
     }
 
     /**
@@ -364,6 +389,12 @@ public class ItemRenderer
 
     public void renderItemInFirstPerson(AbstractClientPlayer p_187457_1_, float p_187457_2_, float p_187457_3_, EnumHand p_187457_4_, float p_187457_5_, @Nullable ItemStack p_187457_6_, float p_187457_7_)
     {
+    	
+    	if (p_187457_6_ != null && p_187457_6_.getItem() instanceof ItemSlingshot)
+    	{
+    	    this.renderCenteredSlingshot(p_187457_1_, p_187457_2_, p_187457_6_, p_187457_7_);
+    	    return;
+    	}
         boolean flag = p_187457_4_ == EnumHand.MAIN_HAND;
         EnumHandSide enumhandside = flag ? p_187457_1_.getPrimaryHand() : p_187457_1_.getPrimaryHand().opposite();
         GlStateManager.pushMatrix();

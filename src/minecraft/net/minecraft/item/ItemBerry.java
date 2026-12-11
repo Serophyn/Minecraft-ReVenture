@@ -1,9 +1,10 @@
 package net.minecraft.item;
 
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 
-public class ItemBerry extends ItemFood
+public class ItemBerry extends ItemFood implements IBerryFood
 {
     private final EnumDyeColor color;
 
@@ -23,5 +24,11 @@ public class ItemBerry extends ItemFood
         {
             BerryEffectTable.apply(player, this.color, false, 0, 1.0F);
         }
+    }
+
+    /** Used by the slingshot: the effect lands on whatever was hit. */
+    public void applyTo(EntityLivingBase target)
+    {
+        BerryEffectTable.apply(target, this.color, false, 0, 1.0F);
     }
 }

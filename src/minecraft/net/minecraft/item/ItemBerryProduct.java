@@ -5,7 +5,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.world.World;
 
-public class ItemBerryProduct extends ItemFood
+public class ItemBerryProduct extends ItemFood implements IBerryFood
 {
     private final EnumDyeColor color;
     private final boolean second;
@@ -22,6 +22,11 @@ public class ItemBerryProduct extends ItemFood
         this.levelBonus = levelBonus;
         this.returnsJar = returnsJar;
         this.setAlwaysEdible();
+    }
+    
+    public void applyTo(EntityLivingBase target)
+    {
+        BerryEffectTable.apply(target, this.color, this.second, this.levelBonus, this.timeMultiplier);
     }
 
     protected void onFoodEaten(ItemStack stack, World worldIn, EntityPlayer player)

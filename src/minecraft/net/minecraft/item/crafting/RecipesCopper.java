@@ -23,7 +23,8 @@ public class RecipesCopper
         manager.addRecipe(new ItemStack(Items.COPPER_BOOTS), new Object[] {"X X", "X X", 'X', ingot});
         manager.addShapelessRecipe(new ItemStack(Blocks.GRAVEL), new Object[] {Blocks.STONE});
         Item spyglass = Item.getByNameOrId("spyglass");
-        manager.addRecipe(new ItemStack(spyglass), new Object[] {"R", "C", "C", 'R', Items.RUBY, 'C', Items.COPPER_INGOT});	
+        manager.addRecipe(new ItemStack(spyglass), new Object[] {"R", "C", "C", 'R', Blocks.GLASS, 'C', Items.GOLD_INGOT});	
         manager.addRecipe(new ItemStack(Blocks.LANTERN), new Object[] {" C ", "CTC", " C ", 'C', Items.IRON_INGOT, 'T', Blocks.TORCH});
+        manager.addRecipe(new ItemStack(Items.SLINGSHOT), new Object[] {"S#S", " S ", " S ", 'S', Items.STICK, '#', Items.STRING});
     }
 }

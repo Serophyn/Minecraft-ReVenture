@@ -7,9 +7,10 @@ public class EffectValues
     public static final int FREEZING_DAMAGE_INTERVAL = 40;  // ticks between damage hits
     public static final float FREEZING_DAMAGE = 1.0F;       // half a heart per hit
     public static final int FREEZING_WARM_LIGHT = 10;       // block light at or above this thaws you
-    public static final int FREEZING_GRACE_UNPROTECTED_SECONDS = 3;    // exposure time before the effect starts, with no warm armor
-    public static final int FREEZING_GRACE_FULL_WARM_SET_SECONDS = 15; // ...with four pieces of leather or diamond
+    public static final int FREEZING_GRACE_UNPROTECTED_SECONDS = 10;    // exposure time before the effect starts, with no warm armor
+    public static final int FREEZING_GRACE_FULL_WARM_SET_SECONDS = 60; // ...with four pieces of leather or diamond
     public static final boolean DEBUG_FREEZING = false; // true prints why you are (or aren't) freezing, once a second
+    public static final boolean SNOW_BIOME_FREEZES = true; // false: only blizzards freeze you
 
     // Thorny / Glass Skin
     public static final float THORNY_CHANCE = 0.5F;

@@ -6,8 +6,8 @@
                          32
                      ],
     "textures":  {
-                     "0":  "items/lantern",
-                     "particle":  "items/lantern"
+                     "0":  "items/lantern_3d",
+                     "particle":  "items/lantern_3d"
                  },
     "elements":  [
                      {

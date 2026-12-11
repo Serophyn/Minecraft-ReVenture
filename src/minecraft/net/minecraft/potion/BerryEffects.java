@@ -59,7 +59,7 @@ public class BerryEffects
 	    int warm = countWarmArmor(player);
 
 	    // Plain freezing: only real snow biomes, only without any warm armor. A blizzard gets everyone, warm armor just takes longer.
-	    boolean exposed = blizzard || (snowBiome && outside && warm == 0);
+	    boolean exposed = blizzard || (EffectValues.SNOW_BIOME_FREEZES && snowBiome && outside && warm == 0);
 
 	    if (EffectValues.DEBUG_FREEZING)
 	    {
