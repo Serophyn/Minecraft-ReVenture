@@ -131,6 +131,9 @@ public class GameSettings
     public KeyBinding keyBindJump = new KeyBinding("key.jump", 57, "key.categories.movement");
     public KeyBinding keyBindSneak = new KeyBinding("key.sneak", 42, "key.categories.movement");
     public KeyBinding keyBindSpyglass = new KeyBinding("key.spyglass", 46, "key.categories.misc");
+    public KeyBinding keyBindVoice = new KeyBinding("key.voice", 47, "key.categories.multiplayer");
+    public boolean voiceEnabled = true;
+    public String voiceDevice = "";
     public KeyBinding keyBindSprint = new KeyBinding("key.sprint", 29, "key.categories.movement");
     public KeyBinding keyBindInventory = new KeyBinding("key.inventory", 18, "key.categories.inventory");
     public KeyBinding keyBindSwapHands = new KeyBinding("key.swapHands", 33, "key.categories.inventory");
@@ -182,7 +185,7 @@ public class GameSettings
 
     public GameSettings(Minecraft mcIn, File optionsFileIn)
     {
-        this.keyBindings = (KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSpyglass}, this.keyBindsHotbar);
+        this.keyBindings = (KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSpyglass, this.keyBindVoice}, this.keyBindsHotbar);
         this.difficulty = EnumDifficulty.NORMAL;
         this.lastServer = "";
         this.fovSetting = 70.0F;
@@ -205,7 +208,7 @@ public class GameSettings
     }
     public GameSettings()
     {
-        this.keyBindings = (KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines,this.keyBindSwapHands, this.keyBindSpyglass}, this.keyBindsHotbar);
+        this.keyBindings = (KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines,this.keyBindSwapHands, this.keyBindSpyglass,  this.keyBindVoice}, this.keyBindsHotbar);
         this.difficulty = EnumDifficulty.NORMAL;
         this.lastServer = "";
         this.fovSetting = 70.0F;
@@ -806,7 +809,15 @@ public class GameSettings
                     {
                         this.discordApplicationId = s2;
                     }
+                    if ("voiceEnabled".equals(s1))
+                    {
+                        this.voiceEnabled = "true".equals(s2);
+                    }
 
+                    if ("voiceDevice".equals(s1))
+                    {
+                        this.voiceDevice = s2;
+                    }
                     if ("lang".equals(s1))
                     {
                         this.language = s2;
@@ -1111,7 +1122,12 @@ public class GameSettings
             {
                 printwriter.println("discordApplicationId:" + this.discordApplicationId);
             }
+            printwriter.println("voiceEnabled:" + this.voiceEnabled);
 
+            if (!this.voiceDevice.isEmpty())
+            {
+                printwriter.println("voiceDevice:" + this.voiceDevice);
+            }
             for (KeyBinding keybinding : this.keyBindings)
             {
                 printwriter.println("key_" + keybinding.getKeyDescription() + ":" + keybinding.getKeyCode());

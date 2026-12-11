@@ -1,6 +1,7 @@
 package net.minecraft.client.gui;
 
 import java.io.IOException;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.audio.SoundHandler;
@@ -10,6 +11,7 @@ import net.minecraft.client.settings.GameSettings;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.voice.VoiceClient;
 
 public class GuiScreenOptionsSounds extends GuiScreen
 {
@@ -51,6 +53,8 @@ public class GuiScreenOptionsSounds extends GuiScreen
         int k = this.height / 6 - 12;
         ++i;
         this.buttonList.add(new GuiOptionButton(201, j, k + 24 * (i >> 1), GameSettings.Options.SHOW_SUBTITLES, this.game_settings_4.getKeyBinding(GameSettings.Options.SHOW_SUBTITLES)));
+        this.buttonList.add(new GuiButton(300, this.width / 2 - 155, this.height / 6 + 132, 150, 20, "Voice Chat: " + (this.mc.gameSettings.voiceEnabled ? "ON" : "OFF")));
+        this.buttonList.add(new GuiButton(301, this.width / 2 + 5, this.height / 6 + 132, 150, 20, "Mic: " + VoiceClient.deviceLabel(this.mc.gameSettings.voiceDevice)));
         this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height / 6 + 168, I18n.format("gui.done", new Object[0])));
     }
 
@@ -70,6 +74,19 @@ public class GuiScreenOptionsSounds extends GuiScreen
             {
                 this.mc.gameSettings.setOptionValue(GameSettings.Options.SHOW_SUBTITLES, 1);
                 button.displayString = this.mc.gameSettings.getKeyBinding(GameSettings.Options.SHOW_SUBTITLES);
+                this.mc.gameSettings.saveOptions();
+            }
+            else if (button.id == 300)
+            {
+                this.mc.gameSettings.voiceEnabled = !this.mc.gameSettings.voiceEnabled;
+                button.displayString = "Voice Chat: " + (this.mc.gameSettings.voiceEnabled ? "ON" : "OFF");
+                this.mc.gameSettings.saveOptions();
+            }
+            else if (button.id == 301)
+            {
+                // Each click moves to the next microphone, then back to Default.
+                this.mc.gameSettings.voiceDevice = VoiceClient.nextDevice(this.mc.gameSettings.voiceDevice);
+                button.displayString = "Mic: " + VoiceClient.deviceLabel(this.mc.gameSettings.voiceDevice);
                 this.mc.gameSettings.saveOptions();
             }
         }

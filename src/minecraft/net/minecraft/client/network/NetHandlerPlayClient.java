@@ -235,6 +235,8 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.village.MerchantRecipeList;
+import net.minecraft.voice.VoiceClient;
+import net.minecraft.voice.VoiceServer;
 import net.minecraft.world.Explosion;
 import net.minecraft.world.GameType;
 import net.minecraft.world.WorldProviderSurface;
@@ -1883,6 +1885,12 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient
     public void handleCustomPayload(SPacketCustomPayload packetIn)
     {
         PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.gameController);
+        
+        if (VoiceServer.CHANNEL.equals(packetIn.getChannelName()))
+        {
+            VoiceClient.receive(this.gameController, packetIn.getBufferData());
+            return;
+        }
 
         if ("MC|TrList".equals(packetIn.getChannelName()))
         {
