@@ -20,6 +20,7 @@ import org.apache.logging.log4j.Logger;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.client.CPacketCustomPayload;
@@ -365,11 +366,18 @@ public class VoiceClient
             return;
         }
 
-        int y = 4;
+        float scale = 3F; // change to 2.0F for double size, etc.
+        int baseX = 4;
+        int baseY = 4;
+        int y = 0;
+
+        GlStateManager.pushMatrix();
+        GlStateManager.translate((float)baseX, (float)baseY, 0.0F);
+        GlStateManager.scale(scale, scale, 1.0F);
 
         if (talking)
         {
-            minecraft.fontRendererObj.drawStringWithShadow("\u00a7c[MIC] \u00a7fTalking", 4.0F, (float)y, 16777215);
+            minecraft.fontRendererObj.drawStringWithShadow("\u00a7c[MIC] \u00a7fTalking", 0.0F, (float)y, 16777215);
             y += 10;
         }
 
@@ -381,10 +389,12 @@ public class VoiceClient
             {
                 Entity entity = minecraft.theWorld.getEntityByID(entry.getKey().intValue());
                 String name = entity != null ? entity.getName() : "Someone";
-                minecraft.fontRendererObj.drawStringWithShadow("\u00a7a> \u00a7f" + name, 4.0F, (float)y, 16777215);
+                minecraft.fontRendererObj.drawStringWithShadow("\u00a7a> \u00a7f" + name, 0.0F, (float)y, 16777215);
                 y += 10;
             }
         }
+
+        GlStateManager.popMatrix();
     }
 
     /* ---------------- audio compression (mu-law) ---------------- */

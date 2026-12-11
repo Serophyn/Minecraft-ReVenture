@@ -51,6 +51,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraft.voice.VoiceClient;
 import net.minecraft.world.border.WorldBorder;
 
 public class GuiIngame extends Gui
@@ -142,6 +143,7 @@ public class GuiIngame extends Gui
     public void renderGameOverlay(float partialTicks)
     {
         ScaledResolution scaledresolution = new ScaledResolution(this.mc);
+        net.minecraft.voice.VoiceClient.drawHud(this.mc, scaledresolution);
         int i = scaledresolution.getScaledWidth();
         int j = scaledresolution.getScaledHeight();
         FontRenderer fontrenderer = this.getFontRenderer();

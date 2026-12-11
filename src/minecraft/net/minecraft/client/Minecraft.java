@@ -1152,6 +1152,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         this.checkGLError("Pre render");
         this.mcProfiler.endStartSection("sound");
         this.mcSoundHandler.setListener(this.thePlayer, this.timer.renderPartialTicks);
+        net.minecraft.voice.VoiceClient.tick(this);
         this.mcProfiler.endSection();
         this.mcProfiler.startSection("render");
         GlStateManager.pushMatrix();

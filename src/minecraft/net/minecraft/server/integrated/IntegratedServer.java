@@ -134,7 +134,7 @@ public class IntegratedServer extends MinecraftServer
     public boolean startServer() throws IOException
     {
         LOGGER.info("Starting integrated minecraft server version 1.10.2");
-        this.setOnlineMode(true);
+        this.setOnlineMode(false);
         this.setCanSpawnAnimals(true);
         this.setCanSpawnNPCs(true);
         this.setAllowPvp(true);
