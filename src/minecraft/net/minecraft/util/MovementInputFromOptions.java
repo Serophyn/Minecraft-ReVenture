@@ -1,5 +1,6 @@
 package net.minecraft.util;
 
+import net.minecraft.client.Freecam;
 import net.minecraft.client.settings.GameSettings;
 
 public class MovementInputFromOptions extends MovementInput
@@ -63,6 +64,17 @@ public class MovementInputFromOptions extends MovementInput
         {
             this.moveStrafe = (float)((double)this.moveStrafe * 0.3D);
             this.moveForward = (float)((double)this.moveForward * 0.3D);
+            if (Freecam.isActive())
+            {
+                this.moveStrafe = 0.0F;
+                this.moveForward = 0.0F;
+                this.jump = false;
+                this.sneak = false;
+                this.forwardKeyDown = false;
+                this.backKeyDown = false;
+                this.leftKeyDown = false;
+                this.rightKeyDown = false;
+            }
         }
     }
 }

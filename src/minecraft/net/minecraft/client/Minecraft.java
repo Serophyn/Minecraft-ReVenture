@@ -1770,6 +1770,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
     {
     	DiscordPresence.tick(this, this.session);
     	DynamicLights.tick(this);
+    	Freecam.tick(this);
 
         if (this.rightClickDelayTimer > 0)
         {
@@ -2182,29 +2183,31 @@ public class Minecraft implements IThreadListener, ISnooperInfo
 
     private void processKeyBinds()
     {
-        for (; this.gameSettings.keyBindTogglePerspective.isPressed(); this.renderGlobal.setDisplayListEntitiesDirty())
-        {
-            ++this.gameSettings.thirdPersonView;
+    	while (this.gameSettings.keyBindTogglePerspective.isPressed())
+    	{
+    	    ++this.gameSettings.thirdPersonView;
 
-            if (this.gameSettings.thirdPersonView > 2)
-            {
-                this.gameSettings.thirdPersonView = 0;
-            }
+    	    if (this.gameSettings.thirdPersonView > 2)
+    	    {
+    	        this.gameSettings.thirdPersonView = 0;
+    	    }
 
-            if (this.gameSettings.thirdPersonView == 0)
-            {
-                this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
-            }
-            else if (this.gameSettings.thirdPersonView == 1)
-            {
-                this.entityRenderer.loadEntityShader((Entity)null);
-            }
-        }
+    	    if (this.gameSettings.thirdPersonView == 0)
+    	    {
+    	        this.entityRenderer.loadEntityShader(this.getRenderViewEntity());
+    	    }
+    	    else if (this.gameSettings.thirdPersonView == 1)
+    	    {
+    	        this.entityRenderer.loadEntityShader((Entity)null);
+    	    }
 
-        while (this.gameSettings.keyBindSmoothCamera.isPressed())
-        {
-            this.gameSettings.smoothCamera = !this.gameSettings.smoothCamera;
-        }
+    	    this.renderGlobal.setDisplayListEntitiesDirty();
+    	}
+
+    	while (this.gameSettings.keyBindFreecam.isPressed())
+    	{
+    	    Freecam.toggle(this);
+    	}
 
         for (int i = 0; i < 9; ++i)
         {
@@ -2298,20 +2301,35 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         }
         else
         {
-            while (this.gameSettings.keyBindAttack.isPressed())
-            {
-                this.clickMouse();
-            }
+        	while (this.gameSettings.keyBindAttack.isPressed())
+        	{
+        	    if (Freecam.isActive())
+        	    {
+        	        return;
+        	    }
 
-            while (this.gameSettings.keyBindUseItem.isPressed())
-            {
-                this.rightClickMouse();
-            }
+        	    this.clickMouse();
+        	}
 
-            while (this.gameSettings.keyBindPickBlock.isPressed())
-            {
-                this.middleClickMouse();
-            }
+        	while (this.gameSettings.keyBindUseItem.isPressed())
+        	{
+        	    if (Freecam.isActive())
+        	    {
+        	        return;
+        	    }
+
+        	    this.rightClickMouse();
+        	}
+
+        	while (this.gameSettings.keyBindPickBlock.isPressed())
+        	{
+        	    if (Freecam.isActive())
+        	    {
+        	        return;
+        	    }
+
+        	    this.middleClickMouse();
+        	}
         }
 
         if (this.gameSettings.keyBindUseItem.isKeyDown() && this.rightClickDelayTimer == 0 && !this.thePlayer.isHandActive())

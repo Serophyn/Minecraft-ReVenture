@@ -1,5 +1,7 @@
 package net.minecraft.client.renderer.entity;
 
+import net.minecraft.client.Freecam;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.model.ModelBiped;
@@ -56,7 +58,9 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer>
      */
     public void doRender(AbstractClientPlayer entity, double x, double y, double z, float entityYaw, float partialTicks)
     {
-        if (!entity.isUser() || this.renderManager.renderViewEntity == entity)
+        boolean isFreecamPlayer = Freecam.isActive() && entity == Minecraft.getMinecraft().thePlayer;
+
+        if (!entity.isUser() || this.renderManager.renderViewEntity == entity || isFreecamPlayer)
         {
             double d0 = y;
 
@@ -205,64 +209,5 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer>
     public void renderLeftArm(AbstractClientPlayer clientPlayer)
     {
         float f = 1.0F;
-        GlStateManager.color(1.0F, 1.0F, 1.0F);
-        float f1 = 0.0625F;
-        ModelPlayer modelplayer = this.getMainModel();
-        this.setModelVisibilities(clientPlayer);
-        GlStateManager.enableBlend();
-        modelplayer.isSneak = false;
-        modelplayer.swingProgress = 0.0F;
-        modelplayer.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, clientPlayer);
-        modelplayer.bipedLeftArm.rotateAngleX = 0.0F;
-        modelplayer.bipedLeftArm.render(0.0625F);
-        modelplayer.bipedLeftArmwear.rotateAngleX = 0.0F;
-        modelplayer.bipedLeftArmwear.render(0.0625F);
-        GlStateManager.disableBlend();
     }
-
-    /**
-     * Sets a simple glTranslate on a LivingEntity.
-     */
-    protected void renderLivingAt(AbstractClientPlayer entityLivingBaseIn, double x, double y, double z)
-    {
-        if (entityLivingBaseIn.isEntityAlive() && entityLivingBaseIn.isPlayerSleeping())
-        {
-            super.renderLivingAt(entityLivingBaseIn, x + (double)entityLivingBaseIn.renderOffsetX, y + (double)entityLivingBaseIn.renderOffsetY, z + (double)entityLivingBaseIn.renderOffsetZ);
-        }
-        else
-        {
-            super.renderLivingAt(entityLivingBaseIn, x, y, z);
-        }
-    }
-
-    protected void rotateCorpse(AbstractClientPlayer entityLiving, float p_77043_2_, float p_77043_3_, float partialTicks)
-    {
-        if (entityLiving.isEntityAlive() && entityLiving.isPlayerSleeping())
-        {
-            GlStateManager.rotate(entityLiving.getBedOrientationInDegrees(), 0.0F, 1.0F, 0.0F);
-            GlStateManager.rotate(this.getDeathMaxRotation(entityLiving), 0.0F, 0.0F, 1.0F);
-            GlStateManager.rotate(270.0F, 0.0F, 1.0F, 0.0F);
-        }
-        else if (entityLiving.isElytraFlying())
-        {
-            super.rotateCorpse(entityLiving, p_77043_2_, p_77043_3_, partialTicks);
-            float f = (float)entityLiving.getTicksElytraFlying() + partialTicks;
-            float f1 = MathHelper.clamp_float(f * f / 100.0F, 0.0F, 1.0F);
-            GlStateManager.rotate(f1 * (-90.0F - entityLiving.rotationPitch), 1.0F, 0.0F, 0.0F);
-            Vec3d vec3d = entityLiving.getLook(partialTicks);
-            double d0 = entityLiving.motionX * entityLiving.motionX + entityLiving.motionZ * entityLiving.motionZ;
-            double d1 = vec3d.xCoord * vec3d.xCoord + vec3d.zCoord * vec3d.zCoord;
-
-            if (d0 > 0.0D && d1 > 0.0D)
-            {
-                double d2 = (entityLiving.motionX * vec3d.xCoord + entityLiving.motionZ * vec3d.zCoord) / (Math.sqrt(d0) * Math.sqrt(d1));
-                double d3 = entityLiving.motionX * vec3d.zCoord - entityLiving.motionZ * vec3d.xCoord;
-                GlStateManager.rotate((float)(Math.signum(d3) * Math.acos(d2)) * 180.0F / (float)Math.PI, 0.0F, 1.0F, 0.0F);
-            }
-        }
-        else
-        {
-            super.rotateCorpse(entityLiving, p_77043_2_, p_77043_3_, partialTicks);
-        }
-    }
-}
+}  
