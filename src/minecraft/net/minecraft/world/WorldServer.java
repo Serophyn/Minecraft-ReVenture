@@ -1,10 +1,5 @@
 package net.minecraft.world;
 
-import com.google.common.base.Predicate;
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
-import com.google.common.util.concurrent.ListenableFuture;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -15,7 +10,18 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+
 import javax.annotation.Nullable;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import com.google.common.base.Predicate;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import com.google.common.util.concurrent.ListenableFuture;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEventData;
 import net.minecraft.block.material.Material;
@@ -47,6 +53,7 @@ import net.minecraft.profiler.Profiler;
 import net.minecraft.scoreboard.ScoreboardSaveData;
 import net.minecraft.scoreboard.ServerScoreboard;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickControl;
 import net.minecraft.server.management.PlayerChunkMap;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.IProgressUpdate;
@@ -74,8 +81,6 @@ import net.minecraft.world.storage.ISaveHandler;
 import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldInfo;
 import net.minecraft.world.storage.loot.LootTableManager;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 public class WorldServer extends World implements IThreadListener
 {
@@ -90,6 +95,31 @@ public class WorldServer extends World implements IThreadListener
     private final Set<NextTickListEntry> pendingTickListEntriesHashSet = Sets.<NextTickListEntry>newHashSet();
     private final TreeSet<NextTickListEntry> pendingTickListEntriesTreeSet = new TreeSet();
     private final Map<UUID, Entity> entitiesByUuid = Maps.<UUID, Entity>newHashMap();
+    
+    /** Everyone (spectators excluded) has been in bed for at least this many ticks. */
+    private boolean everyoneSleepingFor(int ticks)
+    {
+        if (!this.allPlayersSleeping || this.playerEntities.isEmpty())
+        {
+            return false;
+        }
+
+        for (EntityPlayer player : this.playerEntities)
+        {
+            if (!player.isSpectator() && player.getSleepTimer() < ticks)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** True while everyone is in bed and the clock is running fast. */
+    public boolean isTimeLapsing()
+    {
+        return TickControl.sleepTimeBoost > 0 && !this.isDaytime() && this.everyoneSleepingFor(30);
+    }
 
     /** Whether level saving is disabled or not */
     public boolean disableLevelSaving;
@@ -174,6 +204,10 @@ public class WorldServer extends World implements IThreadListener
      */
     public void tick()
     {
+    	if (!TickControl.shouldTickWorld())
+    	{
+    	    return;
+    	}
         super.tick();
 
         if (this.getWorldInfo().isHardcoreModeEnabled() && this.getDifficulty() != EnumDifficulty.HARD)
@@ -182,17 +216,6 @@ public class WorldServer extends World implements IThreadListener
         }
 
         this.provider.getBiomeProvider().cleanupCache();
-
-        if (this.areAllPlayersAsleep())
-        {
-            if (this.getGameRules().getBoolean("doDaylightCycle"))
-            {
-                long i = this.worldInfo.getWorldTime() + 24000L;
-                this.worldInfo.setWorldTime(i - i % 24000L);
-            }
-
-            this.wakeAllPlayers();
-        }
 
         this.theProfiler.startSection("mobSpawner");
 
@@ -214,7 +237,14 @@ public class WorldServer extends World implements IThreadListener
 
         if (this.getGameRules().getBoolean("doDaylightCycle"))
         {
-            this.worldInfo.setWorldTime(this.worldInfo.getWorldTime() + 1L);
+            long step = 1L;
+
+            if (this.isTimeLapsing())
+            {
+                step += (long)TickControl.sleepTimeBoost; // the clock runs fast, nothing else does
+            }
+
+            this.worldInfo.setWorldTime(this.worldInfo.getWorldTime() + step);
         }
 
         this.theProfiler.endStartSection("tickPending");
@@ -630,6 +660,15 @@ public class WorldServer extends World implements IThreadListener
         }
 
         this.provider.onWorldUpdateEntities();
+        if (!this.isRemote && !TickControl.shouldTickWorld())
+        {
+            for (int i = 0; i < this.playerEntities.size(); ++i)
+            {
+                this.updateEntity(this.playerEntities.get(i));
+            }
+
+            return;
+        }
         super.updateEntities();
     }
 

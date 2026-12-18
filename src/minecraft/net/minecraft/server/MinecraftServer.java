@@ -540,21 +540,26 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
                     i += j;
                     this.currentTime = k;
 
-                    if (this.worldServers[0].areAllPlayersAsleep())
+                    long msPerTick = TickControl.millisPerTick(this.worldServers[0].areAllPlayersAsleep());
+
+                    if (TickControl.frozen)
                     {
-                        this.tick();
+                        // Frozen: the server still runs (so you can move and chat), but the world only advances on /tick step.
                         i = 0L;
+                        TickControl.stepping = TickControl.consumeStep();
+                        this.tick();
+                        TickControl.stepping = false;
                     }
                     else
                     {
-                        while (i > 50L)
+                        while (i > msPerTick)
                         {
-                            i -= 50L;
+                            i -= msPerTick;
                             this.tick();
                         }
                     }
 
-                    Thread.sleep(Math.max(1L, 50L - i));
+                    Thread.sleep(Math.max(1L, msPerTick - i));
                     this.serverIsRunning = true;
                 }
             }
@@ -770,6 +775,10 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
                 }
                 catch (Throwable throwable1)
                 {
+                	if (TickControl.shouldTickWorld())
+                	{
+                	    worldserver.tick();
+                	}
                     CrashReport crashreport = CrashReport.makeCrashReport(throwable1, "Exception ticking world");
                     worldserver.addWorldInfoToCrashReport(crashreport);
                     throw new ReportedException(crashreport);
@@ -781,6 +790,10 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
                 }
                 catch (Throwable throwable)
                 {
+                	if (TickControl.shouldTickWorld())
+                	{
+                	    worldserver.updateEntities();
+                	}
                     CrashReport crashreport1 = CrashReport.makeCrashReport(throwable, "Exception ticking world entities");
                     worldserver.addWorldInfoToCrashReport(crashreport1);
                     throw new ReportedException(crashreport1);
