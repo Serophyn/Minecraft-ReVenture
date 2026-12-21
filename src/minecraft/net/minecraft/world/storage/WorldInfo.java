@@ -32,6 +32,7 @@ public class WorldInfo
     private long randomSeed;
     private WorldType terrainType = WorldType.DEFAULT;
     private String generatorOptions = "";
+    private int genPreset;
 
     /** The spawn zone position X coordinate. */
     private int spawnX;
@@ -153,6 +154,8 @@ public class WorldInfo
 
                 this.terrainType = this.terrainType.getWorldTypeForGeneratorVersion(i);
             }
+
+            this.genPreset = nbt.getInteger("ReVentureGenPreset");
 
             if (nbt.hasKey("generatorOptions", 8))
             {
@@ -307,6 +310,8 @@ public class WorldInfo
         this.hardcore = settings.getHardcoreEnabled();
         this.terrainType = settings.getTerrainType();
         this.generatorOptions = settings.getGeneratorOptions();
+        this.genPreset = net.minecraft.world.GenPreset.pending;
+        net.minecraft.world.GenPreset.pending = 0;
         this.allowCommands = settings.areCommandsAllowed();
     }
 
@@ -315,6 +320,7 @@ public class WorldInfo
         this.randomSeed = worldInformation.randomSeed;
         this.terrainType = worldInformation.terrainType;
         this.generatorOptions = worldInformation.generatorOptions;
+        this.genPreset = worldInformation.genPreset;
         this.theGameType = worldInformation.theGameType;
         this.mapFeaturesEnabled = worldInformation.mapFeaturesEnabled;
         this.spawnX = worldInformation.spawnX;
@@ -376,6 +382,7 @@ public class WorldInfo
         nbt.setString("generatorName", this.terrainType.getWorldTypeName());
         nbt.setInteger("generatorVersion", this.terrainType.getGeneratorVersion());
         nbt.setString("generatorOptions", this.generatorOptions);
+        nbt.setInteger("ReVentureGenPreset", this.genPreset);
         nbt.setInteger("GameType", this.theGameType.getID());
         nbt.setBoolean("MapFeatures", this.mapFeaturesEnabled);
         nbt.setInteger("SpawnX", this.spawnX);
@@ -690,6 +697,11 @@ public class WorldInfo
     public void setTerrainType(WorldType type)
     {
         this.terrainType = type;
+    }
+
+    public int getGenPreset()
+    {
+        return this.genPreset;
     }
 
     public String getGeneratorOptions()

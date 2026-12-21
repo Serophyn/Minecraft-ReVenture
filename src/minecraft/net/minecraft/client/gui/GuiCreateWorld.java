@@ -43,6 +43,8 @@ public class GuiCreateWorld extends GuiScreen
     private GuiButton btnGameMode;
     private GuiButton btnMoreOptions;
     private GuiButton btnGameRules;
+    private GuiButton btnPreset;
+    private int worldPreset = net.minecraft.world.GenPreset.REVENTURE;
     private GuiButton btnMapFeatures;
     private GuiButton btnBonusItems;
     private GuiButton btnMapType;
@@ -86,7 +88,8 @@ public class GuiCreateWorld extends GuiScreen
         this.buttonList.add(new GuiButton(0, this.width / 2 - 155, this.height - 28, 150, 20, I18n.format("selectWorld.create", new Object[0])));
         this.buttonList.add(new GuiButton(1, this.width / 2 + 5, this.height - 28, 150, 20, I18n.format("gui.cancel", new Object[0])));
         this.btnGameMode = this.func_189646_b(new GuiButton(2, this.width / 2 - 75, 115, 150, 20, I18n.format("selectWorld.gameMode", new Object[0])));
-        this.btnGameRules = this.func_189646_b(new GuiButton(11, this.width / 2 - 75, 163, 150, 20, "Game Rules..."));
+        this.btnGameRules = this.func_189646_b(new GuiButton(11, this.width / 2 - 155, 163, 150, 20, "Game Rules..."));
+        this.btnPreset = this.func_189646_b(new GuiButton(12, this.width / 2 + 5, 163, 150, 20, "World Preset"));
         this.btnMoreOptions = this.func_189646_b(new GuiButton(3, this.width / 2 - 75, 187, 150, 20, I18n.format("selectWorld.moreWorldOptions", new Object[0])));
         this.btnMapFeatures = this.func_189646_b(new GuiButton(4, this.width / 2 - 155, 100, 150, 20, I18n.format("selectWorld.mapFeatures", new Object[0])));
         this.btnMapFeatures.visible = false;
@@ -136,6 +139,7 @@ public class GuiCreateWorld extends GuiScreen
         this.btnGameMode.displayString = I18n.format("selectWorld.gameMode", new Object[0]) + ": " + I18n.format("selectWorld.gameMode." + this.gameMode, new Object[0]);
         this.gameModeDesc1 = I18n.format("selectWorld.gameMode." + this.gameMode + ".line1", new Object[0]);
         this.gameModeDesc2 = I18n.format("selectWorld.gameMode." + this.gameMode + ".line2", new Object[0]);
+        this.btnPreset.displayString = "World Preset: " + net.minecraft.world.GenPreset.NAMES[this.worldPreset];
         this.btnMapFeatures.displayString = I18n.format("selectWorld.mapFeatures", new Object[0]) + " ";
 
         if (this.generateStructuresEnabled)
@@ -210,7 +214,12 @@ public class GuiCreateWorld extends GuiScreen
     {
         if (button.enabled)
         {
-            if (button.id == 11)
+            if (button.id == 12)
+            {
+                this.worldPreset = (this.worldPreset + 1) % net.minecraft.world.GenPreset.NAMES.length;
+                this.updateDisplayState();
+            }
+            else if (button.id == 11)
             {
                 this.mc.displayGuiScreen(new GuiScreenGameRules(this));
             }
@@ -222,6 +231,7 @@ public class GuiCreateWorld extends GuiScreen
             else if (button.id == 0)
             {
                 net.minecraft.world.PendingGameRules.armed = true;
+                net.minecraft.world.GenPreset.pending = this.worldPreset;
                 this.mc.displayGuiScreen((GuiScreen)null);
 
                 if (this.alreadyGenerated)
@@ -394,6 +404,7 @@ public class GuiCreateWorld extends GuiScreen
     private void showMoreWorldOptions(boolean toggle)
     {
         this.btnGameRules.visible = !toggle;
+        this.btnPreset.visible = !toggle;
         this.inMoreWorldOptionsDisplay = toggle;
 
         if (WorldType.WORLD_TYPES[this.selectedIndex] == WorldType.DEBUG_WORLD)
@@ -491,6 +502,7 @@ public class GuiCreateWorld extends GuiScreen
      */
     public void drawScreen(int mouseX, int mouseY, float partialTicks)
     {
+        this.btnPreset.visible = !this.inMoreWorldOptionsDisplay;
         this.drawDefaultBackground();
         this.drawCenteredString(this.fontRendererObj, I18n.format("selectWorld.create", new Object[0]), this.width / 2, 20, -1);
 

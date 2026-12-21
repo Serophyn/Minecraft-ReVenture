@@ -24,6 +24,11 @@ public abstract class GenLayer
 
     public static GenLayer[] initializeAllBiomeGenerators(long seed, WorldType p_180781_2_, String p_180781_3_)
     {
+        return initializeAllBiomeGenerators(seed, p_180781_2_, p_180781_3_, 0);
+    }
+
+    public static GenLayer[] initializeAllBiomeGenerators(long seed, WorldType p_180781_2_, String p_180781_3_, int preset)
+    {
         GenLayer genlayer = new GenLayerIsland(1L);
         genlayer = new GenLayerFuzzyZoom(2000L, genlayer);
         GenLayerAddIsland genlayeraddisland = new GenLayerAddIsland(1L, genlayer);
@@ -88,10 +93,14 @@ public abstract class GenLayer
 
         GenLayerSmooth genlayersmooth1 = new GenLayerSmooth(1000L, genlayerhills);
         GenLayerRiverMix genlayerrivermix = new GenLayerRiverMix(100L, genlayersmooth1, genlayersmooth);
-        GenLayer genlayer3 = new GenLayerVoronoiZoom(10L, genlayerrivermix);
-        genlayerrivermix.initWorldGenSeed(seed);
+        int[] presetTable = net.minecraft.world.GenPreset.biomeTable(preset);
+        // ReVenture has no river biomes: its rivers are carved from noise by ReventureGen instead
+        GenLayer biomeOut = preset == net.minecraft.world.GenPreset.REVENTURE ? genlayersmooth1 : genlayerrivermix;
+        GenLayer finalLayer = presetTable == null ? biomeOut : new GenLayerPreset(100L, biomeOut, presetTable);
+        GenLayer genlayer3 = new GenLayerVoronoiZoom(10L, finalLayer);
+        finalLayer.initWorldGenSeed(seed);
         genlayer3.initWorldGenSeed(seed);
-        return new GenLayer[] {genlayerrivermix, genlayer3, genlayerrivermix};
+        return new GenLayer[] {finalLayer, genlayer3, finalLayer};
     }
 
     public GenLayer(long p_i2125_1_)

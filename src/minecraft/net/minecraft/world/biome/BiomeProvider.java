@@ -33,15 +33,20 @@ public class BiomeProvider
 
     private BiomeProvider(long seed, WorldType worldTypeIn, String options)
     {
+        this(seed, worldTypeIn, options, 0);
+    }
+
+    public BiomeProvider(long seed, WorldType worldTypeIn, String options, int preset)
+    {
         this();
-        GenLayer[] agenlayer = GenLayer.initializeAllBiomeGenerators(seed, worldTypeIn, options);
+        GenLayer[] agenlayer = GenLayer.initializeAllBiomeGenerators(seed, worldTypeIn, options, preset);
         this.genBiomes = agenlayer[0];
         this.biomeIndexLayer = agenlayer[1];
     }
 
     public BiomeProvider(WorldInfo info)
     {
-        this(info.getSeed(), info.getTerrainType(), info.getGeneratorOptions());
+        this(info.getSeed(), info.getTerrainType(), info.getGeneratorOptions(), info.getGenPreset());
     }
 
     public List<Biome> getBiomesToSpawnIn()

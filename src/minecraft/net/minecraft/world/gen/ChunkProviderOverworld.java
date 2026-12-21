@@ -53,16 +53,19 @@ public class ChunkProviderOverworld implements IChunkGenerator
     private final MapGenMineshaft mineshaftGenerator = new MapGenMineshaft();
     private final MapGenScatteredFeature scatteredFeatureGenerator = new MapGenScatteredFeature();
     private final MapGenBase ravineGenerator = new MapGenRavine();
+    private final ReventureGen reventure;
     private final StructureOceanMonument oceanMonumentGenerator = new StructureOceanMonument();
     private Biome[] biomesForGeneration;
     double[] mainNoiseRegion;
     double[] minLimitRegion;
     double[] maxLimitRegion;
     double[] depthRegion;
+    double[] scaleRegion;
 
     public ChunkProviderOverworld(World worldIn, long seed, boolean mapFeaturesEnabledIn, String p_i46668_5_)
     {
         this.worldObj = worldIn;
+        this.reventure = new ReventureGen(seed);
         this.mapFeaturesEnabled = mapFeaturesEnabledIn;
         this.terrainType = worldIn.getWorldInfo().getTerrainType();
         this.rand = new Random(seed);
@@ -195,6 +198,22 @@ public class ChunkProviderOverworld implements IChunkGenerator
             this.ravineGenerator.generate(this.worldObj, x, z, chunkprimer);
         }
 
+        int genPreset = this.worldObj.getWorldInfo().getGenPreset();
+
+        if (genPreset == net.minecraft.world.GenPreset.REVENTURE)
+        {
+            this.reventure.cutRivers(x, z, chunkprimer, this.settings.seaLevel);
+        }
+        else if (genPreset == net.minecraft.world.GenPreset.BETA)
+        {
+            this.reventure.betaShores(chunkprimer, this.settings.seaLevel);
+        }
+
+        if (genPreset == net.minecraft.world.GenPreset.REVENTURE)
+        {
+            this.reventure.carveRivers(x, z, chunkprimer);
+        }
+
         if (this.mapFeaturesEnabled)
         {
             if (this.settings.useMineShafts)
@@ -238,6 +257,13 @@ public class ChunkProviderOverworld implements IChunkGenerator
     private void generateHeightmap(int p_185978_1_, int p_185978_2_, int p_185978_3_)
     {
         this.depthRegion = this.depthNoise.generateNoiseOctaves(this.depthRegion, p_185978_1_, p_185978_3_, 5, 5, (double)this.settings.depthNoiseScaleX, (double)this.settings.depthNoiseScaleZ, (double)this.settings.depthNoiseScaleExponent);
+        boolean betaTerrain = this.worldObj.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.BETA;
+
+        if (betaTerrain)
+        {
+            this.scaleRegion = this.scaleNoise.generateNoiseOctaves(this.scaleRegion, p_185978_1_, p_185978_3_, 5, 5, 1.121D, 1.121D, 0.5D);
+        }
+
         float f = this.settings.coordinateScale;
         float f1 = this.settings.heightScale;
         this.mainNoiseRegion = this.mainPerlinNoise.generateNoiseOctaves(this.mainNoiseRegion, p_185978_1_, p_185978_2_, p_185978_3_, 5, 33, 5, (double)(f / this.settings.mainNoiseScaleX), (double)(f1 / this.settings.mainNoiseScaleY), (double)(f / this.settings.mainNoiseScaleZ));
@@ -324,6 +350,34 @@ public class ChunkProviderOverworld implements IChunkGenerator
                 d8 = d8 + d7 * 0.2D;
                 d8 = d8 * (double)this.settings.baseSize / 8.0D;
                 double d0 = (double)this.settings.baseSize + d8 * 4.0D;
+
+                if (betaTerrain)
+                {
+                    // Beta 1.7.3 style: height comes from the noise and a temperature*humidity factor, not from biome heights
+                    double temp = Math.min(1.0D, (double)biome.getTemperature());
+                    double humid = Math.min(1.0D, (double)biome.getRainfall()) * temp;
+                    double climate = 1.0D - humid;
+                    climate = 1.0D - climate * climate * climate * climate;
+                    double scale = (this.scaleRegion[j - 1] + 256.0D) / 512.0D * climate;
+
+                    if (scale > 1.0D)
+                    {
+                        scale = 1.0D;
+                    }
+
+                    if (d7 < 0.0D)
+                    {
+                        scale = 0.0D;
+                    }
+
+                    if (scale < 0.0D)
+                    {
+                        scale = 0.0D;
+                    }
+
+                    d9 = scale + 0.5D;
+                    d0 = (double)this.settings.baseSize + d7 * 17.0D / 16.0D * 4.0D;
+                }
 
                 for (int l1 = 0; l1 < 33; ++l1)
                 {
@@ -426,6 +480,12 @@ public class ChunkProviderOverworld implements IChunkGenerator
         }
 
         biome.decorate(this.worldObj, this.rand, new BlockPos(i, 0, j));
+
+        if (this.worldObj.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.REVENTURE)
+        {
+            this.reventure.waterfalls(this.worldObj, this.rand, new BlockPos(i + 8, 0, j + 8));
+        }
+
         WorldEntitySpawner.performWorldGenSpawning(this.worldObj, biome, i + 8, j + 8, 16, 16, this.rand);
         blockpos = blockpos.add(8, 0, 8);
 
