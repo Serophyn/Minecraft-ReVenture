@@ -2,6 +2,10 @@ package net.minecraft.world.gen.feature;
 
 import java.util.Random;
 
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.BlockBerryBush;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -23,6 +27,129 @@ public class BerrySpawns
 {
     /** Global scale: 1.0 = numbers in getRarity as written, 3.0 = everything three times rarer. */
     private static final float RARITY_SCALE = 6.0F;
+
+    /** Pink berries in caves: roughly one patch per this many chunks (times RARITY_SCALE). */
+    private static final int CAVE_RARITY = 2;
+    /** Black berries in the nether: roughly one patch per this many chunks (times RARITY_SCALE). */
+    private static final int NETHER_RARITY = 2;
+
+    /** Purple berries in the End: roughly one patch per this many chunks (times RARITY_SCALE). */
+    private static final int END_RARITY = 3;
+
+    /** Overworld caves: pink berries on cave floors below the surface. Called once per chunk. */
+    public static void generateCaves(World world, Random rand, BlockPos chunkPos)
+    {
+        int rarity = Math.round(CAVE_RARITY * RARITY_SCALE);
+
+        if (rand.nextInt(rarity) != 0)
+        {
+            return;
+        }
+
+        for (int attempt = 0; attempt < 16; ++attempt)
+        {
+            BlockPos pos = chunkPos.add(rand.nextInt(16) + 8, 8 + rand.nextInt(48), rand.nextInt(16) + 8);
+
+            if (isCaveFloor(world, pos))
+            {
+                placePatch(world, rand, pos, EnumDyeColor.PINK, 3, false);
+                return;
+            }
+        }
+    }
+
+    /** Nether: black berries on netherrack and soul sand. Called once per chunk. */
+    public static void generateNether(World world, Random rand, BlockPos chunkPos)
+    {
+        int rarity = Math.round(NETHER_RARITY * RARITY_SCALE);
+
+        if (rand.nextInt(rarity) != 0)
+        {
+            return;
+        }
+
+        for (int attempt = 0; attempt < 16; ++attempt)
+        {
+            BlockPos pos = chunkPos.add(rand.nextInt(16) + 8, 33 + rand.nextInt(85), rand.nextInt(16) + 8);
+
+            if (isNetherFloor(world, pos))
+            {
+                placePatch(world, rand, pos, EnumDyeColor.BLACK, 4, true);
+                return;
+            }
+        }
+    }
+
+    /** The End: purple berries on end stone. Called once per chunk. */
+    public static void generateEnd(World world, Random rand, BlockPos chunkPos)
+    {
+        int rarity = Math.round(END_RARITY * RARITY_SCALE);
+
+        if (rand.nextInt(rarity) != 0)
+        {
+            return;
+        }
+
+        for (int attempt = 0; attempt < 16; ++attempt)
+        {
+            BlockPos pos = chunkPos.add(rand.nextInt(16) + 8, 20 + rand.nextInt(70), rand.nextInt(16) + 8);
+
+            if (world.isAirBlock(pos) && world.getBlockState(pos.down()).getBlock() == Blocks.END_STONE)
+            {
+                IBlockState state = Blocks.BERRY_BUSH.getDefaultState().withProperty(BlockBerryBush.COLOR, EnumDyeColor.PURPLE);
+
+                for (int i = 0; i < 3; ++i)
+                {
+                    BlockPos p = pos.add(rand.nextInt(4) - rand.nextInt(4), rand.nextInt(3) - rand.nextInt(3), rand.nextInt(4) - rand.nextInt(4));
+
+                    if (world.isAirBlock(p) && world.getBlockState(p.down()).getBlock() == Blocks.END_STONE)
+                    {
+                        world.setBlockState(p, state, 2);
+                    }
+                }
+
+                return;
+            }
+        }
+    }
+
+    private static boolean isCaveFloor(World world, BlockPos pos)
+    {
+        if (!world.isAirBlock(pos) || world.canSeeSky(pos))
+        {
+            return false;
+        }
+
+        Material m = world.getBlockState(pos.down()).getMaterial();
+        return m == Material.ROCK || m == Material.GROUND;
+    }
+
+    private static boolean isNetherFloor(World world, BlockPos pos)
+    {
+        if (!world.isAirBlock(pos))
+        {
+            return false;
+        }
+
+        net.minecraft.block.Block ground = world.getBlockState(pos.down()).getBlock();
+        return ground == Blocks.NETHERRACK || ground == Blocks.SOUL_SAND;
+    }
+
+    /** Scatters bushes of one color around origin, each on a valid floor within a few blocks. */
+    private static void placePatch(World world, Random rand, BlockPos origin, EnumDyeColor color, int attempts, boolean nether)
+    {
+        IBlockState state = Blocks.BERRY_BUSH.getDefaultState().withProperty(BlockBerryBush.COLOR, color);
+
+        for (int i = 0; i < attempts; ++i)
+        {
+            BlockPos p = origin.add(rand.nextInt(4) - rand.nextInt(4), rand.nextInt(3) - rand.nextInt(3), rand.nextInt(4) - rand.nextInt(4));
+
+            if (nether ? isNetherFloor(world, p) : isCaveFloor(world, p))
+            {
+                world.setBlockState(p, state, 2);
+            }
+        }
+    }
 
     /** Called once per chunk. Every color rolls on its own. */
     public static void generate(World world, Random rand, BlockPos chunkPos)
@@ -81,7 +208,7 @@ public class BerrySpawns
             case LIME:       return lush ? 8 : 0;                 // lush biomes
             case GREEN:      return lush ? 8 : 0;                 // lush biomes
             case MAGENTA:    return 80;                           // rare everywhere
-            default:         return 0;                            // pink (caves), black (nether), purple (end): later
+            default:         return 0;                            // pink (caves) and black (nether) use generateCaves/generateNether; purple (end) uses generateEnd
         }
     }
 }

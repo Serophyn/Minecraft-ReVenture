@@ -163,7 +163,11 @@ public class EntityRenderer implements IResourceManagerReloadListener
     /**
      * Is set, updateCameraAndRender() calls updateLightmap(); set by updateTorchFlicker()
      */
-    private boolean lightmapUpdateNeeded;
+    public boolean lightmapUpdateNeeded;
+    /** Beta Lighting darkness curve: 1.0 = linear, higher = darker dim areas */
+    private static final double BETA_DARKNESS = 1.6D;
+    /** Beta Lighting torch/lamp brightness multiplier: 1.0 = plain Beta table, higher = bigger, brighter pools of light */
+    private static final float BETA_BLOCKLIGHT = 1.35F;
 
     /** Torch flicker X */
     private float torchFlickerX;
@@ -949,6 +953,18 @@ public class EntityRenderer implements IResourceManagerReloadListener
                     f8 = f8 * 0.96F + 0.03F;
                     f9 = f9 * 0.96F + 0.03F;
                     f10 = f10 * 0.96F + 0.03F;
+
+                    if (this.mc.gameSettings.betaLighting)
+                    {
+                        // Beta: one grayscale brightness ramp (no warm torch tint, no 1.5x block light boost, no flicker)
+                        // sky light gets the dark curve; block light (torches, lamps) is kept brighter so lit areas stay readable
+                        float skyPart = (float)Math.pow((double)f2, BETA_DARKNESS);
+                        float blockPart = Math.min(1.0F, world.provider.getLightBrightnessTable()[i % 16] * BETA_BLOCKLIGHT);
+                        float bf = Math.max(skyPart, blockPart);
+                        f8 = bf;
+                        f9 = bf;
+                        f10 = bf;
+                    }
 
                     if (this.bossColorModifier > 0.0F)
                     {

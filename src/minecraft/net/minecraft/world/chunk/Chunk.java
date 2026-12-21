@@ -710,7 +710,7 @@ public class Chunk
         int j = pos.getY();
         int k = pos.getZ() & 15;
         ExtendedBlockStorage extendedblockstorage = this.storageArrays[j >> 4];
-        return extendedblockstorage == NULL_BLOCK_STORAGE ? (this.canSeeSky(pos) ? p_177413_1_.defaultLightValue : 0) : (p_177413_1_ == EnumSkyBlock.SKY ? (this.worldObj.provider.getHasNoSky() ? 0 : extendedblockstorage.getExtSkylightValue(i, j & 15, k)) : (p_177413_1_ == EnumSkyBlock.BLOCK ? extendedblockstorage.getExtBlocklightValue(i, j & 15, k) : p_177413_1_.defaultLightValue));
+        return extendedblockstorage == NULL_BLOCK_STORAGE ? (this.canSeeSky(pos) ? p_177413_1_.defaultLightValue : 0) : (p_177413_1_ == EnumSkyBlock.SKY ? (this.worldObj.provider.getHasNoSky() ? 0 : extendedblockstorage.getExtSkylightValue(i, j & 15, k)) : (p_177413_1_ == EnumSkyBlock.BLOCK ? extendedblockstorage.getExtBlocklightValue(i, j & 15, k) : extendedblockstorage.getExtColorLightValue(p_177413_1_.ordinal() - EnumSkyBlock.RED.ordinal(), i, j & 15, k)));
     }
 
     public void setLightFor(EnumSkyBlock p_177431_1_, BlockPos pos, int value)
@@ -739,6 +739,10 @@ public class Chunk
         else if (p_177431_1_ == EnumSkyBlock.BLOCK)
         {
             extendedblockstorage.setExtBlocklightValue(i, j & 15, k, value);
+        }
+        else
+        {
+            extendedblockstorage.setExtColorLightValue(p_177431_1_.ordinal() - EnumSkyBlock.RED.ordinal(), i, j & 15, k, value);
         }
     }
 
@@ -1235,6 +1239,11 @@ public class Chunk
 
                 extendedblockstorage.getData().read(buf);
                 buf.readBytes(extendedblockstorage.getBlocklightArray().getData());
+
+                for (int cl = 0; cl < 3; ++cl)
+                {
+                    buf.readBytes(extendedblockstorage.getColorLightArray(cl).getData());
+                }
 
                 if (flag)
                 {

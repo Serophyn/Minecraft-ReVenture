@@ -1,0 +1,52 @@
+{
+    "variants": {
+        "color=white": {
+            "model": "color_lamp_white_off"
+        },
+        "color=orange": {
+            "model": "color_lamp_orange_off"
+        },
+        "color=magenta": {
+            "model": "color_lamp_magenta_off"
+        },
+        "color=light_blue": {
+            "model": "color_lamp_light_blue_off"
+        },
+        "color=yellow": {
+            "model": "color_lamp_yellow_off"
+        },
+        "color=lime": {
+            "model": "color_lamp_lime_off"
+        },
+        "color=pink": {
+            "model": "color_lamp_pink_off"
+        },
+        "color=gray": {
+            "model": "color_lamp_gray_off"
+        },
+        "color=silver": {
+            "model": "color_lamp_light_gray_off"
+        },
+        "color=cyan": {
+            "model": "color_lamp_cyan_off"
+        },
+        "color=purple": {
+            "model": "color_lamp_purple_off"
+        },
+        "color=blue": {
+            "model": "color_lamp_blue_off"
+        },
+        "color=brown": {
+            "model": "color_lamp_brown_off"
+        },
+        "color=green": {
+            "model": "color_lamp_green_off"
+        },
+        "color=red": {
+            "model": "color_lamp_red_off"
+        },
+        "color=black": {
+            "model": "color_lamp_black_off"
+        }
+    }
+}

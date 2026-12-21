@@ -121,7 +121,7 @@ public class ChunkCache implements IBlockAccess
         return this.chunkArray[i][j].getBiome(pos, this.worldObj.getBiomeProvider());
     }
 
-    private int getLightForExt(EnumSkyBlock type, BlockPos pos)
+    public int getLightForExt(EnumSkyBlock type, BlockPos pos)
     {
         if (type == EnumSkyBlock.SKY && this.worldObj.provider.getHasNoSky())
         {

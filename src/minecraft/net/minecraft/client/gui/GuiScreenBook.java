@@ -8,6 +8,9 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.VertexBuffer;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -55,8 +58,11 @@ public class GuiScreenBook extends GuiScreen
     private int currPage;
     private NBTTagList bookPages;
     private String bookTitle = "";
-    private List<ITextComponent> cachedComponents;
+    @SuppressWarnings("unchecked")
+    private List<ITextComponent>[] cachedComponents = new List[2];
     private int cachedPage = -1;
+    /** 0 = left page, 1 = right page: which side of the spread receives typing */
+    private int activeSide = 1;
     private GuiScreenBook.NextPageButton buttonNextPage;
     private GuiScreenBook.NextPageButton buttonPreviousPage;
     private GuiButton buttonDone;
@@ -95,6 +101,17 @@ public class GuiScreenBook extends GuiScreen
             this.bookPages.appendTag(new NBTTagString(""));
             this.bookTotalPages = 1;
         }
+
+        if (isUnsigned && this.bookPages != null && this.bookPages.tagCount() % 2 == 1)
+        {
+            this.bookPages.appendTag(new NBTTagString(""));
+            this.bookTotalPages = this.bookPages.tagCount();
+        }
+    }
+
+    private int editPage()
+    {
+        return this.currPage + this.activeSide;
     }
 
     /**
@@ -129,8 +146,8 @@ public class GuiScreenBook extends GuiScreen
 
         int i = (this.width - 192) / 2;
         int j = 2;
-        this.buttonNextPage = (GuiScreenBook.NextPageButton)this.func_189646_b(new GuiScreenBook.NextPageButton(1, i + 120, 156, true));
-        this.buttonPreviousPage = (GuiScreenBook.NextPageButton)this.func_189646_b(new GuiScreenBook.NextPageButton(2, i + 38, 156, false));
+        this.buttonNextPage = (GuiScreenBook.NextPageButton)this.func_189646_b(new GuiScreenBook.NextPageButton(1, this.width / 2 + 100, 156, true));
+        this.buttonPreviousPage = (GuiScreenBook.NextPageButton)this.func_189646_b(new GuiScreenBook.NextPageButton(2, this.width / 2 - 172 + 38, 156, false));
         this.updateButtons();
     }
 
@@ -144,7 +161,7 @@ public class GuiScreenBook extends GuiScreen
 
     private void updateButtons()
     {
-        this.buttonNextPage.visible = !this.bookGettingSigned && (this.currPage < this.bookTotalPages - 1 || this.bookIsUnsigned);
+        this.buttonNextPage.visible = !this.bookGettingSigned && (this.currPage + 2 < this.bookTotalPages || this.bookIsUnsigned && this.bookTotalPages < 50);
         this.buttonPreviousPage.visible = !this.bookGettingSigned && this.currPage > 0;
         this.buttonDone.visible = !this.bookIsUnsigned || !this.bookGettingSigned;
 
@@ -219,25 +236,24 @@ public class GuiScreenBook extends GuiScreen
             }
             else if (button.id == 1)
             {
-                if (this.currPage < this.bookTotalPages - 1)
-                {
-                    ++this.currPage;
-                }
-                else if (this.bookIsUnsigned)
+                if (this.currPage + 2 >= this.bookTotalPages && this.bookIsUnsigned)
                 {
                     this.addNewPage();
+                    this.addNewPage();
+                }
 
-                    if (this.currPage < this.bookTotalPages - 1)
-                    {
-                        ++this.currPage;
-                    }
+                if (this.currPage + 2 < this.bookTotalPages)
+                {
+                    this.currPage += 2;
+                    this.activeSide = 0;
                 }
             }
             else if (button.id == 2)
             {
                 if (this.currPage > 0)
                 {
-                    --this.currPage;
+                    this.currPage -= 2;
+                    this.activeSide = 1;
                 }
             }
             else if (button.id == 5 && this.bookGettingSigned)
@@ -363,7 +379,7 @@ public class GuiScreenBook extends GuiScreen
      */
     private String pageGetCurrent()
     {
-        return this.bookPages != null && this.currPage >= 0 && this.currPage < this.bookPages.tagCount() ? this.bookPages.getStringTagAt(this.currPage) : "";
+        return this.bookPages != null && this.editPage() >= 0 && this.editPage() < this.bookPages.tagCount() ? this.bookPages.getStringTagAt(this.editPage()) : "";
     }
 
     /**
@@ -371,9 +387,9 @@ public class GuiScreenBook extends GuiScreen
      */
     private void pageSetCurrent(String p_146457_1_)
     {
-        if (this.bookPages != null && this.currPage >= 0 && this.currPage < this.bookPages.tagCount())
+        if (this.bookPages != null && this.editPage() >= 0 && this.editPage() < this.bookPages.tagCount())
         {
-            this.bookPages.set(this.currPage, new NBTTagString(p_146457_1_));
+            this.bookPages.set(this.editPage(), new NBTTagString(p_146457_1_));
             this.bookIsModified = true;
         }
     }
@@ -393,31 +409,40 @@ public class GuiScreenBook extends GuiScreen
         }
     }
 
-    /**
-     * Draws the screen and all the components in it.
-     */
+    private void drawPageTexture(int x, int y, boolean mirror)
+    {
+        float u0 = mirror ? 192.0F / 256.0F : 0.0F;
+        float u1 = mirror ? 0.0F : 192.0F / 256.0F;
+        float v1 = 192.0F / 256.0F;
+        Tessellator tessellator = Tessellator.getInstance();
+        VertexBuffer vb = tessellator.getBuffer();
+        vb.begin(7, DefaultVertexFormats.POSITION_TEX);
+        vb.pos((double)x, (double)(y + 192), (double)this.zLevel).tex((double)u0, (double)v1).endVertex();
+        vb.pos((double)(x + 192), (double)(y + 192), (double)this.zLevel).tex((double)u1, (double)v1).endVertex();
+        vb.pos((double)(x + 192), (double)y, (double)this.zLevel).tex((double)u1, 0.0D).endVertex();
+        vb.pos((double)x, (double)y, (double)this.zLevel).tex((double)u0, 0.0D).endVertex();
+        tessellator.draw();
+    }
+
+    private int pageTextX(int side)
+    {
+        return side == 0 ? this.width / 2 - 172 + 40 : this.width / 2 + 16;
+    }
+
     public void drawScreen(int mouseX, int mouseY, float partialTicks)
     {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         this.mc.getTextureManager().bindTexture(BOOK_GUI_TEXTURES);
-        int i = (this.width - 192) / 2;
-        int j = 2;
-        this.drawTexturedModalRect(i, 2, 0, 0, 192, 192);
 
         if (this.bookGettingSigned)
         {
+            int i = (this.width - 192) / 2;
+            this.drawTexturedModalRect(i, 2, 0, 0, 192, 192);
             String s = this.bookTitle;
 
             if (this.bookIsUnsigned)
             {
-                if (this.updateCount / 6 % 2 == 0)
-                {
-                    s = s + "" + TextFormatting.BLACK + "_";
-                }
-                else
-                {
-                    s = s + "" + TextFormatting.GRAY + "_";
-                }
+                s = s + "" + (this.updateCount / 6 % 2 == 0 ? TextFormatting.BLACK : TextFormatting.GRAY) + "_";
             }
 
             String s1 = I18n.format("book.editTitle", new Object[0]);
@@ -433,75 +458,91 @@ public class GuiScreenBook extends GuiScreen
         }
         else
         {
-            String s4 = I18n.format("book.pageIndicator", new Object[] {Integer.valueOf(this.currPage + 1), Integer.valueOf(this.bookTotalPages)});
-            String s5 = "";
+            int xl = this.width / 2 - 172;
+            int xr = this.width / 2 - 20;
+            this.drawPageTexture(xl, 2, true);
+            this.drawPageTexture(xr, 2, false);
 
-            if (this.bookPages != null && this.currPage >= 0 && this.currPage < this.bookPages.tagCount())
+            if (!this.bookIsUnsigned && this.cachedPage != this.currPage)
             {
-                s5 = this.bookPages.getStringTagAt(this.currPage);
-            }
+                for (int side = 0; side < 2; ++side)
+                {
+                    int idx = this.currPage + side;
+                    String raw = this.bookPages != null && idx < this.bookPages.tagCount() ? this.bookPages.getStringTagAt(idx) : "";
 
-            if (this.bookIsUnsigned)
-            {
-                if (this.fontRendererObj.getBidiFlag())
-                {
-                    s5 = s5 + "_";
-                }
-                else if (this.updateCount / 6 % 2 == 0)
-                {
-                    s5 = s5 + "" + TextFormatting.BLACK + "_";
-                }
-                else
-                {
-                    s5 = s5 + "" + TextFormatting.GRAY + "_";
-                }
-            }
-            else if (this.cachedPage != this.currPage)
-            {
-                if (ItemWrittenBook.validBookTagContents(this.bookObj.getTagCompound()))
-                {
-                    try
+                    if (ItemWrittenBook.validBookTagContents(this.bookObj.getTagCompound()))
                     {
-                        ITextComponent itextcomponent = ITextComponent.Serializer.jsonToComponent(s5);
-                        this.cachedComponents = itextcomponent != null ? GuiUtilRenderComponents.splitText(itextcomponent, 116, this.fontRendererObj, true, true) : null;
+                        try
+                        {
+                            ITextComponent comp = ITextComponent.Serializer.jsonToComponent(raw);
+                            this.cachedComponents[side] = comp != null ? GuiUtilRenderComponents.splitText(comp, 116, this.fontRendererObj, true, true) : null;
+                        }
+                        catch (JsonParseException var13)
+                        {
+                            this.cachedComponents[side] = null;
+                        }
                     }
-                    catch (JsonParseException var13)
+                    else
                     {
-                        this.cachedComponents = null;
+                        this.cachedComponents[side] = Lists.newArrayList(new TextComponentString(TextFormatting.DARK_RED + "* Invalid book tag *"));
                     }
-                }
-                else
-                {
-                    TextComponentString textcomponentstring = new TextComponentString(TextFormatting.DARK_RED + "* Invalid book tag *");
-                    this.cachedComponents = Lists.newArrayList(textcomponentstring);
                 }
 
                 this.cachedPage = this.currPage;
             }
 
-            int j1 = this.fontRendererObj.getStringWidth(s4);
-            this.fontRendererObj.drawString(s4, i - j1 + 192 - 44, 18, 0);
-
-            if (this.cachedComponents == null)
+            for (int side = 0; side < 2; ++side)
             {
-                this.fontRendererObj.drawSplitString(s5, i + 36, 34, 116, 0);
+                int idx = this.currPage + side;
+
+                if (idx >= this.bookTotalPages)
+                {
+                    break;
+                }
+
+                String indicator = I18n.format("book.pageIndicator", new Object[] {Integer.valueOf(idx + 1), Integer.valueOf(this.bookTotalPages)});
+                int iw = this.fontRendererObj.getStringWidth(indicator);
+                int tx = this.pageTextX(side);
+                this.fontRendererObj.drawString(indicator, side == 0 ? xl + 44 : xr - iw + 192 - 44, 18, 0);
+                String text = this.bookPages != null && idx < this.bookPages.tagCount() ? this.bookPages.getStringTagAt(idx) : "";
+
+                if (this.bookIsUnsigned)
+                {
+                    if (side == this.activeSide)
+                    {
+                        if (this.fontRendererObj.getBidiFlag())
+                        {
+                            text = text + "_";
+                        }
+                        else
+                        {
+                            text = text + "" + (this.updateCount / 6 % 2 == 0 ? TextFormatting.BLACK : TextFormatting.GRAY) + "_";
+                        }
+                    }
+
+                    this.fontRendererObj.drawSplitString(text, tx, 34, 116, 0);
+                }
+                else if (this.cachedComponents[side] == null)
+                {
+                    this.fontRendererObj.drawSplitString(text, tx, 34, 116, 0);
+                }
+                else
+                {
+                    int lines = Math.min(128 / this.fontRendererObj.FONT_HEIGHT, this.cachedComponents[side].size());
+
+                    for (int l1 = 0; l1 < lines; ++l1)
+                    {
+                        ITextComponent line = (ITextComponent)this.cachedComponents[side].get(l1);
+                        this.fontRendererObj.drawString(line.getUnformattedText(), tx, 34 + l1 * this.fontRendererObj.FONT_HEIGHT, 0);
+                    }
+                }
             }
-            else
+
+            ITextComponent hovered = this.getClickedComponentAt(mouseX, mouseY);
+
+            if (hovered != null)
             {
-                int k1 = Math.min(128 / this.fontRendererObj.FONT_HEIGHT, this.cachedComponents.size());
-
-                for (int l1 = 0; l1 < k1; ++l1)
-                {
-                    ITextComponent itextcomponent2 = (ITextComponent)this.cachedComponents.get(l1);
-                    this.fontRendererObj.drawString(itextcomponent2.getUnformattedText(), i + 36, 34 + l1 * this.fontRendererObj.FONT_HEIGHT, 0);
-                }
-
-                ITextComponent itextcomponent1 = this.getClickedComponentAt(mouseX, mouseY);
-
-                if (itextcomponent1 != null)
-                {
-                    this.handleComponentHover(itextcomponent1, mouseX, mouseY);
-                }
+                this.handleComponentHover(hovered, mouseX, mouseY);
             }
         }
 
@@ -513,6 +554,11 @@ public class GuiScreenBook extends GuiScreen
      */
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
     {
+        if (mouseButton == 0 && this.bookIsUnsigned && !this.bookGettingSigned && mouseY < 196)
+        {
+            this.activeSide = mouseX < this.width / 2 ? 0 : 1;
+        }
+
         if (mouseButton == 0)
         {
             ITextComponent itextcomponent = this.getClickedComponentAt(mouseX, mouseY);
@@ -545,9 +591,9 @@ public class GuiScreenBook extends GuiScreen
             {
                 int i = Integer.parseInt(s) - 1;
 
-                if (i >= 0 && i < this.bookTotalPages && i != this.currPage)
+                if (i >= 0 && i < this.bookTotalPages && i - i % 2 != this.currPage)
                 {
-                    this.currPage = i;
+                    this.currPage = i - i % 2;
                     this.updateButtons();
                     return true;
                 }
@@ -575,54 +621,47 @@ public class GuiScreenBook extends GuiScreen
     @Nullable
     public ITextComponent getClickedComponentAt(int p_175385_1_, int p_175385_2_)
     {
-        if (this.cachedComponents == null)
+        int side = p_175385_1_ < this.width / 2 ? 0 : 1;
+        List<ITextComponent> comps = this.cachedComponents[side];
+
+        if (comps == null || this.bookGettingSigned)
         {
             return null;
         }
-        else
+
+        int i = p_175385_1_ - this.pageTextX(side);
+        int j = p_175385_2_ - 2 - 16 - 16;
+
+        if (i >= 0 && j >= 0)
         {
-            int i = p_175385_1_ - (this.width - 192) / 2 - 36;
-            int j = p_175385_2_ - 2 - 16 - 16;
+            int k = Math.min(128 / this.fontRendererObj.FONT_HEIGHT, comps.size());
 
-            if (i >= 0 && j >= 0)
+            if (i <= 116 && j < this.mc.fontRendererObj.FONT_HEIGHT * k + k)
             {
-                int k = Math.min(128 / this.fontRendererObj.FONT_HEIGHT, this.cachedComponents.size());
+                int l = j / this.mc.fontRendererObj.FONT_HEIGHT;
 
-                if (i <= 116 && j < this.mc.fontRendererObj.FONT_HEIGHT * k + k)
+                if (l >= 0 && l < comps.size())
                 {
-                    int l = j / this.mc.fontRendererObj.FONT_HEIGHT;
+                    ITextComponent itextcomponent = (ITextComponent)comps.get(l);
+                    int i1 = 0;
 
-                    if (l >= 0 && l < this.cachedComponents.size())
+                    for (ITextComponent itextcomponent1 : itextcomponent)
                     {
-                        ITextComponent itextcomponent = (ITextComponent)this.cachedComponents.get(l);
-                        int i1 = 0;
-
-                        for (ITextComponent itextcomponent1 : itextcomponent)
+                        if (itextcomponent1 instanceof TextComponentString)
                         {
-                            if (itextcomponent1 instanceof TextComponentString)
-                            {
-                                i1 += this.mc.fontRendererObj.getStringWidth(((TextComponentString)itextcomponent1).getText());
+                            i1 += this.mc.fontRendererObj.getStringWidth(((TextComponentString)itextcomponent1).getText());
 
-                                if (i1 > i)
-                                {
-                                    return itextcomponent1;
-                                }
+                            if (i1 > i)
+                            {
+                                return itextcomponent1;
                             }
                         }
                     }
-
-                    return null;
                 }
-                else
-                {
-                    return null;
-                }
-            }
-            else
-            {
-                return null;
             }
         }
+
+        return null;
     }
 
     static class NextPageButton extends GuiButton

@@ -74,6 +74,7 @@ public class Blocks
     public static final Block NOTEBLOCK;
     public static final Block BED;
     public static final Block GOLDEN_RAIL;
+    public static final Block COPPER_RAIL;
     public static final Block DETECTOR_RAIL;
     public static final BlockPistonBase STICKY_PISTON;
     public static final Block WEB;
@@ -184,6 +185,8 @@ public class Blocks
     public static final Block END_STONE;
     public static final Block DRAGON_EGG;
     public static final Block REDSTONE_LAMP;
+    public static final Block COLOR_REDSTONE_LAMP;
+    public static final Block LIT_COLOR_REDSTONE_LAMP;
     public static final Block LIT_REDSTONE_LAMP;
     public static final BlockSlab DOUBLE_WOODEN_SLAB;
     public static final BlockSlab WOODEN_SLAB;
@@ -328,6 +331,7 @@ public class Blocks
             NOTEBLOCK = getRegisteredBlock("noteblock");
             BED = getRegisteredBlock("bed");
             GOLDEN_RAIL = getRegisteredBlock("golden_rail");
+            COPPER_RAIL = getRegisteredBlock("copper_rail");
             DETECTOR_RAIL = getRegisteredBlock("detector_rail");
             STICKY_PISTON = (BlockPistonBase)getRegisteredBlock("sticky_piston");
             WEB = getRegisteredBlock("web");
@@ -438,6 +442,8 @@ public class Blocks
             END_STONE = getRegisteredBlock("end_stone");
             DRAGON_EGG = getRegisteredBlock("dragon_egg");
             REDSTONE_LAMP = getRegisteredBlock("redstone_lamp");
+            COLOR_REDSTONE_LAMP = getRegisteredBlock("color_redstone_lamp");
+            LIT_COLOR_REDSTONE_LAMP = getRegisteredBlock("lit_color_redstone_lamp");
             LIT_REDSTONE_LAMP = getRegisteredBlock("lit_redstone_lamp");
             DOUBLE_WOODEN_SLAB = (BlockSlab)getRegisteredBlock("double_wooden_slab");
             WOODEN_SLAB = (BlockSlab)getRegisteredBlock("wooden_slab");

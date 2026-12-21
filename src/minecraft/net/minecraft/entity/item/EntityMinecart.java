@@ -494,7 +494,7 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
         boolean flag1 = false;
         BlockRailBase blockrailbase = (BlockRailBase)p_180460_2_.getBlock();
 
-        if (blockrailbase == Blocks.GOLDEN_RAIL)
+        if (blockrailbase == Blocks.GOLDEN_RAIL || blockrailbase == Blocks.COPPER_RAIL)
         {
             flag = ((Boolean)p_180460_2_.getValue(BlockRailPowered.POWERED)).booleanValue();
             flag1 = !flag;
@@ -670,8 +670,9 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
             if (d15 > 0.01D)
             {
                 double d16 = 0.06D;
-                this.motionX += this.motionX / d15 * 0.12D;
-                this.motionZ += this.motionZ / d15 * 0.12D;
+                double boost = blockrailbase == Blocks.COPPER_RAIL ? 0.06D : 0.12D;
+                this.motionX += this.motionX / d15 * boost;
+                this.motionZ += this.motionZ / d15 * boost;
             }
             else if (blockrailbase$enumraildirection == BlockRailBase.EnumRailDirection.EAST_WEST)
             {

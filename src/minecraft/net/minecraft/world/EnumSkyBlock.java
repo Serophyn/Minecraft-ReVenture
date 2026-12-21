@@ -3,7 +3,10 @@ package net.minecraft.world;
 public enum EnumSkyBlock
 {
     SKY(15),
-    BLOCK(0);
+    BLOCK(0),
+    RED(0),
+    GREEN(0),
+    BLUE(0);
 
     public final int defaultLightValue;
 

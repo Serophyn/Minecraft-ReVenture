@@ -73,6 +73,12 @@ public class GameSettings
     public boolean invertMouse;
     public int renderDistanceChunks = -1;
     public boolean viewBobbing = true;
+    /** Beta-style leaf textures (leaves_<type>_beta.png) instead of the normal ones */
+    public boolean betaLeaves = false;
+    /** Colored light from colored lamps (calculation and tinting); turn off for better performance */
+    public boolean coloredLighting = true;
+    /** Beta-style lighting: grayscale lightmap and weaker block light (smaller visible radius) */
+    public boolean betaLighting = false;
     public boolean anaglyph;
     public boolean fboEnable = true;
     public int limitFramerate = 120;
@@ -352,6 +358,25 @@ public class GameSettings
             this.particleSetting = (this.particleSetting + value) % 3;
         }
 
+        if (settingsOption == GameSettings.Options.BETA_LIGHTING)
+        {
+            this.betaLighting = !this.betaLighting;
+            this.mc.entityRenderer.lightmapUpdateNeeded = true;
+        }
+
+        if (settingsOption == GameSettings.Options.COLORED_LIGHTING)
+        {
+            this.coloredLighting = !this.coloredLighting;
+            net.minecraft.world.ColorLightConfig.enabled = this.coloredLighting;
+            this.mc.renderGlobal.loadRenderers();
+        }
+
+        if (settingsOption == GameSettings.Options.BETA_LEAVES)
+        {
+            this.betaLeaves = !this.betaLeaves;
+            this.mc.scheduleResourcesRefresh();
+        }
+
         if (settingsOption == GameSettings.Options.VIEW_BOBBING)
         {
             this.viewBobbing = !this.viewBobbing;
@@ -494,6 +519,12 @@ public class GameSettings
 
             case VIEW_BOBBING:
                 return this.viewBobbing;
+            case BETA_LEAVES:
+                return this.betaLeaves;
+            case COLORED_LIGHTING:
+                return this.coloredLighting;
+            case BETA_LIGHTING:
+                return this.betaLighting;
 
             case ANAGLYPH:
                 return this.anaglyph;
@@ -810,6 +841,22 @@ public class GameSettings
                     {
                         this.discordApplicationId = s2;
                     }
+                    if ("betaLighting".equals(s1))
+                    {
+                        this.betaLighting = "true".equals(s2);
+                    }
+
+                    if ("coloredLighting".equals(s1))
+                    {
+                        this.coloredLighting = "true".equals(s2);
+                        net.minecraft.world.ColorLightConfig.enabled = this.coloredLighting;
+                    }
+
+                    if ("betaLeaves".equals(s1))
+                    {
+                        this.betaLeaves = "true".equals(s2);
+                    }
+
                     if ("voiceEnabled".equals(s1))
                     {
                         this.voiceEnabled = "true".equals(s2);
@@ -1124,6 +1171,9 @@ public class GameSettings
                 printwriter.println("discordApplicationId:" + this.discordApplicationId);
             }
             printwriter.println("voiceEnabled:" + this.voiceEnabled);
+            printwriter.println("betaLeaves:" + this.betaLeaves);
+            printwriter.println("coloredLighting:" + this.coloredLighting);
+            printwriter.println("betaLighting:" + this.betaLighting);
 
             if (!this.voiceDevice.isEmpty())
             {
@@ -1243,6 +1293,9 @@ public class GameSettings
         SATURATION("options.saturation", true, false),
         RENDER_DISTANCE("options.renderDistance", true, false, 2.0F, 16.0F, 1.0F),
         VIEW_BOBBING("options.viewBobbing", false, true),
+        BETA_LEAVES("options.betaLeaves", false, true),
+        COLORED_LIGHTING("options.coloredLighting", false, true),
+        BETA_LIGHTING("options.betaLighting", false, true),
         ANAGLYPH("options.anaglyph", false, true),
         FRAMERATE_LIMIT("options.framerateLimit", true, false, 10.0F, 260.0F, 10.0F),
         FBO_ENABLE("options.fboEnable", false, true),

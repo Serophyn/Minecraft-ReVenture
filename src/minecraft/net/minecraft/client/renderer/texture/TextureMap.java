@@ -256,7 +256,9 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
     private ResourceLocation getResourceLocation(TextureAtlasSprite p_184396_1_)
     {
         ResourceLocation resourcelocation = new ResourceLocation(p_184396_1_.getIconName());
-        return new ResourceLocation(resourcelocation.getResourceDomain(), String.format("%s/%s%s", new Object[] {this.basePath, resourcelocation.getResourcePath(), ".png"}));
+        String path = resourcelocation.getResourcePath();
+
+        return new ResourceLocation(resourcelocation.getResourceDomain(), String.format("%s/%s%s", new Object[] {this.basePath, path, ".png"}));
     }
 
     public TextureAtlasSprite getAtlasSprite(String iconName)

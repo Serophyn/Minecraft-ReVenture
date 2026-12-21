@@ -160,6 +160,20 @@ public class BiomeDecorator
             this.diamondGen = new WorldGenMinable(Blocks.DIAMOND_ORE.getDefaultState(), this.chunkProviderSettings.diamondSize);
             this.lapisGen = new WorldGenMinable(Blocks.LAPIS_ORE.getDefaultState(), this.chunkProviderSettings.lapisSize);
             this.genDecorations(biome, worldIn, random);
+
+            if (worldIn.provider.getDimensionType() == net.minecraft.world.DimensionType.OVERWORLD)
+            {
+                BerrySpawns.generateCaves(worldIn, random, this.chunkPos);
+            }
+            else if (worldIn.provider.getDimensionType() == net.minecraft.world.DimensionType.NETHER)
+            {
+                BerrySpawns.generateNether(worldIn, random, this.chunkPos);
+            }
+            else if (worldIn.provider.getDimensionType() == net.minecraft.world.DimensionType.THE_END)
+            {
+                BerrySpawns.generateEnd(worldIn, random, this.chunkPos);
+            }
+
             this.decorating = false;
         }
     }

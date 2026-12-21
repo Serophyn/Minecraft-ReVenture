@@ -109,7 +109,7 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer>
                 {
                     EnumAction enumaction = itemstack.getItemUseAction();
 
-                    if (enumaction == EnumAction.BLOCK)
+                    if (enumaction == EnumAction.BLOCK || (itemstack.getItem() instanceof net.minecraft.item.ItemSword && clientPlayer.isSwordBlocking()))
                     {
                         modelbiped$armpose = ModelBiped.ArmPose.BLOCK;
                     }
@@ -128,7 +128,7 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer>
                 {
                     EnumAction enumaction1 = itemstack1.getItemUseAction();
 
-                    if (enumaction1 == EnumAction.BLOCK)
+                    if (enumaction1 == EnumAction.BLOCK || (itemstack1.getItem() instanceof net.minecraft.item.ItemSword && clientPlayer.isSwordBlocking()))
                     {
                         modelbiped$armpose1 = ModelBiped.ArmPose.BLOCK;
                     }

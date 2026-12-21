@@ -136,6 +136,11 @@ public class SPacketChunkData implements Packet<INetHandlerPlayClient>
                 extendedblockstorage.getData().write(p_189555_1_);
                 p_189555_1_.writeBytes(extendedblockstorage.getBlocklightArray().getData());
 
+                for (int cl = 0; cl < 3; ++cl)
+                {
+                    p_189555_1_.writeBytes(extendedblockstorage.getColorLightArray(cl).getData());
+                }
+
                 if (p_189555_3_)
                 {
                     p_189555_1_.writeBytes(extendedblockstorage.getSkylightArray().getData());
@@ -165,6 +170,7 @@ public class SPacketChunkData implements Packet<INetHandlerPlayClient>
             {
                 i = i + extendedblockstorage.getData().getSerializedSize();
                 i = i + extendedblockstorage.getBlocklightArray().getData().length;
+                i = i + 3 * extendedblockstorage.getColorLightArray(0).getData().length;
 
                 if (p_189556_2_)
                 {

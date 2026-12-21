@@ -1352,6 +1352,9 @@ public class Block
         registerBlock(220, "bush", (new BlockSimpleBush()).setUnlocalizedName("bush"));
         registerBlock(221, "copper_ore", (new BlockModOre(false)).setUnlocalizedName("oreCopper"));
         registerBlock(222, "ruby_ore", (new BlockModOre(true)).setUnlocalizedName("oreRuby"));
+        registerBlock(224, "copper_rail", (new BlockRailPowered()).setHardness(0.7F).setSoundType(SoundType.METAL).setUnlocalizedName("copperRail"));
+        registerBlock(225, "color_redstone_lamp", (new BlockColoredLamp(false)).setHardness(0.3F).setSoundType(SoundType.GLASS).setUnlocalizedName("coloredLamp").setCreativeTab(CreativeTabs.REDSTONE));
+        registerBlock(226, "lit_color_redstone_lamp", (new BlockColoredLamp(true)).setHardness(0.3F).setSoundType(SoundType.GLASS).setUnlocalizedName("coloredLamp"));
         registerBlock(223, "lantern", (new BlockLantern()).setUnlocalizedName("lantern").setCreativeTab(CreativeTabs.DECORATIONS));
         REGISTRY.validateKey();
 

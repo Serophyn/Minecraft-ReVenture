@@ -125,6 +125,7 @@ public class IntegratedServer extends MinecraftServer
             this.setDifficultyForAllWorlds(this.mc.gameSettings.difficulty);
         }
 
+        net.minecraft.world.PendingGameRules.applyTo(this.worldServers[0].getGameRules());
         this.initialWorldChunkLoad();
     }
 

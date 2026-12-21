@@ -170,6 +170,7 @@ public abstract class PlayerList
         this.playerLoggedIn(playerIn);
         nethandlerplayserver.setPlayerLocation(playerIn.posX, playerIn.posY, playerIn.posZ, playerIn.rotationYaw, playerIn.rotationPitch);
         this.updateTimeAndWeatherForPlayer(playerIn, worldserver);
+        net.minecraft.world.OldCombat.sync(playerIn, this.mcServer);
 
         if (!this.mcServer.getResourcePackUrl().isEmpty())
         {

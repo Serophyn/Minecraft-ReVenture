@@ -370,7 +370,19 @@ public class RenderManager
                 try
                 {
                     render.setRenderOutlines(this.renderOutlines);
+                    float[] lightTint = net.minecraft.client.renderer.ColoredLight.tint(this.worldObj, new net.minecraft.util.math.BlockPos(entityIn.posX, entityIn.posY + (double)entityIn.height * 0.5D, entityIn.posZ), null);
+
+                    if (lightTint != null)
+                    {
+                        net.minecraft.client.renderer.GlStateManager.color(lightTint[0], lightTint[1], lightTint[2], 1.0F);
+                    }
+
                     render.doRender(entityIn, x, y, z, yaw, partialTicks);
+
+                    if (lightTint != null)
+                    {
+                        net.minecraft.client.renderer.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+                    }
                 }
                 catch (Throwable throwable1)
                 {

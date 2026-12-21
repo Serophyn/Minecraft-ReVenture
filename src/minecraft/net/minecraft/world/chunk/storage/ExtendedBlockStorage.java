@@ -27,6 +27,7 @@ public class ExtendedBlockStorage
 
     /** The NibbleArray containing a block of Block-light data. */
     private NibbleArray blocklightArray;
+    private NibbleArray[] colorLightArrays = new NibbleArray[] {new NibbleArray(), new NibbleArray(), new NibbleArray()};
 
     /** The NibbleArray containing a block of Sky-light data. */
     private NibbleArray skylightArray;
@@ -169,6 +170,26 @@ public class ExtendedBlockStorage
     /**
      * Returns the NibbleArray instance containing Block-light data.
      */
+    public int getExtColorLightValue(int channel, int x, int y, int z)
+    {
+        return this.colorLightArrays[channel].get(x, y, z);
+    }
+
+    public void setExtColorLightValue(int channel, int x, int y, int z, int value)
+    {
+        this.colorLightArrays[channel].set(x, y, z, value);
+    }
+
+    public NibbleArray getColorLightArray(int channel)
+    {
+        return this.colorLightArrays[channel];
+    }
+
+    public void setColorLightArray(int channel, NibbleArray array)
+    {
+        this.colorLightArrays[channel] = array;
+    }
+
     public NibbleArray getBlocklightArray()
     {
         return this.blocklightArray;

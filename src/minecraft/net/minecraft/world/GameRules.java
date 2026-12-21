@@ -28,6 +28,9 @@ public class GameRules
         this.addGameRule("spectatorsGenerateChunks", "true", GameRules.ValueType.BOOLEAN_VALUE);
         this.addGameRule("spawnRadius", "0", GameRules.ValueType.NUMERICAL_VALUE);
         this.addGameRule("disableElytraMovementCheck", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("oldCombat", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("swordBlocking", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("leafCushion", "true", GameRules.ValueType.BOOLEAN_VALUE);
     }
 
     public void addGameRule(String key, String value, GameRules.ValueType type)

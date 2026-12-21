@@ -2815,6 +2815,13 @@ public abstract class World implements IBlockAccess
         }
 
         flag = flag | this.checkLightFor(EnumSkyBlock.BLOCK, pos);
+
+        if (ColorLightConfig.enabled)
+        {
+            flag = flag | this.checkLightFor(EnumSkyBlock.RED, pos);
+            flag = flag | this.checkLightFor(EnumSkyBlock.GREEN, pos);
+            flag = flag | this.checkLightFor(EnumSkyBlock.BLUE, pos);
+        }
         return flag;
     }
 
@@ -2830,7 +2837,7 @@ public abstract class World implements IBlockAccess
         else
         {
             IBlockState iblockstate = this.getBlockState(pos);
-            int i = lightType == EnumSkyBlock.SKY ? 0 : iblockstate.getLightValue();
+            int i = lightType == EnumSkyBlock.SKY ? 0 : (lightType == EnumSkyBlock.BLOCK ? iblockstate.getLightValue() : net.minecraft.block.BlockColoredLamp.getEmission(iblockstate, lightType));
             int j = iblockstate.getLightOpacity();
 
             if (j >= 15 && iblockstate.getLightValue() > 0)

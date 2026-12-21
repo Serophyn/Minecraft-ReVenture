@@ -126,6 +126,7 @@ public class CraftingManager
         this.addRecipe(new ItemStack(Items.GLASS_BOTTLE, 3), new Object[] {"# #", " # ", '#', Blocks.GLASS});
         this.addRecipe(new ItemStack(Blocks.RAIL, 32), new Object[] {"X X", "X#X", "X X", 'X', Items.IRON_INGOT, '#', Items.STICK});
         this.addRecipe(new ItemStack(Blocks.GOLDEN_RAIL, 12), new Object[] {"X X", "X#X", "XRX", 'X', Items.GOLD_INGOT, 'R', Items.REDSTONE, '#', Items.STICK});
+        this.addRecipe(new ItemStack(Blocks.COPPER_RAIL, 16), new Object[] {"X X", "X#X", "XRX", 'X', Items.COPPER_INGOT, 'R', Items.REDSTONE, '#', Items.STICK});
         this.addRecipe(new ItemStack(Blocks.ACTIVATOR_RAIL, 12), new Object[] {"XSX", "X#X", "XSX", 'X', Items.IRON_INGOT, '#', Blocks.REDSTONE_TORCH, 'S', Items.STICK});
         this.addRecipe(new ItemStack(Blocks.DETECTOR_RAIL, 12), new Object[] {"X X", "X#X", "XRX", 'X', Items.IRON_INGOT, 'R', Items.REDSTONE, '#', Blocks.STONE_PRESSURE_PLATE});
         this.addRecipe(new ItemStack(Items.MINECART, 1), new Object[] {"# #", "###", '#', Items.IRON_INGOT});

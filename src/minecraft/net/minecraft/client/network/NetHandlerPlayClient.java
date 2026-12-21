@@ -309,6 +309,9 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient
     public void handleJoinGame(SPacketJoinGame packetIn)
     {
         PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.gameController);
+        net.minecraft.world.OldCombat.clientOldCombat = false;
+        net.minecraft.world.OldCombat.clientSwordBlocking = false;
+        net.minecraft.world.OldCombat.clientLeafCushion = true;
         this.gameController.playerController = new PlayerControllerMP(this.gameController, this);
         this.clientWorldController = new WorldClient(this, new WorldSettings(0L, packetIn.getGameType(), false, packetIn.isHardcoreMode(), packetIn.getWorldType()), packetIn.getDimension(), packetIn.getDifficulty(), this.gameController.mcProfiler);
         this.gameController.gameSettings.difficulty = packetIn.getDifficulty();
@@ -1885,7 +1888,15 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient
     public void handleCustomPayload(SPacketCustomPayload packetIn)
     {
         PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.gameController);
-        
+
+        if (net.minecraft.world.OldCombat.CHANNEL.equals(packetIn.getChannelName()))
+        {
+            net.minecraft.world.OldCombat.clientOldCombat = packetIn.getBufferData().readBoolean();
+            net.minecraft.world.OldCombat.clientSwordBlocking = packetIn.getBufferData().readBoolean();
+            net.minecraft.world.OldCombat.clientLeafCushion = packetIn.getBufferData().readBoolean();
+            return;
+        }
+
         if (VoiceServer.CHANNEL.equals(packetIn.getChannelName()))
         {
             VoiceClient.receive(this.gameController, packetIn.getBufferData());

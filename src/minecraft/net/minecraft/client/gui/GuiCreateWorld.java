@@ -42,6 +42,7 @@ public class GuiCreateWorld extends GuiScreen
     private boolean inMoreWorldOptionsDisplay;
     private GuiButton btnGameMode;
     private GuiButton btnMoreOptions;
+    private GuiButton btnGameRules;
     private GuiButton btnMapFeatures;
     private GuiButton btnBonusItems;
     private GuiButton btnMapType;
@@ -60,6 +61,7 @@ public class GuiCreateWorld extends GuiScreen
     public GuiCreateWorld(GuiScreen p_i46320_1_)
     {
         this.parentScreen = p_i46320_1_;
+        net.minecraft.world.PendingGameRules.clear();
         this.worldSeed = "";
         this.worldName = I18n.format("selectWorld.newWorld", new Object[0]);
     }
@@ -84,6 +86,7 @@ public class GuiCreateWorld extends GuiScreen
         this.buttonList.add(new GuiButton(0, this.width / 2 - 155, this.height - 28, 150, 20, I18n.format("selectWorld.create", new Object[0])));
         this.buttonList.add(new GuiButton(1, this.width / 2 + 5, this.height - 28, 150, 20, I18n.format("gui.cancel", new Object[0])));
         this.btnGameMode = this.func_189646_b(new GuiButton(2, this.width / 2 - 75, 115, 150, 20, I18n.format("selectWorld.gameMode", new Object[0])));
+        this.btnGameRules = this.func_189646_b(new GuiButton(11, this.width / 2 - 75, 163, 150, 20, "Game Rules..."));
         this.btnMoreOptions = this.func_189646_b(new GuiButton(3, this.width / 2 - 75, 187, 150, 20, I18n.format("selectWorld.moreWorldOptions", new Object[0])));
         this.btnMapFeatures = this.func_189646_b(new GuiButton(4, this.width / 2 - 155, 100, 150, 20, I18n.format("selectWorld.mapFeatures", new Object[0])));
         this.btnMapFeatures.visible = false;
@@ -207,12 +210,18 @@ public class GuiCreateWorld extends GuiScreen
     {
         if (button.enabled)
         {
-            if (button.id == 1)
+            if (button.id == 11)
             {
+                this.mc.displayGuiScreen(new GuiScreenGameRules(this));
+            }
+            else if (button.id == 1)
+            {
+                net.minecraft.world.PendingGameRules.clear();
                 this.mc.displayGuiScreen(this.parentScreen);
             }
             else if (button.id == 0)
             {
+                net.minecraft.world.PendingGameRules.armed = true;
                 this.mc.displayGuiScreen((GuiScreen)null);
 
                 if (this.alreadyGenerated)
@@ -384,6 +393,7 @@ public class GuiCreateWorld extends GuiScreen
      */
     private void showMoreWorldOptions(boolean toggle)
     {
+        this.btnGameRules.visible = !toggle;
         this.inMoreWorldOptionsDisplay = toggle;
 
         if (WorldType.WORLD_TYPES[this.selectedIndex] == WorldType.DEBUG_WORLD)

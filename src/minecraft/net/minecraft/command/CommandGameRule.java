@@ -76,6 +76,11 @@ public class CommandGameRule extends CommandBase
 
     public static void notifyGameRuleChange(GameRules rules, String p_184898_1_, MinecraftServer server)
     {
+        if ("oldCombat".equals(p_184898_1_) || "swordBlocking".equals(p_184898_1_) || "leafCushion".equals(p_184898_1_))
+        {
+            net.minecraft.world.OldCombat.syncAll(server);
+        }
+
         if ("reducedDebugInfo".equals(p_184898_1_))
         {
             byte b0 = (byte)(rules.getBoolean(p_184898_1_) ? 22 : 23);

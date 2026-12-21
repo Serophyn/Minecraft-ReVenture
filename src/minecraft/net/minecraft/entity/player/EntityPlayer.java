@@ -1129,6 +1129,12 @@ public abstract class EntityPlayer extends EntityLivingBase
      * Deals damage to the entity. This will take the armor of the entity into consideration before damaging the health
      * bar.
      */
+    /** 1.8 sword blocking: holding right click with a sword while the swordBlocking game rule is on. */
+    public boolean isSwordBlocking()
+    {
+        return this.isHandActive() && this.activeItemStack != null && this.activeItemStack.getItem() instanceof ItemSword && net.minecraft.world.OldCombat.swordBlocking(this.worldObj);
+    }
+
     protected void damageEntity(DamageSource damageSrc, float damageAmount)
     {
     	if (BerryEffects.absorbNumbness(this, damageSrc, damageAmount))
@@ -1137,6 +1143,11 @@ public abstract class EntityPlayer extends EntityLivingBase
     	}
         if (!this.isEntityInvulnerable(damageSrc))
         {
+            if (damageAmount > 0.0F && !damageSrc.isUnblockable() && this.isSwordBlocking())
+            {
+                damageAmount = (1.0F + damageAmount) * 0.5F; // 1.8 sword blocking: half damage
+            }
+
             damageAmount = this.applyArmorCalculations(damageSrc, damageAmount);
             damageAmount = this.applyPotionDamageCalculations(damageSrc, damageAmount);
             float f = damageAmount;
@@ -1309,7 +1320,12 @@ public abstract class EntityPlayer extends EntityLivingBase
                     }
 
                     boolean flag2 = flag && this.fallDistance > 0.0F && !this.onGround && !this.isOnLadder() && !this.isInWater() && !this.isPotionActive(MobEffects.BLINDNESS) && !this.isRiding() && targetEntity instanceof EntityLivingBase;
-                    flag2 = flag2 && !this.isSprinting();
+                    boolean oldCombat = net.minecraft.world.OldCombat.combat(this.worldObj);
+
+                    if (!oldCombat)
+                    {
+                        flag2 = flag2 && !this.isSprinting();
+                    }
 
                     if (flag2)
                     {
@@ -1320,7 +1336,7 @@ public abstract class EntityPlayer extends EntityLivingBase
                     boolean flag3 = false;
                     double d0 = (double)(this.distanceWalkedModified - this.prevDistanceWalkedModified);
 
-                    if (flag && !flag2 && !flag1 && this.onGround && d0 < (double)this.getAIMoveSpeed())
+                    if (!oldCombat && flag && !flag2 && !flag1 && this.onGround && d0 < (double)this.getAIMoveSpeed())
                     {
                         ItemStack itemstack = this.getHeldItem(EnumHand.MAIN_HAND);
 
@@ -2604,6 +2620,11 @@ public abstract class EntityPlayer extends EntityLivingBase
      */
     public float getCooledAttackStrength(float adjustTicks)
     {
+        if (net.minecraft.world.OldCombat.combat(this.worldObj))
+        {
+            return 1.0F; // 1.8 combat: no attack cooldown
+        }
+
         return MathHelper.clamp_float(((float)this.ticksSinceLastSwing + adjustTicks) / this.getCooldownPeriod(), 0.0F, 1.0F);
     }
 

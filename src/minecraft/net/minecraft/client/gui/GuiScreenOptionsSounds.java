@@ -49,9 +49,9 @@ public class GuiScreenOptionsSounds extends GuiScreen
             }
         }
 
-        int j = this.width / 2 - 75;
+        // Subtitles takes the next free slot in the grid (the empty spot beside Voice/Speech)
+        int j = this.width / 2 - 155 + i % 2 * 160;
         int k = this.height / 6 - 12;
-        ++i;
         this.buttonList.add(new GuiOptionButton(201, j, k + 24 * (i >> 1), GameSettings.Options.SHOW_SUBTITLES, this.game_settings_4.getKeyBinding(GameSettings.Options.SHOW_SUBTITLES)));
         this.buttonList.add(new GuiButton(300, this.width / 2 - 155, this.height / 6 + 132, 150, 20, "Voice Chat: " + (this.mc.gameSettings.voiceEnabled ? "ON" : "OFF")));
         this.buttonList.add(new GuiButton(301, this.width / 2 + 5, this.height / 6 + 132, 150, 20, "Mic: " + VoiceClient.deviceLabel(this.mc.gameSettings.voiceDevice)));

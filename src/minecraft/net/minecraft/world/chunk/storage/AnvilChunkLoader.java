@@ -299,6 +299,9 @@ public class AnvilChunkLoader implements IChunkLoader, IThreadedFileIO
                 }
 
                 nbttagcompound.setByteArray("BlockLight", extendedblockstorage.getBlocklightArray().getData());
+                nbttagcompound.setByteArray("ColorLight0", extendedblockstorage.getColorLightArray(0).getData());
+                nbttagcompound.setByteArray("ColorLight1", extendedblockstorage.getColorLightArray(1).getData());
+                nbttagcompound.setByteArray("ColorLight2", extendedblockstorage.getColorLightArray(2).getData());
 
                 if (flag)
                 {
@@ -394,6 +397,14 @@ public class AnvilChunkLoader implements IChunkLoader, IThreadedFileIO
             NibbleArray nibblearray1 = nbttagcompound.hasKey("Add", 7) ? new NibbleArray(nbttagcompound.getByteArray("Add")) : null;
             extendedblockstorage.getData().setDataFromNBT(abyte, nibblearray, nibblearray1);
             extendedblockstorage.setBlocklightArray(new NibbleArray(nbttagcompound.getByteArray("BlockLight")));
+
+            for (int cl = 0; cl < 3; ++cl)
+            {
+                if (nbttagcompound.hasKey("ColorLight" + cl, 7))
+                {
+                    extendedblockstorage.setColorLightArray(cl, new NibbleArray(nbttagcompound.getByteArray("ColorLight" + cl)));
+                }
+            }
 
             if (flag)
             {

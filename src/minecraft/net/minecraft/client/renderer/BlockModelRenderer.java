@@ -2,7 +2,9 @@ package net.minecraft.client.renderer;
 
 import java.util.BitSet;
 import java.util.List;
+
 import javax.annotation.Nullable;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -36,7 +38,8 @@ public class BlockModelRenderer
 
     public boolean renderModel(IBlockAccess worldIn, IBakedModel modelIn, IBlockState stateIn, BlockPos posIn, VertexBuffer buffer, boolean checkSides, long rand)
     {
-        boolean flag = Minecraft.isAmbientOcclusionEnabled() && stateIn.getLightValue() == 0 && modelIn.isAmbientOcclusion();
+        boolean flag = Minecraft.isAmbientOcclusionEnabled() && stateIn.getLightValue() == 0 && modelIn.isAmbientOcclusion()
+            && !(Minecraft.getMinecraft().gameSettings.betaLeaves && stateIn.getBlock() instanceof net.minecraft.block.BlockLeaves);
 
         try
         {
@@ -164,6 +167,7 @@ public class BlockModelRenderer
                 p_187492_4_.putColorMultiplier(p_187492_8_.vertexColorMultiplier[3], p_187492_8_.vertexColorMultiplier[3], p_187492_8_.vertexColorMultiplier[3], 1);
             }
 
+            ColoredLight.applyTint(worldIn, pos, bakedquad.getFace(), p_187492_4_);
             p_187492_4_.putPosition(d0, d1, d2);
         }
     }
@@ -299,6 +303,7 @@ public class BlockModelRenderer
                 p_187496_6_.putColorMultiplier(f, f1, f2, 1);
             }
 
+            ColoredLight.applyTint(worldIn, pos, bakedquad.getFace(), p_187496_6_);
             p_187496_6_.putPosition(d0, d1, d2);
         }
     }

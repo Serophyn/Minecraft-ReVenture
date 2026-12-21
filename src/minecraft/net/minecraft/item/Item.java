@@ -644,6 +644,7 @@ public class Item
         })).setUnlocalizedName("sandStone"));
         registerItemBlock(Blocks.NOTEBLOCK);
         registerItemBlock(Blocks.GOLDEN_RAIL);
+        registerItemBlock(Blocks.COPPER_RAIL);
         registerItemBlock(Blocks.DETECTOR_RAIL);
         registerItemBlock(Blocks.STICKY_PISTON, new ItemPiston(Blocks.STICKY_PISTON));
         registerItemBlock(Blocks.WEB);
@@ -764,6 +765,7 @@ public class Item
         registerItemBlock(Blocks.END_BRICKS);
         registerItemBlock(Blocks.DRAGON_EGG);
         registerItemBlock(Blocks.REDSTONE_LAMP);
+        registerItemBlock(Blocks.COLOR_REDSTONE_LAMP, (new ItemCloth(Blocks.COLOR_REDSTONE_LAMP)).setUnlocalizedName("coloredLamp"));
         registerItemBlock(Blocks.WOODEN_SLAB, (new ItemSlab(Blocks.WOODEN_SLAB, Blocks.WOODEN_SLAB, Blocks.DOUBLE_WOODEN_SLAB)).setUnlocalizedName("woodSlab"));
         registerItemBlock(Blocks.SANDSTONE_STAIRS);
         registerItemBlock(Blocks.EMERALD_ORE);
