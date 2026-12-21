@@ -19,6 +19,9 @@ public class ReventureGen
     private final NoiseGeneratorSimplex riverNoise;
     private final NoiseGeneratorSimplex warpA;
     private final NoiseGeneratorSimplex warpB;
+    private final NoiseGeneratorSimplex riverNoise2;
+    private final NoiseGeneratorSimplex warpC;
+    private final NoiseGeneratorSimplex warpD;
 
     public ReventureGen(long seed)
     {
@@ -28,6 +31,9 @@ public class ReventureGen
         this.riverNoise = new NoiseGeneratorSimplex(new Random(seed * 53L + 11L));
         this.warpA = new NoiseGeneratorSimplex(new Random(seed * 97L + 29L));
         this.warpB = new NoiseGeneratorSimplex(new Random(seed * 193L + 41L));
+        this.riverNoise2 = new NoiseGeneratorSimplex(new Random(seed * 337L + 59L));
+        this.warpC = new NoiseGeneratorSimplex(new Random(seed * 419L + 71L));
+        this.warpD = new NoiseGeneratorSimplex(new Random(seed * 523L + 83L));
     }
 
     private static int topSolid(ChunkPrimer primer, int x, int z)
@@ -45,11 +51,27 @@ public class ReventureGen
         return 0;
     }
 
-    private double riverField(double wx, double wz)
+    private double riverField(int which, double wx, double wz)
     {
-        double dx = this.warpA.getValue(wx * 0.008D, wz * 0.008D) * 40.0D;
-        double dz = this.warpB.getValue(wx * 0.008D + 100.0D, wz * 0.008D) * 40.0D;
-        return this.riverNoise.getValue((wx + dx) * 0.0017D, (wz + dz) * 0.0017D);
+        if (which == 0)
+        {
+            double dx = this.warpA.getValue(wx * 0.008D, wz * 0.008D) * 40.0D;
+            double dz = this.warpB.getValue(wx * 0.008D + 100.0D, wz * 0.008D) * 40.0D;
+            return this.riverNoise.getValue((wx + dx) * 0.0017D, (wz + dz) * 0.0017D);
+        }
+
+        double dx = this.warpC.getValue(wx * 0.007D + 50.0D, wz * 0.007D) * 40.0D;
+        double dz = this.warpD.getValue(wx * 0.007D, wz * 0.007D + 150.0D) * 40.0D;
+        return this.riverNoise2.getValue((wx + dx) * 0.0013D + 300.0D, (wz + dz) * 0.0013D);
+    }
+
+    /** Distance to the river line of one river system in blocks (value / slope keeps the width steady). */
+    private double riverDistance(int which, double wx, double wz)
+    {
+        double n0 = this.riverField(which, wx, wz);
+        double gx = (this.riverField(which, wx + 2.0D, wz) - n0) / 2.0D;
+        double gz = (this.riverField(which, wx, wz + 2.0D) - n0) / 2.0D;
+        return Math.abs(n0) / Math.max(Math.sqrt(gx * gx + gz * gz), 0.0004D);
     }
 
     /**
@@ -70,11 +92,8 @@ public class ReventureGen
             {
                 double wx = (double)(chunkX * 16 + x);
                 double wz = (double)(chunkZ * 16 + z);
-                // distance to the river line in blocks: value / slope, so the width stays steady instead of pinching out
-                double n0 = this.riverField(wx, wz);
-                double gx = (this.riverField(wx + 2.0D, wz) - n0) / 2.0D;
-                double gz = (this.riverField(wx, wz + 2.0D) - n0) / 2.0D;
-                double dist = Math.abs(n0) / Math.max(Math.sqrt(gx * gx + gz * gz), 0.0004D);
+                // two independent river systems, so rivers cross and fork
+                double dist = Math.min(this.riverDistance(0, wx, wz), this.riverDistance(1, wx, wz));
 
                 if (dist > 16.0D)
                 {
@@ -83,8 +102,22 @@ public class ReventureGen
 
                 int top = topSolid(primer, x, z);
 
+                if (top < floor)
+                {
+                    continue;
+                }
+
                 if (top <= waterY)
                 {
+                    // river meets the sea or a lake: keep the channel open instead of stopping at the coast
+                    if (dist <= 3.0D)
+                    {
+                        for (int y = floor; y <= waterY; ++y)
+                        {
+                            primer.setBlockState(x, y, z, y == floor ? gravel : water);
+                        }
+                    }
+
                     continue;
                 }
 

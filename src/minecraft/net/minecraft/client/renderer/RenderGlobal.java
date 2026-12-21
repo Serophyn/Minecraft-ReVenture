@@ -117,6 +117,9 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 
     /** The star GL Call list */
     private int starGLCallList = -1;
+    /** Fancy night sky: one display list per star color (blue, white, yellow, orange, red) plus faint dust */
+    private int[] fancyStarLists;
+    private static final float[][] FANCY_STAR_COLORS = {{0.60F, 0.74F, 1.00F}, {1.00F, 1.00F, 1.00F}, {1.00F, 0.91F, 0.66F}, {1.00F, 0.73F, 0.45F}, {1.00F, 0.55F, 0.45F}, {0.42F, 0.45F, 0.52F}};
 
     /** OpenGL sky list */
     private int glSkyList = -1;
@@ -407,6 +410,119 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
             tessellator.draw();
             GlStateManager.glEndList();
             GlStateManager.popMatrix();
+        }
+    }
+
+    /**
+     * Fancy stars: many more stars with a range of sizes, colored by star temperature, plus faint background dust.
+     * The temperature palette and the idea of bright stars over a dust layer come from the Better Night (Cellular) pack.
+     */
+    private void buildFancyStars()
+    {
+        Random random = new Random(10842L);
+        int groups = FANCY_STAR_COLORS.length;
+        int bright = 3500;
+        int dust = 9000;
+        double[][] stars = new double[bright + dust][];
+
+        for (int i = 0; i < bright + dust; ++i)
+        {
+            double x = random.nextGaussian();
+            double y = random.nextGaussian();
+            double z = random.nextGaussian();
+            double len = Math.sqrt(x * x + y * y + z * z);
+
+            if (len < 0.001D)
+            {
+                len = 1.0D;
+            }
+
+            double size;
+            int group;
+
+            if (i < bright)
+            {
+                double r = random.nextDouble();
+                size = 0.07D + 0.38D * Math.pow(random.nextDouble(), 3.0D); // mostly small, a few big ones
+                group = r < 0.20D ? 0 : (r < 0.60D ? 1 : (r < 0.78D ? 2 : (r < 0.92D ? 3 : 4)));
+            }
+            else
+            {
+                size = 0.05D + 0.04D * random.nextDouble();
+                group = 5;
+            }
+
+            stars[i] = new double[] {x / len, y / len, z / len, size, random.nextDouble() * Math.PI * 2.0D, (double)group};
+        }
+
+        this.fancyStarLists = new int[groups];
+
+        for (int g = 0; g < groups; ++g)
+        {
+            this.fancyStarLists[g] = GLAllocation.generateDisplayLists(1);
+            GlStateManager.glNewList(this.fancyStarLists[g], 4864);
+            Tessellator tessellator = Tessellator.getInstance();
+            VertexBuffer buffer = tessellator.getBuffer();
+            buffer.begin(7, DefaultVertexFormats.POSITION);
+
+            for (double[] s : stars)
+            {
+                if ((int)s[5] != g)
+                {
+                    continue;
+                }
+
+                double d0 = s[0];
+                double d1 = s[1];
+                double d2 = s[2];
+                double d5 = d0 * 100.0D;
+                double d6 = d1 * 100.0D;
+                double d7 = d2 * 100.0D;
+                double d8 = Math.atan2(d0, d2);
+                double d9 = Math.sin(d8);
+                double d10 = Math.cos(d8);
+                double d11 = Math.atan2(Math.sqrt(d0 * d0 + d2 * d2), d1);
+                double d12 = Math.sin(d11);
+                double d13 = Math.cos(d11);
+                double d15 = Math.sin(s[4]);
+                double d16 = Math.cos(s[4]);
+
+                for (int j = 0; j < 4; ++j)
+                {
+                    double d18 = (double)((j & 2) - 1) * s[3];
+                    double d19 = (double)((j + 1 & 2) - 1) * s[3];
+                    double d21 = d18 * d16 - d19 * d15;
+                    double d22 = d19 * d16 + d18 * d15;
+                    double d23 = d21 * d12;
+                    double d24 = -d21 * d13;
+                    double d25 = d24 * d9 - d22 * d10;
+                    double d26 = d22 * d9 + d24 * d10;
+                    buffer.pos(d5 + d25, d6 + d23, d7 + d26).endVertex();
+                }
+            }
+
+            tessellator.draw();
+            GlStateManager.glEndList();
+        }
+    }
+
+    private void renderFancyStars(float brightness)
+    {
+        if (this.fancyStarLists == null)
+        {
+            this.buildFancyStars();
+        }
+
+        float time = (float)(Minecraft.getSystemTime() % 100000L) / 1000.0F;
+
+        for (int g = 0; g < this.fancyStarLists.length; ++g)
+        {
+            float[] c = FANCY_STAR_COLORS[g];
+            // each color group twinkles slightly out of step with the others; dust stays steady
+            float twinkle = g == 5 ? 1.0F : 0.88F + 0.12F * (float)Math.sin((double)(time * 2.2F + (float)g * 1.9F));
+            float b = brightness * twinkle;
+            GlStateManager.color(c[0] * b, c[1] * b, c[2] * b, b);
+            GlStateManager.callList(this.fancyStarLists[g]);
         }
     }
 
@@ -1382,7 +1498,11 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
             GlStateManager.disableTexture2D();
             float f15 = this.theWorld.getStarBrightness(partialTicks) * f16;
 
-            if (f15 > 0.0F)
+            if (f15 > 0.0F && this.mc.gameSettings.nightSky == 0)
+            {
+                this.renderFancyStars(f15);
+            }
+            else if (f15 > 0.0F && this.mc.gameSettings.nightSky == 1)
             {
                 GlStateManager.color(f15, f15, f15, f15);
 

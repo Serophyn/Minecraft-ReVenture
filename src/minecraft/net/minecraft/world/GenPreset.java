@@ -37,9 +37,11 @@ public class GenPreset
         {
             // mountains and their relatives -> forest / plains
             map(t, 4, 3, 20, 34);
-            map(t, 129, 131, 162);
-            // mesas -> savanna
-            map(t, 35, 37, 38, 39, 165, 166, 167);
+            map(t, 1, 131, 162);
+            map(t, 1, 129); // sunflower plains is a plains sub-biome: plains only
+            // mesas -> desert, savannas (acacia) -> plains
+            map(t, 2, 37, 38, 39, 165, 166, 167);
+            map(t, 1, 35, 36, 163, 164);
             // dark oak forests -> forest
             map(t, 4, 29);
             map(t, 132, 157);
@@ -48,9 +50,8 @@ public class GenPreset
             map(t, 19, 33);
             map(t, 133, 160, 161);
             map(t, 16, 25); // stone beach (goes with hills)
-            // swamps and birch forests -> forest
-            map(t, 4, 6, 134, 27, 155);
-            map(t, 18, 28, 156);
+            // swamps -> forest (birch forests are kept)
+            map(t, 4, 6, 134);
         }
         else
         {

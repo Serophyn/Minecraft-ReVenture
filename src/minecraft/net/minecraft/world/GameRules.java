@@ -31,6 +31,7 @@ public class GameRules
         this.addGameRule("oldCombat", "false", GameRules.ValueType.BOOLEAN_VALUE);
         this.addGameRule("swordBlocking", "false", GameRules.ValueType.BOOLEAN_VALUE);
         this.addGameRule("leafCushion", "true", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("grassDensity", "60", GameRules.ValueType.NUMERICAL_VALUE);
     }
 
     public void addGameRule(String key, String value, GameRules.ValueType type)

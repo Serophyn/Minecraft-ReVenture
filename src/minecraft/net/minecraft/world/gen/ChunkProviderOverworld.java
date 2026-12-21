@@ -52,6 +52,8 @@ public class ChunkProviderOverworld implements IChunkGenerator
     private final MapGenVillage villageGenerator = new MapGenVillage();
     private final MapGenMineshaft mineshaftGenerator = new MapGenMineshaft();
     private final MapGenScatteredFeature scatteredFeatureGenerator = new MapGenScatteredFeature();
+    /** Height variation of plains in the non-vanilla presets: 1.0 = vanilla, lower = flatter. */
+    private static final float PLAINS_FLATNESS = 0.2F;
     private final MapGenBase ravineGenerator = new MapGenRavine();
     private final ReventureGen reventure;
     private final StructureOceanMonument oceanMonumentGenerator = new StructureOceanMonument();
@@ -193,7 +195,7 @@ public class ChunkProviderOverworld implements IChunkGenerator
             this.caveGenerator.generate(this.worldObj, x, z, chunkprimer);
         }
 
-        if (this.settings.useRavines)
+        if (this.settings.useRavines && this.worldObj.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.VANILLA)
         {
             this.ravineGenerator.generate(this.worldObj, x, z, chunkprimer);
         }
@@ -207,11 +209,6 @@ public class ChunkProviderOverworld implements IChunkGenerator
         else if (genPreset == net.minecraft.world.GenPreset.BETA)
         {
             this.reventure.betaShores(chunkprimer, this.settings.seaLevel);
-        }
-
-        if (genPreset == net.minecraft.world.GenPreset.REVENTURE)
-        {
-            this.reventure.carveRivers(x, z, chunkprimer);
         }
 
         if (this.mapFeaturesEnabled)
@@ -258,6 +255,8 @@ public class ChunkProviderOverworld implements IChunkGenerator
     {
         this.depthRegion = this.depthNoise.generateNoiseOctaves(this.depthRegion, p_185978_1_, p_185978_3_, 5, 5, (double)this.settings.depthNoiseScaleX, (double)this.settings.depthNoiseScaleZ, (double)this.settings.depthNoiseScaleExponent);
         boolean betaTerrain = this.worldObj.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.BETA;
+        int terrainPreset = this.worldObj.getWorldInfo().getGenPreset();
+        boolean flatPlains = terrainPreset == net.minecraft.world.GenPreset.REVENTURE || terrainPreset == net.minecraft.world.GenPreset.VANILLA_PLUS;
 
         if (betaTerrain)
         {
@@ -289,6 +288,11 @@ public class ChunkProviderOverworld implements IChunkGenerator
                         Biome biome1 = this.biomesForGeneration[k + j1 + 2 + (l + k1 + 2) * 10];
                         float f5 = this.settings.biomeDepthOffSet + biome1.getBaseHeight() * this.settings.biomeDepthWeight;
                         float f6 = this.settings.biomeScaleOffset + biome1.getHeightVariation() * this.settings.biomeScaleWeight;
+
+                        if (flatPlains && (biome1 == Biomes.PLAINS || biome1 == Biomes.MUTATED_PLAINS))
+                        {
+                            f6 *= PLAINS_FLATNESS;
+                        }
 
                         if (this.terrainType == WorldType.AMPLIFIED && f5 > 0.0F)
                         {
@@ -448,7 +452,9 @@ public class ChunkProviderOverworld implements IChunkGenerator
             }
         }
 
-        if (biome != Biomes.DESERT && biome != Biomes.DESERT_HILLS && this.settings.useWaterLakes && !flag && this.rand.nextInt(this.settings.waterLakeChance) == 0)
+        boolean noPlainsLakes = this.worldObj.getWorldInfo().getGenPreset() != net.minecraft.world.GenPreset.VANILLA && (biome == Biomes.PLAINS || biome == Biomes.MUTATED_PLAINS);
+
+        if (biome != Biomes.DESERT && biome != Biomes.DESERT_HILLS && !noPlainsLakes && this.settings.useWaterLakes && !flag && this.rand.nextInt(this.settings.waterLakeChance) == 0)
         {
             int i1 = this.rand.nextInt(16) + 8;
             int j1 = this.rand.nextInt(256);
@@ -456,7 +462,7 @@ public class ChunkProviderOverworld implements IChunkGenerator
             (new WorldGenLakes(Blocks.WATER)).generate(this.worldObj, this.rand, blockpos.add(i1, j1, k1));
         }
 
-        if (!flag && this.rand.nextInt(this.settings.lavaLakeChance / 10) == 0 && this.settings.useLavaLakes)
+        if (!flag && !noPlainsLakes && this.rand.nextInt(this.settings.lavaLakeChance / 10) == 0 && this.settings.useLavaLakes)
         {
             int i2 = this.rand.nextInt(16) + 8;
             int l2 = this.rand.nextInt(this.rand.nextInt(248) + 8);
@@ -480,11 +486,6 @@ public class ChunkProviderOverworld implements IChunkGenerator
         }
 
         biome.decorate(this.worldObj, this.rand, new BlockPos(i, 0, j));
-
-        if (this.worldObj.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.REVENTURE)
-        {
-            this.reventure.waterfalls(this.worldObj, this.rand, new BlockPos(i + 8, 0, j + 8));
-        }
 
         WorldEntitySpawner.performWorldGenSpawning(this.worldObj, biome, i + 8, j + 8, 16, 16, this.rand);
         blockpos = blockpos.add(8, 0, 8);

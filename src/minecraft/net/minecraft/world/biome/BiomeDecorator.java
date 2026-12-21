@@ -95,6 +95,25 @@ public class BiomeDecorator
     /** The amount of tall grass to generate per chunk. */
     protected int grassPerChunk = 1;
 
+    /** Grass patches for this chunk, scaled by the grassDensity game rule (percent) in the non-vanilla presets. */
+    private int scaledGrassCount(World world, Random random)
+    {
+        if (world.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.VANILLA)
+        {
+            return this.grassPerChunk;
+        }
+
+        float scaled = (float)this.grassPerChunk * (float)world.getGameRules().getInt("grassDensity") / 100.0F;
+        int count = (int)scaled;
+
+        if (random.nextFloat() < scaled - (float)count)
+        {
+            ++count;
+        }
+
+        return count;
+    }
+
     /**
      * The number of dead bushes to generate per chunk. Used in deserts and swamps.
      */
@@ -252,7 +271,9 @@ public class BiomeDecorator
             }
         }
 
-        for (int i3 = 0; i3 < this.grassPerChunk; ++i3)
+        int grassCount = this.scaledGrassCount(worldIn, random);
+
+        for (int i3 = 0; i3 < grassCount; ++i3)
         {
             int j7 = random.nextInt(16) + 8;
             int i11 = random.nextInt(16) + 8;

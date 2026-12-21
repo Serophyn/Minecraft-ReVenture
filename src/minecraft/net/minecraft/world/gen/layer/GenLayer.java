@@ -96,6 +96,11 @@ public abstract class GenLayer
         int[] presetTable = net.minecraft.world.GenPreset.biomeTable(preset);
         // ReVenture has no river biomes: its rivers are carved from noise by ReventureGen instead
         GenLayer biomeOut = preset == net.minecraft.world.GenPreset.REVENTURE ? genlayersmooth1 : genlayerrivermix;
+
+        if (preset == net.minecraft.world.GenPreset.BETA)
+        {
+            biomeOut = new GenLayerBetaClimate(3L, seed);
+        }
         GenLayer finalLayer = presetTable == null ? biomeOut : new GenLayerPreset(100L, biomeOut, presetTable);
         GenLayer genlayer3 = new GenLayerVoronoiZoom(10L, finalLayer);
         finalLayer.initWorldGenSeed(seed);

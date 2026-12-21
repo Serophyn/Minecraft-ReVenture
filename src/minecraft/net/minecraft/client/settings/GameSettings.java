@@ -79,6 +79,8 @@ public class GameSettings
     public boolean coloredLighting = true;
     /** Beta-style lighting: grayscale lightmap and weaker block light (smaller visible radius) */
     public boolean betaLighting = false;
+    /** Night sky stars: 0 = fancy, 1 = vanilla, 2 = off */
+    public int nightSky = 1;
     public boolean anaglyph;
     public boolean fboEnable = true;
     public int limitFramerate = 120;
@@ -358,6 +360,11 @@ public class GameSettings
             this.particleSetting = (this.particleSetting + value) % 3;
         }
 
+        if (settingsOption == GameSettings.Options.NIGHT_SKY)
+        {
+            this.nightSky = (this.nightSky + 1) % 3;
+        }
+
         if (settingsOption == GameSettings.Options.BETA_LIGHTING)
         {
             this.betaLighting = !this.betaLighting;
@@ -603,6 +610,11 @@ public class GameSettings
     {
         String s = I18n.format(settingOption.getEnumString(), new Object[0]) + ": ";
 
+        if (settingOption == GameSettings.Options.NIGHT_SKY)
+        {
+            return s + new String[] {"Fancy", "Vanilla", "Off"}[this.nightSky];
+        }
+
         if (settingOption.getEnumFloat())
         {
             float f1 = this.getOptionFloatValue(settingOption);
@@ -841,6 +853,18 @@ public class GameSettings
                     {
                         this.discordApplicationId = s2;
                     }
+                    if ("nightSky".equals(s1))
+                    {
+                        try
+                        {
+                            this.nightSky = Math.max(0, Math.min(2, Integer.parseInt(s2)));
+                        }
+                        catch (NumberFormatException var9)
+                        {
+                            this.nightSky = 1;
+                        }
+                    }
+
                     if ("betaLighting".equals(s1))
                     {
                         this.betaLighting = "true".equals(s2);
@@ -1174,6 +1198,7 @@ public class GameSettings
             printwriter.println("betaLeaves:" + this.betaLeaves);
             printwriter.println("coloredLighting:" + this.coloredLighting);
             printwriter.println("betaLighting:" + this.betaLighting);
+            printwriter.println("nightSky:" + this.nightSky);
 
             if (!this.voiceDevice.isEmpty())
             {
@@ -1296,6 +1321,7 @@ public class GameSettings
         BETA_LEAVES("options.betaLeaves", false, true),
         COLORED_LIGHTING("options.coloredLighting", false, true),
         BETA_LIGHTING("options.betaLighting", false, true),
+        NIGHT_SKY("options.nightSky", false, false),
         ANAGLYPH("options.anaglyph", false, true),
         FRAMERATE_LIMIT("options.framerateLimit", true, false, 10.0F, 260.0F, 10.0F),
         FBO_ENABLE("options.fboEnable", false, true),
