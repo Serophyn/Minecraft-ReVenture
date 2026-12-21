@@ -45,6 +45,13 @@ public class ReventureGen
         return 0;
     }
 
+    private double riverField(double wx, double wz)
+    {
+        double dx = this.warpA.getValue(wx * 0.008D, wz * 0.008D) * 40.0D;
+        double dz = this.warpB.getValue(wx * 0.008D + 100.0D, wz * 0.008D) * 40.0D;
+        return this.riverNoise.getValue((wx + dx) * 0.0017D, (wz + dz) * 0.0017D);
+    }
+
     /**
      * Surface rivers, in the style of the Cascades river carver: a noise-defined river line (not a biome) cuts a V-shaped gorge
      * that widens with height, down to a floor just under sea level. Under thick ground it becomes a cave tunnel with a rock roof.
@@ -63,12 +70,13 @@ public class ReventureGen
             {
                 double wx = (double)(chunkX * 16 + x);
                 double wz = (double)(chunkZ * 16 + z);
-                double dx = this.warpA.getValue(wx * 0.008D, wz * 0.008D) * 40.0D;
-                double dz = this.warpB.getValue(wx * 0.008D + 100.0D, wz * 0.008D) * 40.0D;
-                // distance to the river line, roughly in blocks
-                double dist = Math.abs(this.riverNoise.getValue((wx + dx) * 0.0017D, (wz + dz) * 0.0017D)) / 0.0035D;
+                // distance to the river line in blocks: value / slope, so the width stays steady instead of pinching out
+                double n0 = this.riverField(wx, wz);
+                double gx = (this.riverField(wx + 2.0D, wz) - n0) / 2.0D;
+                double gz = (this.riverField(wx, wz + 2.0D) - n0) / 2.0D;
+                double dist = Math.abs(n0) / Math.max(Math.sqrt(gx * gx + gz * gz), 0.0004D);
 
-                if (dist > 14.0D)
+                if (dist > 16.0D)
                 {
                     continue;
                 }
@@ -80,12 +88,13 @@ public class ReventureGen
                     continue;
                 }
 
-                boolean tunnel = top - floor > 24;
-                int maxY = tunnel ? floor + 9 : top;
+                // thick ground: a tunnel with a rock roof (at least 3 blocks); thin ground: an open gorge
+                boolean tunnel = top - floor >= 13;
+                int maxY = tunnel ? Math.min(floor + 10, top - 3) : top;
 
                 for (int y = floor; y <= maxY; ++y)
                 {
-                    double half = tunnel ? (y <= floor + 6 ? 3.0D : 3.0D - (double)(y - floor - 6)) : 2.0D + (double)(y - floor) * 0.35D;
+                    double half = tunnel ? (y <= floor + 6 ? 4.0D : 4.0D - (double)(y - floor - 6) * 0.9D) : 3.0D + (double)(y - floor) * 0.35D;
 
                     if (dist > half)
                     {
