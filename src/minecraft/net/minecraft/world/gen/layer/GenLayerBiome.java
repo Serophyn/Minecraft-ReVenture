@@ -8,10 +8,24 @@ import net.minecraft.world.gen.ChunkProviderSettings;
 public class GenLayerBiome extends GenLayer
 {
     private Biome[] warmBiomes = new Biome[] {Biomes.DESERT, Biomes.DESERT, Biomes.DESERT, Biomes.SAVANNA, Biomes.SAVANNA, Biomes.PLAINS};
-    private final Biome[] mediumBiomes = new Biome[] {Biomes.FOREST, Biomes.ROOFED_FOREST, Biomes.EXTREME_HILLS, Biomes.PLAINS, Biomes.BIRCH_FOREST, Biomes.SWAMPLAND};
-    private final Biome[] coldBiomes = new Biome[] {Biomes.FOREST, Biomes.EXTREME_HILLS, Biomes.TAIGA, Biomes.PLAINS};
-    private final Biome[] iceBiomes = new Biome[] {Biomes.ICE_PLAINS, Biomes.ICE_PLAINS, Biomes.ICE_PLAINS, Biomes.COLD_TAIGA};
+    private Biome[] mediumBiomes = new Biome[] {Biomes.FOREST, Biomes.ROOFED_FOREST, Biomes.EXTREME_HILLS, Biomes.PLAINS, Biomes.BIRCH_FOREST, Biomes.SWAMPLAND};
+    private Biome[] coldBiomes = new Biome[] {Biomes.FOREST, Biomes.EXTREME_HILLS, Biomes.TAIGA, Biomes.PLAINS};
+    private Biome[] iceBiomes = new Biome[] {Biomes.ICE_PLAINS, Biomes.ICE_PLAINS, Biomes.ICE_PLAINS, Biomes.COLD_TAIGA};
     private final ChunkProviderSettings settings;
+
+    public GenLayerBiome(long p_i45560_1_, GenLayer p_i45560_3_, WorldType p_i45560_4_, String p_i45560_5_, int preset)
+    {
+        this(p_i45560_1_, p_i45560_3_, p_i45560_4_, p_i45560_5_);
+
+        if (preset == net.minecraft.world.GenPreset.REVENTURE)
+        {
+            // snowy taiga is common in the cold regions; the normal taiga is unchanged
+            this.iceBiomes = new Biome[] {Biomes.ICE_PLAINS, Biomes.ICE_PLAINS, Biomes.COLD_TAIGA, Biomes.COLD_TAIGA, Biomes.COLD_TAIGA};
+            this.warmBiomes = new Biome[] {Biomes.DESERT, Biomes.DESERT, Biomes.SHRUBLAND, Biomes.SHRUBLAND, Biomes.PLAINS, Biomes.RAINFOREST};
+            this.mediumBiomes = new Biome[] {Biomes.FOREST, Biomes.SEASONAL_FOREST, Biomes.RAINFOREST, Biomes.PLAINS, Biomes.BIRCH_FOREST, Biomes.SHRUBLAND};
+            this.coldBiomes = new Biome[] {Biomes.FOREST, Biomes.SEASONAL_FOREST, Biomes.TAIGA, Biomes.PLAINS};
+        }
+    }
 
     public GenLayerBiome(long p_i45560_1_, GenLayer p_i45560_3_, WorldType p_i45560_4_, String p_i45560_5_)
     {

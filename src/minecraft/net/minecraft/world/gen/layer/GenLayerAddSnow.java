@@ -2,10 +2,19 @@ package net.minecraft.world.gen.layer;
 
 public class GenLayerAddSnow extends GenLayer
 {
+    private final int divisor;
+
     public GenLayerAddSnow(long p_i2121_1_, GenLayer p_i2121_3_)
+    {
+        this(p_i2121_1_, p_i2121_3_, 6);
+    }
+
+    /** A smaller divisor means more icy and cool (snowy taiga) regions. */
+    public GenLayerAddSnow(long p_i2121_1_, GenLayer p_i2121_3_, int divisor)
     {
         super(p_i2121_1_);
         this.parent = p_i2121_3_;
+        this.divisor = divisor;
     }
 
     /**
@@ -34,7 +43,7 @@ public class GenLayerAddSnow extends GenLayer
                 }
                 else
                 {
-                    int l1 = this.nextInt(6);
+                    int l1 = this.nextInt(this.divisor);
 
                     if (l1 == 0)
                     {

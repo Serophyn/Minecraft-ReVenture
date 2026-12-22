@@ -17,12 +17,6 @@ public class WorldGenDoublePlant extends WorldGenerator
 
     public boolean generate(World worldIn, Random rand, BlockPos position)
     {
-        // the ReVenture preset has no two-block-tall plants (tall grass, large ferns, sunflowers, roses, lilacs, peonies)
-        if (worldIn.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.REVENTURE)
-        {
-            return false;
-        }
-
         boolean flag = false;
 
         for (int i = 0; i < 64; ++i)

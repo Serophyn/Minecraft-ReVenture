@@ -50,6 +50,8 @@ public class GenPreset
             map(t, 19, 33);
             map(t, 133, 160, 161);
             map(t, 16, 25); // stone beach (goes with hills)
+            // jungles are not part of ReVenture
+            map(t, 4, 21, 22, 23, 149, 151);
             // swamps -> forest (birch forests are kept)
             map(t, 4, 6, 134);
         }

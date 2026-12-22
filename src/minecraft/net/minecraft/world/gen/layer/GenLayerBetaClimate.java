@@ -1,55 +1,19 @@
 package net.minecraft.world.gen.layer;
 
-import java.util.Random;
-import net.minecraft.world.gen.NoiseGeneratorSimplex;
+import net.minecraft.world.gen.BetaClimate;
 
-/**
- * Beta 1.7.3 style biome placement: temperature and humidity come from large smooth simplex noise (ported from
- * Moderner Beta's BetaClimateSampler) and a fixed temperature/humidity table picks the biome.
- */
+/** Beta 1.7.3 biome placement: Beta's temperature/humidity table, mapped onto this mod's biomes. */
 public class GenLayerBetaClimate extends GenLayer
 {
-    private final NoiseGeneratorSimplex[] temp = new NoiseGeneratorSimplex[4];
-    private final NoiseGeneratorSimplex[] rain = new NoiseGeneratorSimplex[4];
-    private final NoiseGeneratorSimplex[] detail = new NoiseGeneratorSimplex[2];
+    private final BetaClimate climate;
 
     public GenLayerBetaClimate(long baseSeed, long seed)
     {
         super(baseSeed);
-        Random tr = new Random(seed * 9871L);
-        Random rr = new Random(seed * 39811L);
-        Random dr = new Random(seed * 543321L);
-
-        for (int i = 0; i < 4; ++i)
-        {
-            this.temp[i] = new NoiseGeneratorSimplex(tr);
-            this.rain[i] = new NoiseGeneratorSimplex(rr);
-        }
-
-        for (int i = 0; i < 2; ++i)
-        {
-            this.detail[i] = new NoiseGeneratorSimplex(dr);
-        }
+        this.climate = new BetaClimate(seed);
     }
 
-    private static double octaves(NoiseGeneratorSimplex[] noises, double x, double z, double scale, double lacunarity)
-    {
-        scale /= 1.5D;
-        double total = 0.0D;
-        double amplitude = 1.0D;
-        double frequency = 1.0D;
-
-        for (int i = 0; i < noises.length; ++i)
-        {
-            total += noises[i].getValue(x * scale * frequency, z * scale * frequency) * (0.55D / amplitude);
-            frequency *= lacunarity;
-            amplitude *= 0.5D;
-        }
-
-        return total;
-    }
-
-    /** Beta's climate table, mapped to the biomes the Beta preset allows. */
+    /** Beta's table (tundra, savanna, desert, swampland, taiga, shrubland, forest, plains, seasonal forest, rainforest). */
     private static int biomeFor(double temp, double rain)
     {
         rain *= temp;
@@ -81,32 +45,29 @@ public class GenLayerBetaClimate extends GenLayer
 
         if (temp < 0.97D)
         {
-            return rain < 0.35D ? 1 : 4; // shrubland -> plains, forest
+            return rain < 0.35D ? 50 : 4; // shrubland, forest
         }
 
-        return rain < 0.45D ? 1 : 4; // plains, seasonal forest / rainforest -> forest
+        if (rain < 0.45D)
+        {
+            return 1; // plains
+        }
+
+        return rain < 0.9D ? 52 : 51; // seasonal forest, rainforest
     }
 
     public int[] getInts(int areaX, int areaY, int areaWidth, int areaHeight)
     {
         int[] out = IntCache.getIntCache(areaWidth * areaHeight);
+        double[] c = new double[2];
 
         for (int z = 0; z < areaHeight; ++z)
         {
             for (int x = 0; x < areaWidth; ++x)
             {
                 // one cell is 4x4 blocks; sample the middle of it
-                double bx = (double)((areaX + x) * 4 + 2);
-                double bz = (double)((areaY + z) * 4 + 2);
-                double t = octaves(this.temp, bx, bz, 0.025D, 0.25D);
-                double r = octaves(this.rain, bx, bz, 0.05D, 1.0D / 3.0D);
-                double d = octaves(this.detail, bx, bz, 0.25D, 1.0D / 1.7D) * 1.1D + 0.5D;
-                t = (t * 0.15D + 0.7D) * 0.99D + d * 0.01D;
-                r = (r * 0.15D + 0.5D) * 0.998D + d * 0.002D;
-                t = 1.0D - (1.0D - t) * (1.0D - t);
-                t = Math.max(0.0D, Math.min(1.0D, t));
-                r = Math.max(0.0D, Math.min(1.0D, r));
-                out[x + z * areaWidth] = biomeFor(t, r);
+                this.climate.sample((double)((areaX + x) * 4 + 2), (double)((areaY + z) * 4 + 2), c);
+                out[x + z * areaWidth] = biomeFor(c[0], c[1]);
             }
         }
 

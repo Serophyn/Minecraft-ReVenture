@@ -5,6 +5,7 @@ import java.util.Random;
 import net.minecraft.block.BlockFlower;
 import net.minecraft.block.BlockStone;
 import net.minecraft.block.material.Material;
+import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -96,7 +97,7 @@ public class BiomeDecorator
     protected int grassPerChunk = 1;
 
     /** Grass patches for this chunk, scaled by the grassDensity game rule (percent) in the non-vanilla presets. */
-    private int scaledGrassCount(World world, Random random)
+    private int scaledGrassCount(World world, Random random, Biome biome)
     {
         if (world.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.VANILLA)
         {
@@ -104,6 +105,12 @@ public class BiomeDecorator
         }
 
         float scaled = (float)this.grassPerChunk * (float)world.getGameRules().getInt("grassDensity") / 100.0F;
+
+        // everywhere except plains grows noticeably less grass
+        if (biome != Biomes.PLAINS && biome != Biomes.MUTATED_PLAINS)
+        {
+            scaled *= 0.6F;
+        }
         int count = (int)scaled;
 
         if (random.nextFloat() < scaled - (float)count)
@@ -271,7 +278,7 @@ public class BiomeDecorator
             }
         }
 
-        int grassCount = this.scaledGrassCount(worldIn, random);
+        int grassCount = this.scaledGrassCount(worldIn, random, biomeGenBaseIn);
 
         for (int i3 = 0; i3 < grassCount; ++i3)
         {

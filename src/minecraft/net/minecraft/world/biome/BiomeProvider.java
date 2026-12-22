@@ -28,7 +28,7 @@ public class BiomeProvider
     protected BiomeProvider()
     {
         this.biomeCache = new BiomeCache(this);
-        this.biomesToSpawnIn = Lists.newArrayList(new Biome[] {Biomes.FOREST, Biomes.PLAINS, Biomes.TAIGA, Biomes.TAIGA_HILLS, Biomes.FOREST_HILLS, Biomes.JUNGLE, Biomes.JUNGLE_HILLS});
+        this.biomesToSpawnIn = Lists.newArrayList(new Biome[] {Biomes.FOREST, Biomes.PLAINS, Biomes.SHRUBLAND, Biomes.RAINFOREST, Biomes.SEASONAL_FOREST, Biomes.TAIGA, Biomes.TAIGA_HILLS, Biomes.FOREST_HILLS, Biomes.JUNGLE, Biomes.JUNGLE_HILLS});
     }
 
     private BiomeProvider(long seed, WorldType worldTypeIn, String options)

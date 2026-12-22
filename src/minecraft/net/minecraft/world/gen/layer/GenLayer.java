@@ -37,7 +37,7 @@ public abstract class GenLayer
         genlayeraddisland1 = new GenLayerAddIsland(50L, genlayeraddisland1);
         genlayeraddisland1 = new GenLayerAddIsland(70L, genlayeraddisland1);
         GenLayerRemoveTooMuchOcean genlayerremovetoomuchocean = new GenLayerRemoveTooMuchOcean(2L, genlayeraddisland1);
-        GenLayerAddSnow genlayeraddsnow = new GenLayerAddSnow(2L, genlayerremovetoomuchocean);
+        GenLayerAddSnow genlayeraddsnow = new GenLayerAddSnow(2L, genlayerremovetoomuchocean, preset == net.minecraft.world.GenPreset.REVENTURE ? 4 : 6);
         GenLayerAddIsland genlayeraddisland2 = new GenLayerAddIsland(3L, genlayeraddsnow);
         GenLayerEdge genlayeredge = new GenLayerEdge(2L, genlayeraddisland2, GenLayerEdge.Mode.COOL_WARM);
         genlayeredge = new GenLayerEdge(2L, genlayeredge, GenLayerEdge.Mode.HEAT_ICE);
@@ -65,7 +65,7 @@ public abstract class GenLayer
 
         GenLayer lvt_8_1_ = GenLayerZoom.magnify(1000L, genlayer4, 0);
         GenLayerRiverInit genlayerriverinit = new GenLayerRiverInit(100L, lvt_8_1_);
-        GenLayerBiome lvt_9_1_ = new GenLayerBiome(200L, genlayer4, p_180781_2_, p_180781_3_);
+        GenLayerBiome lvt_9_1_ = new GenLayerBiome(200L, genlayer4, p_180781_2_, p_180781_3_, preset);
         GenLayer genlayer6 = GenLayerZoom.magnify(1000L, lvt_9_1_, 2);
         GenLayerBiomeEdge genlayerbiomeedge = new GenLayerBiomeEdge(1000L, genlayer6);
         GenLayer lvt_10_1_ = GenLayerZoom.magnify(1000L, genlayerriverinit, 2);
@@ -94,8 +94,7 @@ public abstract class GenLayer
         GenLayerSmooth genlayersmooth1 = new GenLayerSmooth(1000L, genlayerhills);
         GenLayerRiverMix genlayerrivermix = new GenLayerRiverMix(100L, genlayersmooth1, genlayersmooth);
         int[] presetTable = net.minecraft.world.GenPreset.biomeTable(preset);
-        // ReVenture has no river biomes: its rivers are carved from noise by ReventureGen instead
-        GenLayer biomeOut = preset == net.minecraft.world.GenPreset.REVENTURE ? genlayersmooth1 : genlayerrivermix;
+                GenLayer biomeOut = genlayerrivermix;
 
         if (preset == net.minecraft.world.GenPreset.BETA)
         {
