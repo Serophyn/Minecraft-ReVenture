@@ -26,12 +26,18 @@ public class TileEntityItemStackRenderer
     private final TileEntityChest chestTrap = new TileEntityChest(BlockChest.Type.TRAP);
     private final TileEntityEnderChest enderChest = new TileEntityEnderChest();
     private final TileEntityBanner banner = new TileEntityBanner();
+    private final net.minecraft.tileentity.TileEntityBed bed = new net.minecraft.tileentity.TileEntityBed();
     private final TileEntitySkull skull = new TileEntitySkull();
     private final ModelShield modelShield = new ModelShield();
 
     public void renderByItem(ItemStack itemStackIn)
     {
-        if (itemStackIn.getItem() == Items.BANNER)
+        if (itemStackIn.getItem() == Items.BED)
+        {
+            this.bed.setItemValues(itemStackIn);
+            TileEntityRendererDispatcher.instance.renderTileEntityAt(this.bed, 0.0D, 0.0D, 0.0D, 0.0F);
+        }
+        else if (itemStackIn.getItem() == Items.BANNER)
         {
             this.banner.setItemValues(itemStackIn);
             TileEntityRendererDispatcher.instance.renderTileEntityAt(this.banner, 0.0D, 0.0D, 0.0D, 0.0F);

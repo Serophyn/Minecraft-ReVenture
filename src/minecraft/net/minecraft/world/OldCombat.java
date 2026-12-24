@@ -7,13 +7,17 @@ import net.minecraft.server.MinecraftServer;
 
 import io.netty.buffer.Unpooled;
 
-/** Game rules "oldCombat" (1.8 combat) and "swordBlocking", plus the client-side copy of them. */
+/** Game rules the client also needs to know about (old combat, sword blocking, hunger, sprinting...), plus its copy of them. */
 public class OldCombat
 {
     public static final String CHANNEL = "MC|OldCombat";
     public static boolean clientOldCombat;
     public static boolean clientSwordBlocking;
     public static boolean clientLeafCushion = true;
+    public static boolean clientHunger = true;
+    public static boolean clientSprinting = true;
+    public static boolean clientLimitedBlocks;
+    public static boolean clientHideNametags;
 
     public static boolean combat(World world)
     {
@@ -30,6 +34,26 @@ public class OldCombat
         return world.isRemote ? clientSwordBlocking : world.getGameRules().getBoolean("swordBlocking");
     }
 
+    public static boolean hunger(World world)
+    {
+        return world.isRemote ? clientHunger : world.getGameRules().getBoolean("doHunger");
+    }
+
+    public static boolean sprinting(World world)
+    {
+        return world.isRemote ? clientSprinting : world.getGameRules().getBoolean("doSprinting");
+    }
+
+    public static boolean limitedBlocks(World world)
+    {
+        return world.isRemote ? clientLimitedBlocks : world.getGameRules().getBoolean("limitedBlocks");
+    }
+
+    public static boolean hideNametags(World world)
+    {
+        return world.isRemote ? clientHideNametags : world.getGameRules().getBoolean("hideNametags");
+    }
+
     public static void sync(EntityPlayerMP player, MinecraftServer server)
     {
         GameRules rules = server.worldServerForDimension(0).getGameRules();
@@ -37,6 +61,10 @@ public class OldCombat
         buf.writeBoolean(rules.getBoolean("oldCombat"));
         buf.writeBoolean(rules.getBoolean("swordBlocking"));
         buf.writeBoolean(rules.getBoolean("leafCushion"));
+        buf.writeBoolean(rules.getBoolean("doHunger"));
+        buf.writeBoolean(rules.getBoolean("doSprinting"));
+        buf.writeBoolean(rules.getBoolean("limitedBlocks"));
+        buf.writeBoolean(rules.getBoolean("hideNametags"));
         player.connection.sendPacket(new SPacketCustomPayload(CHANNEL, buf));
     }
 

@@ -359,6 +359,7 @@ public abstract class TileEntity
         addMapping(TileEntityComparator.class, "Comparator");
         addMapping(TileEntityFlowerPot.class, "FlowerPot");
         addMapping(TileEntityBanner.class, "Banner");
+        addMapping(TileEntityBed.class, "Bed");
         addMapping(TileEntityStructure.class, "Structure");
         addMapping(TileEntityEndGateway.class, "EndGateway");
         addMapping(TileEntityCommandBlock.class, "Control");

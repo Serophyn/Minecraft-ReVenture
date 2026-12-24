@@ -238,6 +238,11 @@ public class GuiAchievements extends GuiScreen implements IProgressMeter
         }
     }
 
+    private boolean isHidden(Achievement achievementIn)
+    {
+        return achievementIn == AchievementList.CLASH && !net.minecraft.world.OldCombat.swordBlocking(this.mc.theWorld) && !this.statFileWriter.hasAchievementUnlocked(achievementIn);
+    }
+
     protected void drawTitle()
     {
         int i = (this.width - this.imageWidth) / 2;
@@ -298,16 +303,17 @@ public class GuiAchievements extends GuiScreen implements IProgressMeter
 
         for (int l3 = 0; (float)l3 * f - (float)j2 < 155.0F; ++l3)
         {
-            float f2 = 0.6F - (float)(l1 + l3) / 25.0F * 0.3F;
+            int depth = (l1 + l3) * 2 / 3;
+            float f2 = 0.6F - (float)depth / 25.0F * 0.3F;
             GlStateManager.color(f2, f2, f2, 1.0F);
 
             for (int i4 = 0; (float)i4 * f1 - (float)i2 < 224.0F; ++i4)
             {
                 random.setSeed((long)(this.mc.getSession().getPlayerID().hashCode() + k1 + i4 + (l1 + l3) * 16));
-                int j4 = random.nextInt(1 + l1 + l3) + (l1 + l3) / 2;
+                int j4 = random.nextInt(1 + depth) + depth / 2;
                 TextureAtlasSprite textureatlassprite = this.getTexture(Blocks.SAND);
 
-                if (j4 <= 37 && l1 + l3 != 35)
+                if (j4 <= 37 && depth != 35)
                 {
                     if (j4 == 22)
                     {
@@ -356,7 +362,7 @@ public class GuiAchievements extends GuiScreen implements IProgressMeter
         {
             Achievement achievement1 = (Achievement)AchievementList.ACHIEVEMENTS.get(j5);
 
-            if (achievement1.parentAchievement != null)
+            if (achievement1.parentAchievement != null && !this.isHidden(achievement1))
             {
                 int k5 = achievement1.displayColumn * 24 - i + 11;
                 int l5 = achievement1.displayRow * 24 - j + 11;
@@ -366,7 +372,7 @@ public class GuiAchievements extends GuiScreen implements IProgressMeter
                 boolean flag1 = this.statFileWriter.canUnlockAchievement(achievement1);
                 int k4 = this.statFileWriter.countRequirementsUntilAvailable(achievement1);
 
-                if (k4 <= 4)
+                if (k4 <= 4 || this.mc.gameSettings.showAllAchievements)
                 {
                     int l4 = -16777216;
 
@@ -416,7 +422,7 @@ public class GuiAchievements extends GuiScreen implements IProgressMeter
             int l6 = achievement2.displayColumn * 24 - i;
             int j7 = achievement2.displayRow * 24 - j;
 
-            if (l6 >= -24 && j7 >= -24 && (float)l6 <= 224.0F * this.zoom && (float)j7 <= 155.0F * this.zoom)
+            if (!this.isHidden(achievement2) && l6 >= -24 && j7 >= -24 && (float)l6 <= 224.0F * this.zoom && (float)j7 <= 155.0F * this.zoom)
             {
                 int l7 = this.statFileWriter.countRequirementsUntilAvailable(achievement2);
 
@@ -442,7 +448,7 @@ public class GuiAchievements extends GuiScreen implements IProgressMeter
                 }
                 else
                 {
-                    if (l7 != 4)
+                    if (l7 != 4 && !this.mc.gameSettings.showAllAchievements)
                     {
                         continue;
                     }

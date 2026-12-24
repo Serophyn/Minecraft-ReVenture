@@ -272,6 +272,7 @@ public class Blocks
     public static final Block COPPER_ORE;
     public static final Block RUBY_ORE;
     public static final Block LANTERN;
+    public static final Block CAMPFIRE;
 
     @Nullable
 
@@ -529,6 +530,7 @@ public class Blocks
             COPPER_ORE = getRegisteredBlock("copper_ore");
             RUBY_ORE = getRegisteredBlock("ruby_ore");
             LANTERN = getRegisteredBlock("lantern");
+            CAMPFIRE = getRegisteredBlock("campfire");
             CACHE.clear();
         }
     }

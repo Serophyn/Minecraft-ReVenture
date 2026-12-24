@@ -24,6 +24,8 @@ public abstract class GuiContainer extends GuiScreen
 {
     /** The location of the inventory background texture */
     public static final ResourceLocation INVENTORY_BACKGROUND = new ResourceLocation("textures/gui/container/inventory.png");
+    /** Icons for the new effects (sheet columns 8 and up). Their own file, so another inventory.png can't hide them. */
+    public static final ResourceLocation NEW_EFFECT_ICONS = new ResourceLocation("textures/gui/effects_new.png");
 
     /** The X size of the inventory window in pixels. */
     protected int xSize = 176;
@@ -94,6 +96,11 @@ public abstract class GuiContainer extends GuiScreen
         this.guiTop = (this.height - this.ySize) / 2;
     }
 
+    /** For things drawn next to the window, underneath item tooltips. */
+    protected void drawBesideContainer()
+    {
+    }
+
     /**
      * Draws the screen and all the components in it.
      */
@@ -103,6 +110,7 @@ public abstract class GuiContainer extends GuiScreen
         int i = this.guiLeft;
         int j = this.guiTop;
         this.drawGuiContainerBackgroundLayer(partialTicks, mouseX, mouseY);
+        this.drawBesideContainer();
         GlStateManager.disableRescaleNormal();
         RenderHelper.disableStandardItemLighting();
         GlStateManager.disableLighting();

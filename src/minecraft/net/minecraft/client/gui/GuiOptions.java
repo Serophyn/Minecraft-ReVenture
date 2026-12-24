@@ -147,7 +147,7 @@ public class GuiOptions extends GuiScreen implements GuiYesNoCallback
             if (button.id == 100)
             {
                 this.mc.gameSettings.saveOptions();
-                this.mc.displayGuiScreen(new GuiControls(this, this.settings));
+                this.mc.displayGuiScreen(new GuiControlOptions(this, this.settings));
             }
 
             if (button.id == 102)

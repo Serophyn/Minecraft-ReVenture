@@ -1188,6 +1188,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         }
 
         this.guiAchievement.updateAchievementWindow();
+        net.minecraft.client.renderer.ScreenGamma.apply(this.gameSettings.screenGamma, this.displayWidth, this.displayHeight);
         this.framebufferMc.unbindFramebuffer();
         GlStateManager.popMatrix();
         GlStateManager.pushMatrix();
@@ -1590,7 +1591,20 @@ public class Minecraft implements IThreadListener, ISnooperInfo
     /**
      * Called when user clicked he's mouse right button (place)
      */
+    /** Right click: main hand first, or offhand first while the offhand button is held in its "hold" mode. */
     private void rightClickMouse()
+    {
+        boolean offhandFirst = !this.gameSettings.offhandDirect && this.gameSettings.keyBindOffhand.isKeyDown();
+        this.rightClickMouse(offhandFirst ? new EnumHand[] {EnumHand.OFF_HAND, EnumHand.MAIN_HAND} : EnumHand.values());
+    }
+
+    /** True while the offhand button is being held in its "use offhand" mode. */
+    private boolean isOffhandUseDown()
+    {
+        return this.gameSettings.offhandDirect && this.gameSettings.keyBindOffhand.isKeyDown();
+    }
+
+    private void rightClickMouse(EnumHand[] hands)
     {
         if (!this.playerController.getIsHittingBlock())
         {
@@ -1598,7 +1612,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
 
             if (!this.thePlayer.isRowingBoat())
             {
-                for (EnumHand enumhand : EnumHand.values())
+                for (EnumHand enumhand : hands)
                 {
                     ItemStack itemstack = this.thePlayer.getHeldItem(enumhand);
 
@@ -2204,6 +2218,14 @@ public class Minecraft implements IThreadListener, ISnooperInfo
     	    this.renderGlobal.setDisplayListEntitiesDirty();
     	}
 
+    	while (this.gameSettings.keyBindOrtho.isPressed())
+    	{
+    	    if (this.currentScreen == null)
+    	    {
+    	        this.displayGuiScreen(new net.minecraft.client.gui.GuiOrthoCamera());
+    	    }
+    	}
+
     	while (this.gameSettings.keyBindFreecam.isPressed())
     	{
     	    Freecam.toggle(this);
@@ -2271,7 +2293,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
 
         if (this.thePlayer.isHandActive())
         {
-            if (!this.gameSettings.keyBindUseItem.isKeyDown())
+            if (!this.gameSettings.keyBindUseItem.isKeyDown() && !this.isOffhandUseDown())
             {
                 this.playerController.onStoppedUsingItem(this.thePlayer);
             }
@@ -2283,6 +2305,11 @@ public class Minecraft implements IThreadListener, ISnooperInfo
                 if (!this.gameSettings.keyBindAttack.isPressed())
                 {
                     while (this.gameSettings.keyBindUseItem.isPressed())
+                    {
+                        ;
+                    }
+
+                    while (this.gameSettings.keyBindOffhand.isPressed())
                     {
                         ;
                     }
@@ -2321,6 +2348,14 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         	    this.rightClickMouse();
         	}
 
+        	while (this.gameSettings.keyBindOffhand.isPressed())
+        	{
+        	    if (this.gameSettings.offhandDirect && !Freecam.isActive())
+        	    {
+        	        this.rightClickMouse(new EnumHand[] {EnumHand.OFF_HAND});
+        	    }
+        	}
+
         	while (this.gameSettings.keyBindPickBlock.isPressed())
         	{
         	    if (Freecam.isActive())
@@ -2335,6 +2370,11 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         if (this.gameSettings.keyBindUseItem.isKeyDown() && this.rightClickDelayTimer == 0 && !this.thePlayer.isHandActive())
         {
             this.rightClickMouse();
+        }
+
+        if (this.isOffhandUseDown() && this.rightClickDelayTimer == 0 && !this.thePlayer.isHandActive() && !Freecam.isActive())
+        {
+            this.rightClickMouse(new EnumHand[] {EnumHand.OFF_HAND});
         }
 
         this.sendClickBlockToController(this.currentScreen == null && this.gameSettings.keyBindAttack.isKeyDown() && this.inGameHasFocus);
@@ -3300,6 +3340,11 @@ public class Minecraft implements IThreadListener, ISnooperInfo
                     if (i == this.gameSettings.keyBindFullscreen.getKeyCode())
                     {
                         this.toggleFullscreen();
+                    }
+                    else if (i == this.gameSettings.keyBindScreenshot.getKeyCode() && this.currentScreen instanceof net.minecraft.client.gui.GuiOrthoCamera)
+                    {
+                        // leaves the camera's buttons out of the picture
+                        net.minecraft.client.renderer.OrthoCamera.requestShot(1);
                     }
                     else if (i == this.gameSettings.keyBindScreenshot.getKeyCode())
                     {

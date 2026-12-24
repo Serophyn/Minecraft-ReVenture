@@ -298,4 +298,9 @@ public class ChunkProviderServer implements IChunkProvider
     {
         return this.id2ChunkMap.containsKey(ChunkPos.chunkXZ2Int(x, z));
     }
+
+    public boolean isInFortress(net.minecraft.util.math.BlockPos pos)
+    {
+        return this.chunkGenerator instanceof ChunkProviderHell && ((ChunkProviderHell)this.chunkGenerator).isInFortress(pos);
+    }
 }

@@ -338,6 +338,21 @@ public class GuiContainerCreative extends InventoryEffectRenderer
         }
     }
 
+    /** Leaves things out when the limitedBlocks game rule is on. */
+    private void removeLimitedBlocks(List<ItemStack> items)
+    {
+        if (net.minecraft.world.OldCombat.limitedBlocks(this.mc.theWorld))
+        {
+            for (Iterator<ItemStack> it = items.iterator(); it.hasNext();)
+            {
+                if (net.minecraft.world.BlockLimit.isHidden(it.next()))
+                {
+                    it.remove();
+                }
+            }
+        }
+    }
+
     private void updateCreativeSearch()
     {
         GuiContainerCreative.ContainerCreative guicontainercreative$containercreative = (GuiContainerCreative.ContainerCreative)this.inventorySlots;
@@ -359,6 +374,7 @@ public class GuiContainerCreative extends InventoryEffectRenderer
             }
         }
 
+        this.removeLimitedBlocks(guicontainercreative$containercreative.itemList);
         Iterator<ItemStack> iterator = guicontainercreative$containercreative.itemList.iterator();
         String s1 = this.searchField.getText().toLowerCase();
 
@@ -464,6 +480,7 @@ public class GuiContainerCreative extends InventoryEffectRenderer
         this.dragSplittingSlots.clear();
         guicontainercreative$containercreative.itemList.clear();
         tab.displayAllRelevantItems(guicontainercreative$containercreative.itemList);
+        this.removeLimitedBlocks(guicontainercreative$containercreative.itemList);
 
         if (tab == CreativeTabs.INVENTORY)
         {

@@ -14,7 +14,7 @@ public class ShieldRecipes
 {
     public void addRecipes(CraftingManager manager)
     {
-        manager.addRecipe(new ItemStack(Items.SHIELD), new Object[] {"WoW", "WWW", " W ", 'W', Blocks.PLANKS, 'o', Items.IRON_INGOT});
+        manager.addRecipe(new ItemStack(Items.SHIELD), new Object[] {"WoW", "WWW", " W ", 'W', Blocks.PLANKS, 'o', Items.DIAMOND});
         manager.addRecipe(new ShieldRecipes.Decoration());
     }
 

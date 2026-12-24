@@ -228,6 +228,12 @@ public class WorldInfo
             this.theGameRules.readFromNBT(nbt.getCompoundTag("GameRules"));
         }
 
+        // worlds made before this rule existed get it from their preset
+        if (!nbt.getCompoundTag("GameRules").hasKey(net.minecraft.world.BlockLimit.RULE))
+        {
+            this.theGameRules.setOrCreateGameRule(net.minecraft.world.BlockLimit.RULE, String.valueOf(net.minecraft.world.BlockLimit.defaultFor(this.genPreset)));
+        }
+
         if (nbt.hasKey("Difficulty", 99))
         {
             this.difficulty = EnumDifficulty.getDifficultyEnum(nbt.getByte("Difficulty"));
@@ -312,6 +318,7 @@ public class WorldInfo
         this.generatorOptions = settings.getGeneratorOptions();
         this.genPreset = net.minecraft.world.GenPreset.pending;
         net.minecraft.world.GenPreset.pending = 0;
+        this.theGameRules.setOrCreateGameRule(net.minecraft.world.BlockLimit.RULE, String.valueOf(net.minecraft.world.BlockLimit.defaultFor(this.genPreset)));
         this.allowCommands = settings.areCommandsAllowed();
     }
 

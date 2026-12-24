@@ -370,6 +370,12 @@ public class RenderItem implements IResourceManagerReloadListener
     	    bakedmodel = this.itemModelMesher.getItemModel(new ItemStack(stack.getItem(), 1, 1));
     	}
     	
+    	// same for the campfire
+    	if (stack != null && stack.getItem() == Item.getItemFromBlock(Blocks.CAMPFIRE))
+    	{
+    	    bakedmodel = this.itemModelMesher.getItemModel(new ItemStack(stack.getItem(), 1, 1));
+    	}
+    	
         GlStateManager.pushMatrix();
         this.textureManager.bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
         this.textureManager.getTexture(TextureMap.LOCATION_BLOCKS_TEXTURE).setBlurMipmap(false, false);
@@ -1003,7 +1009,10 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerItem(Items.BONE, "bone");
         this.registerItem(Items.SUGAR, "sugar");
         this.registerItem(Items.CAKE, "cake");
-        this.registerItem(Items.BED, "bed");
+        for (int bedMeta = 0; bedMeta < 16; ++bedMeta)
+        {
+            this.registerItem(Items.BED, bedMeta, "bed_" + EnumDyeColor.byMetadata(bedMeta).getName());
+        }
         this.registerItem(Items.REPEATER, "repeater");
         this.registerItem(Items.COOKIE, "cookie");
         this.registerItem(Items.SHEARS, "shears");
@@ -1060,6 +1069,9 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerBlock(Blocks.LANTERN, 0, "lantern");
         this.registerBlock(Blocks.LANTERN, 1, "lantern_2d"); // the flat inventory version	
         this.registerItem(Items.SLINGSHOT, "slingshot");
+        this.registerItem(Items.FIRE_STARTER, "fire_starter");
+        this.registerBlock(Blocks.CAMPFIRE, 0, "campfire");
+        this.registerBlock(Blocks.CAMPFIRE, 1, "campfire_2d"); // the flat inventory version
 
         for (EnumDyeColor c : EnumDyeColor.values())
         {

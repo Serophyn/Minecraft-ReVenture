@@ -278,7 +278,7 @@ public class EntityCreeper extends EntityMob
 
     protected boolean processInteract(EntityPlayer player, EnumHand hand, @Nullable ItemStack stack)
     {
-        if (stack != null && stack.getItem() == Items.FLINT_AND_STEEL)
+        if (stack != null && (stack.getItem() == Items.FLINT_AND_STEEL || stack.getItem() == Items.FIRE_STARTER))
         {
             this.worldObj.playSound(player, this.posX, this.posY, this.posZ, SoundEvents.ITEM_FLINTANDSTEEL_USE, this.getSoundCategory(), 1.0F, this.rand.nextFloat() * 0.4F + 0.8F);
             player.swingArm(hand);
@@ -286,7 +286,15 @@ public class EntityCreeper extends EntityMob
             if (!this.worldObj.isRemote)
             {
                 this.ignite();
-                stack.damageItem(1, player);
+                if (stack.getItem() == Items.FLINT_AND_STEEL)
+                {
+                    stack.damageItem(1, player);
+                }
+                else if (!player.capabilities.isCreativeMode)
+                {
+                    --stack.stackSize;
+                }
+
                 return true;
             }
         }

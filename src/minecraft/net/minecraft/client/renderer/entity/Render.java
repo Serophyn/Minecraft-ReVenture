@@ -95,6 +95,11 @@ public abstract class Render<T extends Entity>
 
     protected boolean canRenderName(T entity)
     {
+        if (net.minecraft.world.OldCombat.hideNametags(entity.worldObj))
+        {
+            return false; // hideNametags game rule
+        }
+
         return entity.getAlwaysRenderNameTagForRender() && entity.hasCustomName();
     }
 

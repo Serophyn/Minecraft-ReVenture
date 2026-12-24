@@ -463,4 +463,9 @@ public class ChunkProviderHell implements IChunkGenerator
     {
         this.genNetherBridge.generate(this.world, x, z, (ChunkPrimer)null);
     }
+
+    public boolean isInFortress(BlockPos pos)
+    {
+        return this.genNetherBridge.isInsideStructure(pos);
+    }
 }

@@ -276,6 +276,7 @@ public class ChunkProviderOverworld implements IChunkGenerator
         this.depthRegion = this.depthNoise.generateNoiseOctaves(this.depthRegion, p_185978_1_, p_185978_3_, 5, 5, (double)this.settings.depthNoiseScaleX, (double)this.settings.depthNoiseScaleZ, (double)this.settings.depthNoiseScaleExponent);
         boolean betaTerrain = this.worldObj.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.BETA;
         int terrainPreset = this.worldObj.getWorldInfo().getGenPreset();
+        boolean riverTunnels = terrainPreset == net.minecraft.world.GenPreset.REVENTURE;
         boolean flatPlains = terrainPreset == net.minecraft.world.GenPreset.REVENTURE || terrainPreset == net.minecraft.world.GenPreset.VANILLA_PLUS;
 
         if (betaTerrain)
@@ -300,12 +301,44 @@ public class ChunkProviderOverworld implements IChunkGenerator
                 float f4 = 0.0F;
                 int i1 = 2;
                 Biome biome = this.biomesForGeneration[k + 2 + (l + 2) * 10];
+                Biome riverSub = Biomes.PLAINS;
+
+                if (riverTunnels)
+                {
+                    // river biomes do not lower the ground in ReVenture: use the nearest non-river biome's height, so
+                    // rivers through hills stay under high ground and are carved as tunnels
+                    boolean found = false;
+
+                    for (int a = -2; a <= 2 && !found; ++a)
+                    {
+                        for (int b = -2; b <= 2 && !found; ++b)
+                        {
+                            Biome nb = this.biomesForGeneration[k + a + 2 + (l + b + 2) * 10];
+
+                            if (nb != Biomes.RIVER && nb != Biomes.FROZEN_RIVER)
+                            {
+                                riverSub = nb;
+                                found = true;
+                            }
+                        }
+                    }
+
+                    if (biome == Biomes.RIVER || biome == Biomes.FROZEN_RIVER)
+                    {
+                        biome = riverSub;
+                    }
+                }
 
                 for (int j1 = -2; j1 <= 2; ++j1)
                 {
                     for (int k1 = -2; k1 <= 2; ++k1)
                     {
                         Biome biome1 = this.biomesForGeneration[k + j1 + 2 + (l + k1 + 2) * 10];
+
+                        if (riverTunnels && (biome1 == Biomes.RIVER || biome1 == Biomes.FROZEN_RIVER))
+                        {
+                            biome1 = riverSub;
+                        }
                         float f5 = this.settings.biomeDepthOffSet + biome1.getBaseHeight() * this.settings.biomeDepthWeight;
                         float f6 = this.settings.biomeScaleOffset + biome1.getHeightVariation() * this.settings.biomeScaleWeight;
 

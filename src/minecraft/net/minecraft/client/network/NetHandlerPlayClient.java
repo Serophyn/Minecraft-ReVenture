@@ -215,6 +215,7 @@ import net.minecraft.stats.StatBase;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityBanner;
 import net.minecraft.tileentity.TileEntityBeacon;
+import net.minecraft.tileentity.TileEntityBed;
 import net.minecraft.tileentity.TileEntityCommandBlock;
 import net.minecraft.tileentity.TileEntityEndGateway;
 import net.minecraft.tileentity.TileEntityFlowerPot;
@@ -312,6 +313,8 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient
         net.minecraft.world.OldCombat.clientOldCombat = false;
         net.minecraft.world.OldCombat.clientSwordBlocking = false;
         net.minecraft.world.OldCombat.clientLeafCushion = true;
+        net.minecraft.world.OldCombat.clientHunger = true;
+        net.minecraft.world.OldCombat.clientSprinting = true;
         this.gameController.playerController = new PlayerControllerMP(this.gameController, this);
         this.clientWorldController = new WorldClient(this, new WorldSettings(0L, packetIn.getGameType(), false, packetIn.isHardcoreMode(), packetIn.getWorldType()), packetIn.getDimension(), packetIn.getDifficulty(), this.gameController.mcProfiler);
         this.gameController.gameSettings.difficulty = packetIn.getDifficulty();
@@ -1316,7 +1319,7 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient
             int i = packetIn.getTileEntityType();
             boolean flag = i == 2 && tileentity instanceof TileEntityCommandBlock;
 
-            if (i == 1 && tileentity instanceof TileEntityMobSpawner || flag || i == 3 && tileentity instanceof TileEntityBeacon || i == 4 && tileentity instanceof TileEntitySkull || i == 5 && tileentity instanceof TileEntityFlowerPot || i == 6 && tileentity instanceof TileEntityBanner || i == 7 && tileentity instanceof TileEntityStructure || i == 8 && tileentity instanceof TileEntityEndGateway || i == 9 && tileentity instanceof TileEntitySign)
+            if (i == 1 && tileentity instanceof TileEntityMobSpawner || flag || i == 3 && tileentity instanceof TileEntityBeacon || i == 4 && tileentity instanceof TileEntitySkull || i == 5 && tileentity instanceof TileEntityFlowerPot || i == 6 && tileentity instanceof TileEntityBanner || i == 7 && tileentity instanceof TileEntityStructure || i == 8 && tileentity instanceof TileEntityEndGateway || i == 9 && tileentity instanceof TileEntitySign || i == 11 && tileentity instanceof TileEntityBed)
             {
                 tileentity.readFromNBT(packetIn.getNbtCompound());
             }
@@ -1894,6 +1897,10 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient
             net.minecraft.world.OldCombat.clientOldCombat = packetIn.getBufferData().readBoolean();
             net.minecraft.world.OldCombat.clientSwordBlocking = packetIn.getBufferData().readBoolean();
             net.minecraft.world.OldCombat.clientLeafCushion = packetIn.getBufferData().readBoolean();
+            net.minecraft.world.OldCombat.clientHunger = packetIn.getBufferData().readBoolean();
+            net.minecraft.world.OldCombat.clientSprinting = packetIn.getBufferData().readBoolean();
+            net.minecraft.world.OldCombat.clientLimitedBlocks = packetIn.getBufferData().readBoolean();
+            net.minecraft.world.OldCombat.clientHideNametags = packetIn.getBufferData().readBoolean();
             return;
         }
 

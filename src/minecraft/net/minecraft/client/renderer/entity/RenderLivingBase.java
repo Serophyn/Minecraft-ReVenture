@@ -491,6 +491,11 @@ public abstract class RenderLivingBase<T extends EntityLivingBase> extends Rende
 
     protected boolean canRenderName(T entity)
     {
+        if (net.minecraft.world.OldCombat.hideNametags(entity.worldObj))
+        {
+            return false; // hideNametags game rule
+        }
+
         EntityPlayerSP entityplayersp = Minecraft.getMinecraft().thePlayer;
         boolean flag = !entity.isInvisibleToPlayer(entityplayersp);
 

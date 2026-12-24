@@ -145,6 +145,9 @@ public class CraftingManager
         this.addRecipe(new ItemStack(Items.DARK_OAK_BOAT, 1), new Object[] {"# #", "###", '#', new ItemStack(Blocks.PLANKS, 1, BlockPlanks.EnumType.DARK_OAK.getMetadata())});
         this.addRecipe(new ItemStack(Items.BUCKET, 1), new Object[] {"# #", " # ", '#', Items.IRON_INGOT});
         this.addRecipe(new ItemStack(Items.FLOWER_POT, 1), new Object[] {"# #", " # ", '#', Items.BRICK});
+        this.addShapelessRecipe(new ItemStack(Items.FIRE_STARTER), new Object[] {Items.STICK, Items.STICK});
+        this.addRecipe(new ItemStack(Blocks.CAMPFIRE), new Object[] {" S ", "SCS", "LLL", 'S', Items.STICK, 'C', new ItemStack(Items.COAL, 1, 32767), 'L', new ItemStack(Blocks.LOG, 1, 32767)});
+        this.addRecipe(new ItemStack(Blocks.CAMPFIRE), new Object[] {" S ", "SCS", "LLL", 'S', Items.STICK, 'C', new ItemStack(Items.COAL, 1, 32767), 'L', new ItemStack(Blocks.LOG2, 1, 32767)});
         this.addShapelessRecipe(new ItemStack(Items.FLINT_AND_STEEL, 1), new Object[] {new ItemStack(Items.IRON_INGOT, 1), new ItemStack(Items.FLINT, 1)});
         this.addRecipe(new ItemStack(Items.BREAD, 1), new Object[] {"###", '#', Items.WHEAT});
         this.addRecipe(new ItemStack(Blocks.OAK_STAIRS, 4), new Object[] {"#  ", "## ", "###", '#', new ItemStack(Blocks.PLANKS, 1, BlockPlanks.EnumType.OAK.getMetadata())});
@@ -185,7 +188,10 @@ public class CraftingManager
         this.addRecipe(new ItemStack(Blocks.DROPPER, 1), new Object[] {"###", "# #", "#R#", '#', Blocks.COBBLESTONE, 'R', Items.REDSTONE});
         this.addRecipe(new ItemStack(Blocks.PISTON, 1), new Object[] {"TTT", "#X#", "#R#", '#', Blocks.COBBLESTONE, 'X', Items.IRON_INGOT, 'R', Items.REDSTONE, 'T', Blocks.PLANKS});
         this.addRecipe(new ItemStack(Blocks.STICKY_PISTON, 1), new Object[] {"S", "P", 'S', Items.SLIME_BALL, 'P', Blocks.PISTON});
-        this.addRecipe(new ItemStack(Items.BED, 1), new Object[] {"###", "XXX", '#', Blocks.WOOL, 'X', Blocks.PLANKS});
+        for (EnumDyeColor bedColor : EnumDyeColor.values())
+        {
+            this.addRecipe(new ItemStack(Items.BED, 1, bedColor.getMetadata()), new Object[] {"###", "XXX", '#', new ItemStack(Blocks.WOOL, 1, bedColor.getMetadata()), 'X', Blocks.PLANKS});
+        }
         this.addRecipe(new ItemStack(Blocks.ENCHANTING_TABLE, 1), new Object[] {" B ", "D#D", "###", '#', Blocks.OBSIDIAN, 'B', Items.BOOK, 'D', Items.DIAMOND});
         this.addRecipe(new ItemStack(Blocks.ANVIL, 1), new Object[] {"III", " i ", "iii", 'I', Blocks.IRON_BLOCK, 'i', Items.IRON_INGOT});
         this.addRecipe(new ItemStack(Items.LEATHER), new Object[] {"##", "##", '#', Items.RABBIT_HIDE});

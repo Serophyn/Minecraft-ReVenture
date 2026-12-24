@@ -275,6 +275,7 @@ public class ContainerEnchantment extends Container
                 if (list != null)
                 {
                     playerIn.removeExperienceLevel(i);
+                    playerIn.addStat(net.minecraft.stats.AchievementList.ENCHANTMENTS);
 
                     if (flag)
                     {

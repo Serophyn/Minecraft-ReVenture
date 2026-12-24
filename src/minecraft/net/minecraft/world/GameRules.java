@@ -32,6 +32,10 @@ public class GameRules
         this.addGameRule("swordBlocking", "false", GameRules.ValueType.BOOLEAN_VALUE);
         this.addGameRule("leafCushion", "true", GameRules.ValueType.BOOLEAN_VALUE);
         this.addGameRule("grassDensity", "60", GameRules.ValueType.NUMERICAL_VALUE);
+        this.addGameRule("doHunger", "true", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("doSprinting", "true", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("limitedBlocks", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("hideNametags", "false", GameRules.ValueType.BOOLEAN_VALUE);
     }
 
     public void addGameRule(String key, String value, GameRules.ValueType type)

@@ -116,9 +116,39 @@ public class SlotCrafting extends Slot
             this.thePlayer.addStat(AchievementList.BUILD_SWORD);
         }
 
-        if (stack.getItem() == Item.getItemFromBlock(Blocks.ENCHANTING_TABLE))
+        if (stack.getItem() == Items.FIRE_STARTER)
         {
-            this.thePlayer.addStat(AchievementList.ENCHANTMENTS);
+            this.thePlayer.addStat(AchievementList.FIRE_STARTING);
+        }
+
+        if (stack.getItem() == Item.getItemFromBlock(Blocks.CAMPFIRE))
+        {
+            this.thePlayer.addStat(AchievementList.CAMPFIRE);
+        }
+
+        if (stack.getItem() == Items.BED)
+        {
+            this.thePlayer.addStat(AchievementList.SLEEPING_IN);
+        }
+
+        if (stack.getItem() == Items.COPPER_PICKAXE)
+        {
+            this.thePlayer.addStat(AchievementList.COPPER_PICK);
+        }
+
+        if (stack.getItem() == Item.getItemFromBlock(Blocks.LANTERN))
+        {
+            this.thePlayer.addStat(AchievementList.LANTERN);
+        }
+
+        if (stack.getItem() instanceof net.minecraft.item.ItemSpyglass)
+        {
+            this.thePlayer.addStat(AchievementList.SPYGLASS);
+        }
+
+        if (stack.getItem() == Items.FLINT_AND_STEEL)
+        {
+            this.thePlayer.addStat(AchievementList.FLINT_AND_STEEL);
         }
 
         if (stack.getItem() == Item.getItemFromBlock(Blocks.BOOKSHELF))

@@ -143,7 +143,6 @@ public class GuiIngame extends Gui
     public void renderGameOverlay(float partialTicks)
     {
         ScaledResolution scaledresolution = new ScaledResolution(this.mc);
-        net.minecraft.voice.VoiceClient.drawHud(this.mc, scaledresolution);
         int i = scaledresolution.getScaledWidth();
         int j = scaledresolution.getScaledHeight();
         FontRenderer fontrenderer = this.getFontRenderer();
@@ -260,6 +259,7 @@ public class GuiIngame extends Gui
         }
 
         this.renderPotionEffects(scaledresolution);
+        net.minecraft.voice.VoiceClient.drawHud(this.mc, scaledresolution);
 
         if (this.mc.gameSettings.showDebugInfo)
         {
@@ -500,7 +500,15 @@ public class GuiIngame extends Gui
                     }
 
                     GlStateManager.color(1.0F, 1.0F, 1.0F, f);
-                    this.drawTexturedModalRect(k + 3, l + 3, i1 % 8 * 18, 198 + i1 / 8 * 18, 18, 18);
+
+                    if (i1 % 14 >= 8)
+                    {
+                        this.mc.getTextureManager().bindTexture(GuiContainer.NEW_EFFECT_ICONS);
+                    }
+
+                    this.drawTexturedModalRect(k + 3, l + 3, i1 % 14 * 18, 198 + i1 / 14 * 18, 18, 18);
+                    // back to the normal sheet for the next effect's frame
+                    this.mc.getTextureManager().bindTexture(GuiContainer.INVENTORY_BACKGROUND);
                 }
             }
         }
@@ -521,9 +529,15 @@ public class GuiIngame extends Gui
             int k = 91;
             this.zLevel = -90.0F;
             this.drawTexturedModalRect(i - 91, sr.getScaledHeight() - 22, 0, 0, 182, 22);
-            this.drawTexturedModalRect(i - 91 - 1 + entityplayer.inventory.currentItem * 20, sr.getScaledHeight() - 22 - 1, 0, 22, 24, 22);
+            // while the offhand button is held, the highlight sits on the offhand slot
+            boolean offhandPriority = this.mc.currentScreen == null && this.mc.gameSettings.keyBindOffhand.isKeyDown();
 
-            if (itemstack != null)
+            if (!offhandPriority)
+            {
+                this.drawTexturedModalRect(i - 91 - 1 + entityplayer.inventory.currentItem * 20, sr.getScaledHeight() - 22 - 1, 0, 22, 24, 22);
+            }
+
+            if (itemstack != null || offhandPriority)
             {
                 if (enumhandside == EnumHandSide.LEFT)
                 {
@@ -533,6 +547,12 @@ public class GuiIngame extends Gui
                 {
                     this.drawTexturedModalRect(i + 91, sr.getScaledHeight() - 23, 53, 22, 29, 24);
                 }
+            }
+
+            if (offhandPriority)
+            {
+                int highlightX = enumhandside == EnumHandSide.LEFT ? i - 91 - 30 : i + 91 + 6;
+                this.drawTexturedModalRect(highlightX, sr.getScaledHeight() - 23, 0, 22, 24, 22);
             }
 
             this.zLevel = f;
@@ -925,7 +945,9 @@ public class GuiIngame extends Gui
 
             Entity entity = entityplayer.getRidingEntity();
 
-            if (entity == null)
+            boolean showHunger = net.minecraft.world.OldCombat.hunger(entityplayer.worldObj);
+
+            if (entity == null && showHunger)
             {
                 this.mc.mcProfiler.endStartSection("food");
 
@@ -962,6 +984,11 @@ public class GuiIngame extends Gui
             }
 
             this.mc.mcProfiler.endStartSection("air");
+
+            if (entity == null && !showHunger)
+            {
+                k2 = j1; // move the air bubbles down into the empty hunger row
+            }
 
             if (entityplayer.isInsideOfMaterial(Material.WATER))
             {

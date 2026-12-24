@@ -1356,6 +1356,7 @@ public class Block
         registerBlock(225, "color_redstone_lamp", (new BlockColoredLamp(false)).setHardness(0.3F).setSoundType(SoundType.GLASS).setUnlocalizedName("coloredLamp").setCreativeTab(CreativeTabs.REDSTONE));
         registerBlock(226, "lit_color_redstone_lamp", (new BlockColoredLamp(true)).setHardness(0.3F).setSoundType(SoundType.GLASS).setUnlocalizedName("coloredLamp"));
         registerBlock(223, "lantern", (new BlockLantern()).setUnlocalizedName("lantern").setCreativeTab(CreativeTabs.DECORATIONS));
+        registerBlock(227, "campfire", (new BlockCampfire()).setUnlocalizedName("campfire"));
         REGISTRY.validateKey();
 
         for (Block block15 : REGISTRY)

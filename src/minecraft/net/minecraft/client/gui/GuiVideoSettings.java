@@ -20,9 +20,9 @@ public class GuiVideoSettings extends GuiScreen
 
     private static final GameSettings.Options[][] TAB_OPTIONS = new GameSettings.Options[][]
     {
-        {GameSettings.Options.USE_FULLSCREEN, GameSettings.Options.ENABLE_VSYNC, GameSettings.Options.FRAMERATE_LIMIT, GameSettings.Options.RENDER_DISTANCE, GameSettings.Options.GUI_SCALE, GameSettings.Options.GAMMA},
-        {GameSettings.Options.GRAPHICS, GameSettings.Options.AMBIENT_OCCLUSION, GameSettings.Options.RENDER_CLOUDS, GameSettings.Options.PARTICLES, GameSettings.Options.MIPMAP_LEVELS, GameSettings.Options.USE_VBO, GameSettings.Options.ENTITY_SHADOWS, GameSettings.Options.BETA_LEAVES, GameSettings.Options.COLORED_LIGHTING, GameSettings.Options.BETA_LIGHTING, GameSettings.Options.NIGHT_SKY},
-        {GameSettings.Options.VIEW_BOBBING, GameSettings.Options.ATTACK_INDICATOR, GameSettings.Options.ANAGLYPH}
+        {GameSettings.Options.USE_FULLSCREEN, GameSettings.Options.ENABLE_VSYNC, GameSettings.Options.FRAMERATE_LIMIT, GameSettings.Options.RENDER_DISTANCE, GameSettings.Options.GUI_SCALE, GameSettings.Options.GAMMA, GameSettings.Options.SCREEN_GAMMA, GameSettings.Options.COLORED_LIGHTING, GameSettings.Options.DYNAMIC_LIGHTS},
+        {GameSettings.Options.GRAPHICS, GameSettings.Options.AMBIENT_OCCLUSION, GameSettings.Options.RENDER_CLOUDS, GameSettings.Options.PARTICLES, GameSettings.Options.MIPMAP_LEVELS, GameSettings.Options.USE_VBO, GameSettings.Options.ENTITY_SHADOWS, GameSettings.Options.BETA_LEAVES, GameSettings.Options.BETA_LIGHTING, GameSettings.Options.BETA_FOG, GameSettings.Options.NIGHT_SKY},
+        {GameSettings.Options.VIEW_BOBBING, GameSettings.Options.ATTACK_INDICATOR, GameSettings.Options.ANAGLYPH, GameSettings.Options.SHOW_ALL_ACHIEVEMENTS}
     };
 
     public GuiVideoSettings(GuiScreen parentScreenIn, GameSettings gameSettingsIn)

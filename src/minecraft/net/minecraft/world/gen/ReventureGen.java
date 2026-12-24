@@ -29,7 +29,7 @@ public class ReventureGen
     {
         this.worldSeed = seed;
         this.pathNoise = new NoiseGeneratorSimplex(new Random(seed * 31L + 17L));
-        this.wideNoise = new NoiseGeneratorSimplex(new Random(seed * 131L + 5L));
+        this.wideNoise = new NoiseGeneratorSimplex(new Random(seed * 131L + 50000L));
         this.bedNoise = new NoiseGeneratorSimplex(new Random(seed * 71L + 3L));
         this.riverNoise = new NoiseGeneratorSimplex(new Random(seed * 53L + 11L));
         this.warpA = new NoiseGeneratorSimplex(new Random(seed * 97L + 29L));
@@ -56,6 +56,59 @@ public class ReventureGen
 
     private static final int WIDE = 48;
     private long worldSeed;
+
+    private static double clamp01(double v)
+    {
+        return v < 0.0D ? 0.0D : (v > 1.0D ? 1.0D : v);
+    }
+
+    private static double smoothstep(double edge0, double edge1, double x)
+    {
+        if (edge1 == edge0)
+        {
+            return x >= edge1 ? 1.0D : 0.0D;
+        }
+
+        double t = clamp01((x - edge0) / (edge1 - edge0));
+        return t * t * (3.0D - 2.0D * t);
+    }
+
+    private static float[] smoothField(float[] src)
+    {
+        float[] cur = src;
+
+        for (int pass = 0; pass < 3; ++pass)
+        {
+            float[] dst = new float[WIDE * WIDE];
+
+            for (int z = 0; z < WIDE; ++z)
+            {
+                int z0 = Math.max(0, z - 1);
+                int z1 = Math.min(WIDE - 1, z + 1);
+
+                for (int x = 0; x < WIDE; ++x)
+                {
+                    int x0 = Math.max(0, x - 1);
+                    int x1 = Math.min(WIDE - 1, x + 1);
+
+                    double sum = cur[x + z * WIDE] * 4.0D
+                            + cur[x0 + z * WIDE] * 2.0D
+                            + cur[x1 + z * WIDE] * 2.0D
+                            + cur[x + z0 * WIDE] * 2.0D
+                            + cur[x + z1 * WIDE] * 2.0D
+                            + cur[x0 + z0 * WIDE]
+                            + cur[x1 + z0 * WIDE]
+                            + cur[x0 + z1 * WIDE]
+                            + cur[x1 + z1 * WIDE];
+                    dst[x + z * WIDE] = (float)(sum / 16.0D);
+                }
+            }
+
+            cur = dst;
+        }
+
+        return cur;
+    }
 
     private static float[] chamfer(boolean[] target)
     {
@@ -100,7 +153,7 @@ public class ReventureGen
             }
         }
 
-        return d;
+        return smoothField(d);
     }
 
     private static long hash64(long a, long b, long salt)
@@ -131,19 +184,42 @@ public class ReventureGen
         return dx * dx + dz * dz <= r2;
     }
 
-    private double jitter(int x, int y, int z)
+    private boolean isSafeSkylightSpot(ChunkPrimer primer, int x, int z, int top, int waterY)
     {
-        long h = hash64((long)x, (long)y * 7919L + (long)z * 104729L, this.worldSeed + 99L);
-        return (double)(h & 1023L) / 1023.0D - 0.5D;
+        if (top - waterY < 14)
+        {
+            return false;
+        }
+
+        int minNeighborTop = top;
+        int[][] offsets = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+
+        for (int[] o : offsets)
+        {
+            int nx = x + o[0];
+            int nz = z + o[1];
+
+            if (nx < 0 || nx >= 16 || nz < 0 || nz >= 16)
+            {
+                return false;
+            }
+
+            int nTop = topSolid(primer, nx, nz);
+
+            if (nTop < waterY + 10)
+            {
+                return false;
+            }
+
+            if (nTop < minNeighborTop)
+            {
+                minNeighborTop = nTop;
+            }
+        }
+
+        return (top - minNeighborTop) <= 4;
     }
 
-    /**
-     * Vanilla river biomes become cave rivers. The channel follows the vanilla river layout, so these rivers fork and
-     * meander like normal rivers; width, depth and ceiling height vary along the way. The cross-section is rounded
-     * (an ellipse with per-block jitter), not a pointed arch, and the banks slope up gradually. Under thick ground it is a
-     * tunnel with a rock roof; under low ground it is an open channel. Skylights and ceiling waterfalls appear on
-     * a spaced-out grid.
-     */
     public void cutRivers(int chunkX, int chunkZ, ChunkPrimer primer, Biome[] wide, int seaLevel)
     {
         boolean[] river = new boolean[WIDE * WIDE];
@@ -167,10 +243,42 @@ public class ReventureGen
         IBlockState air = Blocks.AIR.getDefaultState();
         IBlockState water = Blocks.WATER.getDefaultState();
         IBlockState gravel = Blocks.GRAVEL.getDefaultState();
-        IBlockState sand = Blocks.SAND.getDefaultState();
         IBlockState fall = Blocks.FLOWING_WATER.getDefaultState().withProperty(BlockLiquid.LEVEL, Integer.valueOf(8));
         IBlockState spring = Blocks.FLOWING_WATER.getDefaultState();
         int waterY = seaLevel - 1;
+
+        int[][] topCache = new int[16][16];
+
+        for (int x = 0; x < 16; ++x)
+        {
+            for (int z = 0; z < 16; ++z)
+            {
+                topCache[x][z] = topSolid(primer, x, z);
+            }
+        }
+
+        int chunkHighCount = 0;
+        int chunkMaxRoof = 0;
+
+        for (int x = 0; x < 16; x += 2)
+        {
+            for (int z = 0; z < 16; z += 2)
+            {
+                int r = topCache[x][z] - waterY;
+
+                if (r > chunkMaxRoof)
+                {
+                    chunkMaxRoof = r;
+                }
+
+                if (r >= 18)
+                {
+                    ++chunkHighCount;
+                }
+            }
+        }
+
+        double bigMountainFactor = smoothstep(18.0D, 42.0D, (double)chunkMaxRoof) * smoothstep(10.0D, 36.0D, (double)chunkHighCount);
 
         for (int x = 0; x < 16; ++x)
         {
@@ -179,109 +287,172 @@ public class ReventureGen
                 int i = (x + 16) + (z + 16) * WIDE;
                 double sd = river[i] ? (double)dIn[i] : -(double)dOut[i];
 
-                if (sd < -3.0D)
+                if (sd < -32.0D)
                 {
                     continue;
                 }
 
                 int wx = chunkX * 16 + x;
                 int wz = chunkZ * 16 + z;
-                double widen = this.wideNoise.getValue((double)wx * 0.05D, (double)wz * 0.05D) * 1.4D + this.bedNoise.getValue((double)wx * 0.02D + 7.0D, (double)wz * 0.02D) * 0.8D;
-                double eff = sd + widen;
-
-                if (eff <= 0.3D)
-                {
-                    continue;
-                }
-
-                int top = topSolid(primer, x, z);
+                int top = topCache[x][z];
 
                 if (top < waterY - 8)
                 {
                     continue;
                 }
 
-                double w0 = 3.4D + 1.1D * this.bedNoise.getValue((double)wx * 0.03D, (double)wz * 0.03D + 50.0D);
-                double hc = 6.0D + 2.5D * this.pathNoise.getValue((double)wx * 0.025D, (double)wz * 0.025D + 90.0D);
-                double depth = 4.3D + 0.8D * this.bedNoise.getValue((double)wx * 0.04D + 20.0D, (double)wz * 0.04D);
-                int roof = top - waterY;
-                boolean open = roof < 9;
-                double hcol = open ? (double)(roof + 3) : Math.min(hc, (double)(roof - 3));
-                int lowest = Integer.MAX_VALUE;
-                int airTop = Integer.MIN_VALUE;
+                int massSum = top;
+                int massCount = 1;
 
-                for (int y = waterY - 6; y <= waterY + 14; ++y)
+                for (int dx = -3; dx <= 3; dx += 3)
                 {
-                    double v = (double)(y - waterY);
-                    double q;
-
-                    if (v > 0.0D)
+                    for (int dz = -3; dz <= 3; dz += 3)
                     {
-                        if (v >= hcol)
+                        if (dx == 0 && dz == 0)
                         {
                             continue;
                         }
 
-                        q = v / hcol;
-                    }
-                    else
-                    {
-                        q = -v / depth;
+                        int nx = x + dx;
+                        int nz = z + dz;
 
-                        if (q >= 1.0D)
+                        if (nx >= 0 && nx < 16 && nz >= 0 && nz < 16)
                         {
-                            continue;
+                            massSum += topCache[nx][nz];
+                            ++massCount;
                         }
                     }
-
-                    double need = w0 * (1.0D - Math.sqrt(1.0D - q * q));
-
-                    if (eff + this.jitter(wx, y, wz) * 1.4D < need)
-                    {
-                        continue;
-                    }
-
-                    if (y > waterY)
-                    {
-                        if (y > top)
-                        {
-                            continue;
-                        }
-
-                        primer.setBlockState(x, y, z, air);
-                        airTop = Math.max(airTop, y);
-                    }
-                    else
-                    {
-                        primer.setBlockState(x, y, z, water);
-                    }
-
-                    lowest = Math.min(lowest, y);
                 }
 
-                if (lowest != Integer.MAX_VALUE && lowest > 1)
+                double avgTop = (double)massSum / (double)massCount;
+                double massRoof = Math.max(0.0D, avgTop - (double)waterY);
+                double massFactor = smoothstep(10.0D, 38.0D, massRoof);
+
+                // Flush water-level shoreline right next to the river (sd around 0..-4.5), then step up smoothly
+                if (top > waterY && top - waterY <= 14)
+                {
+                    double shoreDist = Math.max(0.0D, -sd);
+                    double shoreStep = smoothstep(3.5D, 24.0D, shoreDist);
+                    double target = (double)waterY + shoreStep * 8.0D;
+                    int newTop = Math.max(waterY, (int)Math.round(target));
+
+                    if (top > newTop)
+                    {
+                        IBlockState surf = primer.getBlockState(x, top, z);
+                        IBlockState fill = primer.getBlockState(x, top - 1, z);
+
+                        for (int y = top; y > newTop; --y)
+                        {
+                            primer.setBlockState(x, y, z, air);
+                        }
+
+                        primer.setBlockState(x, newTop, z, surf);
+
+                        for (int y = newTop - 1; y >= newTop - 3 && y > 0; --y)
+                        {
+                            IBlockState cur = primer.getBlockState(x, y, z);
+
+                            if (cur.getBlock() == Blocks.STONE || cur.getBlock() == Blocks.AIR)
+                            {
+                                primer.setBlockState(x, y, z, fill);
+                            }
+                        }
+
+                        top = newTop;
+                    }
+                }
+
+                if (sd < -4.5D && top <= waterY + 1)
+                {
+                    continue;
+                }
+
+                int roof = top - waterY;
+                double mountainFactor = smoothstep(12.0D, 40.0D, (double)roof);
+                double corridorBias = bigMountainFactor * (this.riverNoise.getValue((double)wx * 0.0022D, (double)wz * 0.0022D) * 0.5D + 0.5D) * 3.5D;
+                double maxReach = -10.0D - massFactor * 16.0D - bigMountainFactor * 8.0D;
+
+                if (sd < maxReach)
+                {
+                    continue;
+                }
+
+                double angleMask = smoothstep(0.18D, 0.55D, Math.abs(this.warpC.getValue((double)wx * 0.004D, (double)wz * 0.004D)));
+                double wx2 = (double)wx + this.warpC.getValue((double)wx * 0.008D, (double)wz * 0.008D) * 70.0D;
+                double wz2 = (double)wz + this.warpD.getValue((double)wx * 0.008D + 80.0D, (double)wz * 0.008D) * 70.0D;
+                double branchLine = Math.abs(this.riverNoise2.getValue(wx2 * 0.0038D, wz2 * 0.0038D));
+                double branchBoost = (1.0D - smoothstep(0.0D, 0.022D, branchLine)) * angleMask * (1.2D + massFactor * 1.8D);
+
+                double swell = this.wideNoise.getValue((double)wx * 0.009D, (double)wz * 0.009D) * 0.5D + 0.5D;
+                double widen = 2.0D + swell * 1.1D + massFactor * 2.8D + branchBoost + corridorBias * 0.5D;
+                double eff = sd + widen;
+
+                if (river[i])
+                {
+                    eff = Math.max(eff, 2.6D + massFactor * 1.6D);
+                }
+
+                double minEff = 0.35D + bigMountainFactor * 0.55D;
+
+                if (eff <= minEff)
+                {
+                    continue;
+                }
+
+                double openBlend = 1.0D - smoothstep(8.0D, 15.0D, Math.min((double)roof, avgTop - (double)waterY));
+                int deepDrop = (int)Math.round(mountainFactor * 3.5D + bigMountainFactor * 1.5D);
+                double hc = 6.2D + mountainFactor * 3.5D + bigMountainFactor * 1.5D;
+                double c = smoothstep(minEff, 4.5D, eff);
+                int depthCol = Math.max(2, (int)Math.round(2.0D + 1.2D * c + mountainFactor * 1.5D));
+                int lowest = waterY - depthCol + 1 - deepDrop;
+                int airTop = waterY;
+
+                for (int y = lowest; y <= waterY; ++y)
+                {
+                    primer.setBlockState(x, y, z, water);
+                }
+
+                int openTop = top;
+                int maxTunnelAir = Math.max(5, roof - 5 - deepDrop);
+                int tunnelAir = Math.max(5, (int)Math.round(Math.min(hc, (double)maxTunnelAir) * (0.75D + 0.25D * c)));
+                int tunnelTop = Math.min(top - 5, waterY + tunnelAir);
+                int targetTop = (int)Math.round((double)tunnelTop * (1.0D - openBlend) + (double)openTop * openBlend);
+
+                for (int y = waterY + 1; y <= targetTop && y <= top; ++y)
+                {
+                    double hFrac = (double)(y - waterY) / (double)Math.max(1, targetTop - waterY);
+                    double domeEase = (1.0D - openBlend) * (hFrac * hFrac * (0.3D - mountainFactor * 0.1D));
+                    double slopeAllowance = openBlend * 1.1D * (double)(y - waterY);
+                    double needed = 0.8D + domeEase - slopeAllowance;
+
+                    if (eff >= needed)
+                    {
+                        primer.setBlockState(x, y, z, air);
+                        airTop = y;
+                    }
+                }
+
+                if (lowest > 1)
                 {
                     IBlockState below = primer.getBlockState(x, lowest - 1, z);
 
                     if (below.getBlock() != Blocks.AIR && below.getMaterial() != Material.WATER)
                     {
-                        primer.setBlockState(x, lowest - 1, z, ((wx + wz) & 3) == 0 ? sand : gravel);
+                        primer.setBlockState(x, lowest - 1, z, gravel);
                     }
                 }
 
-                if (!open && airTop > waterY && eff > 1.2D)
+                if (openBlend < 0.2D && airTop > waterY && eff > 1.4D)
                 {
-                    if (this.gridPoint(wx, wz, 22, 11L, 0.7D, 2))
+                    if (this.gridPoint(wx, wz, 18, 11L, 0.85D, 1) && isSafeSkylightSpot(primer, x, z, top, waterY))
                     {
-                        // skylight: a shaft straight up to the surface
                         for (int y = waterY + 1; y <= top; ++y)
                         {
                             primer.setBlockState(x, y, z, air);
                         }
                     }
-                    else if (airTop >= waterY + 4 && this.gridPoint(wx, wz, 26, 23L, 0.8D, 0))
+                    else if (airTop >= waterY + 4 && this.gridPoint(wx, wz, 28, 23L, 0.65D, 0))
                     {
-                        // ceiling waterfall: a spring in the roof pouring down into the river
                         if (primer.getBlockState(x, airTop + 1, z).getBlock() != Blocks.AIR)
                         {
                             primer.setBlockState(x, airTop + 1, z, spring);
@@ -343,18 +514,18 @@ public class ReventureGen
             {
                 double wx = (double)(chunkX * 16 + x);
                 double wz = (double)(chunkZ * 16 + z);
-                double v = Math.abs(this.pathNoise.getValue(wx * 0.006D, wz * 0.006D));
-                double w = 0.025D + 0.02D * Math.max(0.0D, this.wideNoise.getValue(wx * 0.02D, wz * 0.02D));
+                double v = Math.abs(this.pathNoise.getValue(wx * 0.003D, wz * 0.003D));
+                double w = 0.052D + 0.018D * Math.max(0.0D, this.wideNoise.getValue(wx * 0.007D, wz * 0.007D));
 
                 if (v >= w)
                 {
                     continue;
                 }
 
-                double depth = 1.0D - v / w; // 0 at the bank, 1 mid-river
-                int bed = 24 + (int)(this.bedNoise.getValue(wx * 0.01D, wz * 0.01D) * 5.0D);
-                int ceiling = bed + 4 + (int)(depth * 2.0D);
-                int waterTop = bed + (int)(depth * 2.0D);
+                double profile = smoothstep(0.0D, 0.75D, 1.0D - v / w);
+                int bed = 24 + (int)Math.round(this.bedNoise.getValue(wx * 0.006D, wz * 0.006D) * 4.0D);
+                int waterTop = bed + 1 + (int)Math.round(profile);
+                int ceiling = waterTop + 5 + (int)Math.round(profile * 2.0D);
                 int top = 0;
                 boolean ocean = false;
 
@@ -370,7 +541,7 @@ public class ReventureGen
                     }
                 }
 
-                if (ocean || top < ceiling + 6)
+                if (ocean || top < ceiling + 4)
                 {
                     continue;
                 }
@@ -380,7 +551,7 @@ public class ReventureGen
                     primer.setBlockState(x, y, z, y <= waterTop ? water : air);
                 }
 
-                primer.setBlockState(x, bed - 1, z, depth > 0.5D ? gravel : sand);
+                primer.setBlockState(x, bed - 1, z, profile > 0.5D ? gravel : sand);
             }
         }
     }

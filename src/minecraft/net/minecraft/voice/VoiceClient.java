@@ -21,7 +21,6 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.entity.Entity;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.client.CPacketCustomPayload;
 import net.minecraft.util.SoundCategory;
@@ -358,42 +357,100 @@ public class VoiceClient
 
     /* ---------------- HUD ---------------- */
 
-    /** A small indicator top-left: your mic, and who you can hear. */
+    private static final net.minecraft.util.ResourceLocation MIC_ICON = new net.minecraft.util.ResourceLocation("textures/gui/mic.png");
+    private static final net.minecraft.util.ResourceLocation SPEAKER_ICON = new net.minecraft.util.ResourceLocation("textures/gui/speaker.png");
+
+    /** Both the HUD and the nametag need blending on, or the see-through parts of the icons come out black. */
+    private static void enableIconTransparency()
+    {
+        GlStateManager.enableBlend();
+        GlStateManager.enableAlpha();
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+    }
+
+    /** A mic icon in the bottom-left corner while you are talking. */
     public static void drawHud(Minecraft minecraft, ScaledResolution resolution)
     {
-        if (!running)
+        if (!running || !talking)
         {
             return;
         }
 
-        float scale = 3F; // change to 2.0F for double size, etc.
-        int baseX = 4;
-        int baseY = 4;
-        int y = 0;
+        int size = 27;
+        enableIconTransparency();
+        minecraft.getTextureManager().bindTexture(MIC_ICON);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        net.minecraft.client.gui.Gui.drawScaledCustomSizeModalRect(4, resolution.getScaledHeight() - size - 4, 0.0F, 0.0F, 16, 16, size, size, 16.0F, 16.0F);
+        GlStateManager.disableBlend();
+    }
 
+    /* ---------------- nametag ---------------- */
+
+    /** True while voice from this entity is coming in. */
+    public static boolean isSpeaking(int entityId)
+    {
+        Speaker speaker = SPEAKERS.get(Integer.valueOf(entityId));
+        return running && speaker != null && System.currentTimeMillis() - speaker.lastHeard < 600L;
+    }
+
+    /**
+     * Draws the speaker icon just before a name. The position and rotation values are the same ones the nametag uses
+     * (see EntityRenderer.func_189692_a), so the two stay lined up.
+     */
+    public static void drawNametagSpeaker(Minecraft minecraft, int nameWidth, float x, float y, float z, int textY, float yaw, float pitch, boolean frontView, boolean sneaking)
+    {
+        // no floating speaker when the hideNametags game rule is on
+        if (net.minecraft.world.OldCombat.hideNametags(minecraft.theWorld))
+        {
+            return;
+        }
+
+        int left = -(nameWidth / 2) - 11;
         GlStateManager.pushMatrix();
-        GlStateManager.translate((float)baseX, (float)baseY, 0.0F);
-        GlStateManager.scale(scale, scale, 1.0F);
+        GlStateManager.translate(x, y, z);
+        GlStateManager.glNormal3f(0.0F, 1.0F, 0.0F);
+        GlStateManager.rotate(-yaw, 0.0F, 1.0F, 0.0F);
+        GlStateManager.rotate((float)(frontView ? -1 : 1) * pitch, 1.0F, 0.0F, 0.0F);
+        GlStateManager.scale(-0.025F, -0.025F, 0.025F);
+        GlStateManager.disableLighting();
+        GlStateManager.depthMask(false);
 
-        if (talking)
+        if (!sneaking)
         {
-            minecraft.fontRendererObj.drawStringWithShadow("\u00a7c[MIC] \u00a7fTalking", 0.0F, (float)y, 16777215);
-            y += 10;
+            GlStateManager.disableDepth();
         }
 
-        long now = System.currentTimeMillis();
+        enableIconTransparency();
 
-        for (Map.Entry<Integer, Speaker> entry : SPEAKERS.entrySet())
+        // the same dark backing as the name, extended to sit behind the icon
+        GlStateManager.disableTexture2D();
+        net.minecraft.client.renderer.Tessellator tessellator = net.minecraft.client.renderer.Tessellator.getInstance();
+        net.minecraft.client.renderer.VertexBuffer buffer = tessellator.getBuffer();
+        buffer.begin(7, net.minecraft.client.renderer.vertex.DefaultVertexFormats.POSITION_COLOR);
+        buffer.pos((double)left, (double)(textY - 1), 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+        buffer.pos((double)left, (double)(textY + 8), 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+        buffer.pos((double)(left + 10), (double)(textY + 8), 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+        buffer.pos((double)(left + 10), (double)(textY - 1), 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+        tessellator.draw();
+        GlStateManager.enableTexture2D();
+
+        minecraft.getTextureManager().bindTexture(SPEAKER_ICON);
+
+        // like the name: faint through walls, solid where you can really see it, only faint while sneaking
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 0.125F);
+        net.minecraft.client.gui.Gui.drawScaledCustomSizeModalRect(left + 1, textY - 1, 0.0F, 0.0F, 16, 16, 9, 9, 16.0F, 16.0F);
+        GlStateManager.enableDepth();
+        GlStateManager.depthMask(true);
+
+        if (!sneaking)
         {
-            if (now - entry.getValue().lastHeard < 600L && minecraft.theWorld != null)
-            {
-                Entity entity = minecraft.theWorld.getEntityByID(entry.getKey().intValue());
-                String name = entity != null ? entity.getName() : "Someone";
-                minecraft.fontRendererObj.drawStringWithShadow("\u00a7a> \u00a7f" + name, 0.0F, (float)y, 16777215);
-                y += 10;
-            }
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            net.minecraft.client.gui.Gui.drawScaledCustomSizeModalRect(left + 1, textY - 1, 0.0F, 0.0F, 16, 16, 9, 9, 16.0F, 16.0F);
         }
 
+        GlStateManager.enableLighting();
+        GlStateManager.disableBlend();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.popMatrix();
     }
 

@@ -307,7 +307,7 @@ public class GuiBeacon extends GuiContainer
 
         public PowerButton(int p_i47045_2_, int p_i47045_3_, int p_i47045_4_, Potion p_i47045_5_, int p_i47045_6_)
         {
-            super(p_i47045_2_, p_i47045_3_, p_i47045_4_, GuiContainer.INVENTORY_BACKGROUND, p_i47045_5_.getStatusIconIndex() % 8 * 18, 198 + p_i47045_5_.getStatusIconIndex() / 8 * 18);
+            super(p_i47045_2_, p_i47045_3_, p_i47045_4_, GuiContainer.INVENTORY_BACKGROUND, p_i47045_5_.getStatusIconIndex() % 14 * 18, 198 + p_i47045_5_.getStatusIconIndex() / 14 * 18);
             this.effect = p_i47045_5_;
             this.tier = p_i47045_6_;
         }

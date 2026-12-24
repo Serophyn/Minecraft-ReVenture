@@ -186,6 +186,14 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer>
         }
 
         super.renderEntityName(entityIn, x, y, z, name, p_188296_9_);
+
+        if (net.minecraft.voice.VoiceClient.isSpeaking(entityIn.getEntityId()))
+        {
+            // same height and settings as renderLivingLabel uses for the name
+            boolean sneaking = entityIn.isSneaking();
+            float height = entityIn.height + 0.5F - (sneaking ? 0.25F : 0.0F);
+            net.minecraft.voice.VoiceClient.drawNametagSpeaker(net.minecraft.client.Minecraft.getMinecraft(), this.getFontRendererFromRenderManager().getStringWidth(name), (float)x, (float)y + height, (float)z, "deadmau5".equals(name) ? -10 : 0, this.renderManager.playerViewY, this.renderManager.playerViewX, this.renderManager.options.thirdPersonView == 2, sneaking);
+        }
     }
 
     public void renderRightArm(AbstractClientPlayer clientPlayer)

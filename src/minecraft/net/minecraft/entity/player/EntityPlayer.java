@@ -2195,7 +2195,9 @@ public abstract class EntityPlayer extends EntityLivingBase
 
     public boolean canEat(boolean ignoreHunger)
     {
-        return (ignoreHunger || this.foodStats.needFood()) && !this.capabilities.disableDamage;
+        // without hunger, food is for healing, so you can only eat it when hurt
+        boolean wantsFood = net.minecraft.world.OldCombat.hunger(this.worldObj) ? this.foodStats.needFood() : this.shouldHeal();
+        return (ignoreHunger || wantsFood) && !this.capabilities.disableDamage;
     }
 
     /**

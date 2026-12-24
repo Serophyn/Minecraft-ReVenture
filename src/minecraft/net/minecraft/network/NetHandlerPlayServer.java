@@ -983,7 +983,11 @@ public class NetHandlerPlayServer implements INetHandlerPlayServer, ITickable
                 break;
 
             case START_SPRINTING:
-                this.playerEntity.setSprinting(true);
+                if (net.minecraft.world.OldCombat.sprinting(this.playerEntity.worldObj) || this.playerEntity.capabilities.isFlying)
+                {
+                    this.playerEntity.setSprinting(true);
+                }
+
                 break;
 
             case STOP_SPRINTING:

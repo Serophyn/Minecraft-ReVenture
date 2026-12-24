@@ -813,6 +813,7 @@ public class Item
         registerItemBlock(Blocks.SLIME_BLOCK);
         registerItemBlock(Blocks.GRASS_PATH);
         registerItemBlock(Blocks.LANTERN);
+        registerItemBlock(Blocks.CAMPFIRE);
         registerItemBlock(Blocks.DOUBLE_PLANT, (new ItemMultiTexture(Blocks.DOUBLE_PLANT, Blocks.DOUBLE_PLANT, new Function<ItemStack, String>()
         
         {
@@ -1072,6 +1073,7 @@ public class Item
         registerItem(510, "ruby", (new Item()).setUnlocalizedName("ruby").setCreativeTab(CreativeTabs.MATERIALS));
         registerItem(511, "jar", (new Item()).setUnlocalizedName("jar").setCreativeTab(CreativeTabs.MATERIALS));
         registerItem(600, "slingshot", (new ItemSlingshot()).setUnlocalizedName("slingshot"));
+        registerItem(601, "fire_starter", (new ItemFireStarter()).setUnlocalizedName("fireStarter"));
 
         for (EnumDyeColor c : EnumDyeColor.values())
         {

@@ -8,8 +8,6 @@ import net.minecraft.client.settings.KeyBinding;
 
 public class GuiControls extends GuiScreen
 {
-    private static final GameSettings.Options[] OPTIONS_ARR = new GameSettings.Options[] {GameSettings.Options.INVERT_MOUSE, GameSettings.Options.SENSITIVITY, GameSettings.Options.TOUCHSCREEN, GameSettings.Options.AUTO_JUMP};
-
     /**
      * A reference to the screen object that created this. Used for navigating between screens.
      */
@@ -40,22 +38,7 @@ public class GuiControls extends GuiScreen
         this.keyBindingList = new GuiKeyBindingList(this, this.mc);
         this.buttonList.add(new GuiButton(200, this.width / 2 - 155, this.height - 29, 150, 20, I18n.format("gui.done", new Object[0])));
         this.buttonReset = this.func_189646_b(new GuiButton(201, this.width / 2 - 155 + 160, this.height - 29, 150, 20, I18n.format("controls.resetAll", new Object[0])));
-        this.screenTitle = I18n.format("controls.title", new Object[0]);
-        int i = 0;
-
-        for (GameSettings.Options gamesettings$options : OPTIONS_ARR)
-        {
-            if (gamesettings$options.getEnumFloat())
-            {
-                this.buttonList.add(new GuiOptionSlider(gamesettings$options.returnEnumOrdinal(), this.width / 2 - 155 + i % 2 * 160, 18 + 24 * (i >> 1), gamesettings$options));
-            }
-            else
-            {
-                this.buttonList.add(new GuiOptionButton(gamesettings$options.returnEnumOrdinal(), this.width / 2 - 155 + i % 2 * 160, 18 + 24 * (i >> 1), gamesettings$options, this.options.getKeyBinding(gamesettings$options)));
-            }
-
-            ++i;
-        }
+        this.screenTitle = "Key Binds";
     }
 
     /**
@@ -84,11 +67,6 @@ public class GuiControls extends GuiScreen
             }
 
             KeyBinding.resetKeyBindingArrayAndHash();
-        }
-        else if (button.id < 100 && button instanceof GuiOptionButton)
-        {
-            this.options.setOptionValue(((GuiOptionButton)button).returnEnumOptions(), 1);
-            button.displayString = this.options.getKeyBinding(GameSettings.Options.getEnumOptions(button.id));
         }
     }
 

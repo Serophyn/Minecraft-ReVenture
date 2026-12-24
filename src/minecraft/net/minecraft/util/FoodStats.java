@@ -20,12 +20,15 @@ public class FoodStats
     /** The player's food timer value. */
     private int foodTimer;
     private int prevFoodLevel = 20;
+    /** Food eaten since the last update; turned into health when the doHunger rule is off. */
+    private int eaten;
 
     /**
      * Add food stats.
      */
     public void addStats(int foodLevelIn, float foodSaturationModifier)
     {
+        this.eaten += foodLevelIn;
         this.foodLevel = Math.min(foodLevelIn + this.foodLevel, 20);
         this.foodSaturationLevel = Math.min(this.foodSaturationLevel + (float)foodLevelIn * foodSaturationModifier * 2.0F, (float)this.foodLevel);
     }
@@ -42,6 +45,24 @@ public class FoodStats
     {
         EnumDifficulty enumdifficulty = player.worldObj.getDifficulty();
         this.prevFoodLevel = this.foodLevel;
+        int justEaten = this.eaten;
+        this.eaten = 0;
+
+        // Beta-style: the bar stays full, nothing regenerates or starves, and food heals you directly
+        if (!net.minecraft.world.OldCombat.hunger(player.worldObj))
+        {
+            this.foodLevel = 20;
+            this.foodSaturationLevel = 5.0F;
+            this.foodExhaustionLevel = 0.0F;
+            this.foodTimer = 0;
+
+            if (justEaten > 0)
+            {
+                player.heal((float)justEaten);
+            }
+
+            return;
+        }
 
         if (this.foodExhaustionLevel > 4.0F)
         {

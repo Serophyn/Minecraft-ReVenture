@@ -34,6 +34,13 @@ public class GuiScreenGameRules extends GuiScreen
         this.parent = parent;
         this.ruleNames = this.defaults.getRules();
 
+        // show the block limit as on when the chosen world preset turns it on
+        if (parent instanceof GuiCreateWorld)
+        {
+            boolean limited = net.minecraft.world.BlockLimit.defaultFor(((GuiCreateWorld)parent).getWorldPreset());
+            this.defaults.setOrCreateGameRule(net.minecraft.world.BlockLimit.RULE, String.valueOf(limited));
+        }
+
         for (String rule : this.ruleNames)
         {
             this.values.put(rule, PendingGameRules.RULES.containsKey(rule) ? PendingGameRules.RULES.get(rule) : this.defaults.getString(rule));

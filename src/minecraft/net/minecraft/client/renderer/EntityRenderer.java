@@ -630,6 +630,13 @@ public class EntityRenderer implements IResourceManagerReloadListener
      */
     private void orientCamera(float partialTicks)
     {
+        if (OrthoCamera.enabled)
+        {
+            OrthoCamera.applyView(this.mc.getRenderViewEntity().getEyeHeight());
+            this.cloudFog = false;
+            return;
+        }
+
         Entity entity = this.mc.getRenderViewEntity();
         float f = entity.getEyeHeight();
         double d0 = entity.prevPosX + (entity.posX - entity.prevPosX) * (double)partialTicks;
@@ -760,7 +767,14 @@ public class EntityRenderer implements IResourceManagerReloadListener
             GlStateManager.scale(this.cameraZoom, this.cameraZoom, 1.0D);
         }
 
-        Project.gluPerspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * MathHelper.SQRT_2);
+        if (OrthoCamera.enabled)
+        {
+            OrthoCamera.applyProjection((float)this.mc.displayWidth / (float)this.mc.displayHeight, this.farPlaneDistance);
+        }
+        else
+        {
+            Project.gluPerspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * MathHelper.SQRT_2);
+        }
         GlStateManager.matrixMode(5888);
         GlStateManager.loadIdentity();
 
@@ -769,16 +783,19 @@ public class EntityRenderer implements IResourceManagerReloadListener
             GlStateManager.translate((float)(pass * 2 - 1) * 0.1F, 0.0F, 0.0F);
         }
 
-        this.hurtCameraEffect(partialTicks);
+        if (!OrthoCamera.enabled)
+        {
+            this.hurtCameraEffect(partialTicks);
+        }
 
-        if (this.mc.gameSettings.viewBobbing)
+        if (this.mc.gameSettings.viewBobbing && !OrthoCamera.enabled)
         {
             this.setupViewBobbing(partialTicks);
         }
 
         float f1 = this.mc.thePlayer.prevTimeInPortal + (this.mc.thePlayer.timeInPortal - this.mc.thePlayer.prevTimeInPortal) * partialTicks;
 
-        if (f1 > 0.0F)
+        if (f1 > 0.0F && !OrthoCamera.enabled)
         {
             int i = 20;
 
@@ -1084,6 +1101,60 @@ public class EntityRenderer implements IResourceManagerReloadListener
         return i > 200 ? 1.0F : 0.7F + MathHelper.sin(((float)i - partialTicks) * (float)Math.PI * 0.2F) * 0.3F;
     }
 
+    /** Renders the world in n x n tiles at the window size each and stitches them into one huge image. */
+    public void renderTiledScreenshot(float partialTicks)
+    {
+        OrthoCamera.shotRequested = false;
+        int w = this.mc.displayWidth;
+        int h = this.mc.displayHeight;
+        int n = OrthoCamera.shotScale;
+
+        while (n > 1 && (long)w * (long)h * (long)n * (long)n > 48000000L)
+        {
+            --n;
+        }
+
+        final java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(w * n, h * n, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.nio.IntBuffer buffer = org.lwjgl.BufferUtils.createIntBuffer(w * h);
+        int[] pixels = new int[w * h];
+        boolean oldHand = this.renderHand;
+        this.renderHand = false;
+
+        for (int ty = 0; ty < n; ++ty)
+        {
+            for (int tx = 0; tx < n; ++tx)
+            {
+                this.cameraZoom = (double)n;
+                this.cameraYaw = (double)(n - (2 * tx + 1));
+                this.cameraPitch = (double)(-(n - (2 * ty + 1)));
+                this.mc.getFramebuffer().bindFramebuffer(true);
+                GlStateManager.clear(16640);
+                this.renderWorld(partialTicks, System.nanoTime() + 1000000000L);
+                // the gamma slider is normally applied at the very end of a frame, so apply it here too
+                ScreenGamma.apply(this.mc.gameSettings.screenGamma, w, h);
+                org.lwjgl.opengl.GL11.glPixelStorei(3333, 1);
+                org.lwjgl.opengl.GL11.glReadPixels(0, 0, w, h, 32993, 33639, buffer);
+                buffer.get(pixels);
+                buffer.clear();
+
+                for (int row = 0; row < h; ++row)
+                {
+                    int dstY = (n - 1 - ty) * h + (h - 1 - row);
+                    image.setRGB(tx * w, dstY, w, 1, pixels, row * w, w);
+                }
+            }
+        }
+
+        this.cameraZoom = 1.0D;
+        this.cameraYaw = 0.0D;
+        this.cameraPitch = 0.0D;
+        this.renderHand = oldHand;
+        this.mc.getFramebuffer().bindFramebuffer(true);
+        GlStateManager.clear(16640);
+        this.renderWorld(partialTicks, System.nanoTime());
+        net.minecraft.util.ScreenShotHelper.saveBigScreenshot(this.mc, image);
+    }
+
     public void updateCameraAndRender(float partialTicks, long nanoTime)
     {
         boolean flag = Display.isActive();
@@ -1166,6 +1237,11 @@ public class EntityRenderer implements IResourceManagerReloadListener
                 j = Math.max(j, 60);
                 long k = System.nanoTime() - nanoTime;
                 long l = Math.max((long)(1000000000 / j / 4) - k, 0L);
+                if (OrthoCamera.shotRequested)
+                {
+                    this.renderTiledScreenshot(partialTicks);
+                }
+
                 this.renderWorld(partialTicks, System.nanoTime() + l);
 
                 if (this.mc.isSingleplayer() && this.timeWorldIcon < Minecraft.getSystemTime() - 1000L)
@@ -1197,7 +1273,11 @@ public class EntityRenderer implements IResourceManagerReloadListener
                 this.renderEndNanoTime = System.nanoTime();
                 this.mc.mcProfiler.endStartSection("gui");
 
-                if (!this.mc.gameSettings.hideGUI || this.mc.currentScreen != null)
+                if (OrthoCamera.enabled)
+                {
+                    this.setupOverlayRendering(); // no HUD, but the camera's buttons still need this
+                }
+                else if (!this.mc.gameSettings.hideGUI || this.mc.currentScreen != null)
                 {
                     GlStateManager.alphaFunc(516, 0.1F);
                     this.mc.ingameGUI.renderGameOverlay(partialTicks);
@@ -1367,7 +1447,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
     {
         RenderGlobal renderglobal = this.mc.renderGlobal;
         ParticleManager particlemanager = this.mc.effectRenderer;
-        boolean flag = this.isDrawBlockOutline();
+        boolean flag = this.isDrawBlockOutline() && !OrthoCamera.enabled;
         GlStateManager.enableCull();
         this.mc.mcProfiler.endStartSection("clear");
         GlStateManager.viewport(0, 0, this.mc.displayWidth, this.mc.displayHeight);
@@ -1386,7 +1466,8 @@ public class EntityRenderer implements IResourceManagerReloadListener
         double d2 = entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * (double)partialTicks;
         icamera.setPosition(d0, d1, d2);
 
-        if (this.mc.gameSettings.renderDistanceChunks >= 4)
+        // sky and clouds load a perspective projection, which would undo the orthographic one, so they are skipped
+        if (this.mc.gameSettings.renderDistanceChunks >= 4 && !OrthoCamera.enabled)
         {
             this.setupFog(-1, partialTicks);
             this.mc.mcProfiler.endStartSection("sky");
@@ -1487,7 +1568,11 @@ public class EntityRenderer implements IResourceManagerReloadListener
         GlStateManager.depthMask(false);
         GlStateManager.enableCull();
         this.mc.mcProfiler.endStartSection("weather");
-        this.renderRainSnow(partialTicks);
+        if (!OrthoCamera.enabled)
+        {
+            this.renderRainSnow(partialTicks);
+        }
+
         GlStateManager.depthMask(true);
         renderglobal.renderWorldBorder(entity, partialTicks);
         GlStateManager.disableBlend();
@@ -1515,7 +1600,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
 
         this.mc.mcProfiler.endStartSection("hand");
 
-        if (this.renderHand)
+        if (this.renderHand && !OrthoCamera.enabled)
         {
             GlStateManager.clear(256);
             this.renderHand(partialTicks, pass);
@@ -1524,7 +1609,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
 
     private void renderCloudsCheck(RenderGlobal renderGlobalIn, float partialTicks, int pass)
     {
-        if (this.mc.gameSettings.shouldRenderClouds() != 0)
+        if (this.mc.gameSettings.shouldRenderClouds() != 0 && !OrthoCamera.enabled)
         {
             this.mc.mcProfiler.endStartSection("clouds");
             GlStateManager.matrixMode(5889);
@@ -1989,6 +2074,12 @@ public class EntityRenderer implements IResourceManagerReloadListener
      */
     private void setupFog(int startCoords, float partialTicks)
     {
+        if (OrthoCamera.enabled)
+        {
+            GlStateManager.disableFog();
+            return;
+        }
+
         Entity entity = this.mc.getRenderViewEntity();
         GlStateManager.glFog(2918, this.setFogColorBuffer(this.fogColorRed, this.fogColorGreen, this.fogColorBlue, 1.0F));
         GlStateManager.glNormal3f(0.0F, -1.0F, 0.0F);
@@ -2065,7 +2156,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
             }
             else
             {
-                GlStateManager.setFogStart(f * 0.75F);
+                GlStateManager.setFogStart(f * (this.mc.gameSettings.betaFog ? 0.25F : 0.75F));
                 GlStateManager.setFogEnd(f);
             }
 

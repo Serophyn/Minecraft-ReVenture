@@ -424,6 +424,31 @@ public class EntityPlayerMP extends EntityPlayer implements IContainerListener
                 this.connection.sendPacket(new SPacketSetExperience(this.experience, this.experienceTotal, this.experienceLevel));
             }
 
+            if (this.openContainer instanceof net.minecraft.inventory.ContainerFurnace)
+            {
+                net.minecraft.item.ItemStack fuel = this.openContainer.getSlot(1).getStack();
+
+                if (fuel != null && fuel.getItem() == net.minecraft.init.Items.LAVA_BUCKET)
+                {
+                    this.addStat(AchievementList.EFFICIENCY);
+                }
+            }
+
+            if (this.ticksExisted % 20 == 0)
+            {
+                if (this.inventory.hasItemStack(new net.minecraft.item.ItemStack(net.minecraft.init.Items.RUBY)))
+                {
+                    this.addStat(AchievementList.RUBIES);
+                }
+
+                net.minecraft.world.chunk.IChunkProvider provider = this.worldObj.getChunkProvider();
+
+                if (provider instanceof net.minecraft.world.gen.ChunkProviderServer && ((net.minecraft.world.gen.ChunkProviderServer)provider).isInFortress(new BlockPos(this)))
+                {
+                    this.addStat(AchievementList.FORTRESS);
+                }
+            }
+
             if (this.ticksExisted % 20 * 5 == 0 && !this.getStatFile().hasAchievementUnlocked(AchievementList.EXPLORE_ALL_BIOMES))
             {
                 this.updateBiomesExplored();
@@ -645,7 +670,7 @@ public class EntityPlayerMP extends EntityPlayer implements IContainerListener
             }
             else
             {
-                this.addStat(AchievementList.PORTAL);
+                
             }
 
             this.mcServer.getPlayerList().changePlayerDimension(this, dimensionIn);

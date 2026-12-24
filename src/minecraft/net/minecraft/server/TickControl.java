@@ -12,6 +12,8 @@ public class TickControl
     public static volatile int sleepTimeBoost = 80;        // extra clock ticks per tick while everyone is in bed
 
     public static volatile boolean frozen = false;
+    /** What doDaylightCycle was set to before /tick freeze, so unfreezing can put it back. */
+    public static volatile boolean savedDaylightCycle = true;
     public static volatile boolean stepping = false;
     private static volatile int stepsLeft = 0;
     

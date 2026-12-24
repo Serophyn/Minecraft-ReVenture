@@ -66,6 +66,7 @@ public class TileEntityRendererDispatcher
         this.mapSpecialRenderers.put(TileEntityBeacon.class, new TileEntityBeaconRenderer());
         this.mapSpecialRenderers.put(TileEntitySkull.class, new TileEntitySkullRenderer());
         this.mapSpecialRenderers.put(TileEntityBanner.class, new TileEntityBannerRenderer());
+        this.mapSpecialRenderers.put(net.minecraft.tileentity.TileEntityBed.class, new TileEntityBedRenderer());
         this.mapSpecialRenderers.put(TileEntityStructure.class, new TileEntityStructureRenderer());
 
         for (TileEntitySpecialRenderer<?> tileentityspecialrenderer : this.mapSpecialRenderers.values())

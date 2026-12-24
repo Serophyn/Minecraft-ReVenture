@@ -27,7 +27,7 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
-public class BlockBed extends BlockHorizontal
+public class BlockBed extends BlockHorizontal implements net.minecraft.block.ITileEntityProvider
 {
     public static final PropertyEnum<BlockBed.EnumPartType> PART = PropertyEnum.<BlockBed.EnumPartType>create("part", BlockBed.EnumPartType.class);
     public static final PropertyBool OCCUPIED = PropertyBool.create("occupied");
@@ -36,6 +36,8 @@ public class BlockBed extends BlockHorizontal
     public BlockBed()
     {
         super(Material.CLOTH);
+        // Required for hasTileEntity(): this class does not extend BlockContainer, which normally sets it
+        this.isBlockContainer = true;
         this.setDefaultState(this.blockState.getBaseState().withProperty(PART, BlockBed.EnumPartType.FOOT).withProperty(OCCUPIED, Boolean.valueOf(false)));
     }
 
@@ -152,11 +154,12 @@ public class BlockBed extends BlockHorizontal
         }
         else if (p_189540_2_.getBlockState(p_189540_3_.offset(enumfacing)).getBlock() != this)
         {
+            int dropColor = bedColor(p_189540_2_, p_189540_3_);
             p_189540_2_.setBlockToAir(p_189540_3_);
 
             if (!p_189540_2_.isRemote)
             {
-                this.dropBlockAsItem(p_189540_2_, p_189540_3_, p_189540_1_, 0);
+                spawnAsEntity(p_189540_2_, p_189540_3_, new ItemStack(Items.BED, 1, dropColor));
             }
         }
     }
@@ -245,7 +248,49 @@ public class BlockBed extends BlockHorizontal
 
     public ItemStack getItem(World worldIn, BlockPos pos, IBlockState state)
     {
-        return new ItemStack(Items.BED);
+        return new ItemStack(Items.BED, 1, bedColor(worldIn, pos));
+    }
+
+    private static int bedColor(net.minecraft.world.IBlockAccess world, BlockPos pos)
+    {
+        net.minecraft.tileentity.TileEntity te = world.getTileEntity(pos);
+        return te instanceof net.minecraft.tileentity.TileEntityBed ? ((net.minecraft.tileentity.TileEntityBed)te).getColor().getMetadata() : 14;
+    }
+
+    public net.minecraft.tileentity.TileEntity createNewTileEntity(World worldIn, int meta)
+    {
+        return new net.minecraft.tileentity.TileEntityBed();
+    }
+
+    public net.minecraft.util.EnumBlockRenderType getRenderType(IBlockState state)
+    {
+        return net.minecraft.util.EnumBlockRenderType.ENTITYBLOCK_ANIMATED;
+    }
+
+    public void breakBlock(World worldIn, BlockPos pos, IBlockState state)
+    {
+        super.breakBlock(worldIn, pos, state);
+        worldIn.removeTileEntity(pos);
+    }
+
+    public int damageDropped(IBlockState state)
+    {
+        return 14; // red, when the color is not known
+    }
+
+    /** The foot part drops a bed in the color stored on it. */
+    public void harvestBlock(World worldIn, EntityPlayer player, BlockPos pos, IBlockState state, @Nullable net.minecraft.tileentity.TileEntity te, @Nullable ItemStack stack)
+    {
+        if (state.getValue(PART) == BlockBed.EnumPartType.FOOT && te instanceof net.minecraft.tileentity.TileEntityBed)
+        {
+            player.addStat(net.minecraft.stats.StatList.getBlockStats(this));
+            player.addExhaustion(0.025F);
+            spawnAsEntity(worldIn, pos, new ItemStack(Items.BED, 1, ((net.minecraft.tileentity.TileEntityBed)te).getColor().getMetadata()));
+        }
+        else
+        {
+            super.harvestBlock(worldIn, player, pos, state, te, stack);
+        }
     }
 
     public void onBlockHarvested(World worldIn, BlockPos pos, IBlockState state, EntityPlayer player)

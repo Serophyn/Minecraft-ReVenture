@@ -11,7 +11,7 @@ public class GenPreset
     public static final String[] DESCRIPTIONS = {
         "Untouched vanilla generation",
         "Vanilla terrain with the new features and biomes (not defined yet, same as Vanilla)",
-        "No mountains, mesas, dark oak forests or old growth taigas",
+        "No mountains, mesas, dark oak forests, normal taigas or old growth taigas",
         "Only desert, plains, forest, beaches and their snowy variants"
     };
 
@@ -45,10 +45,8 @@ public class GenPreset
             // dark oak forests -> forest
             map(t, 4, 29);
             map(t, 132, 157);
-            // old growth taigas -> taiga
-            map(t, 5, 32);
-            map(t, 19, 33);
-            map(t, 133, 160, 161);
+            // remove normal taigas & old growth taigas -> forest
+            map(t, 4, 5, 19, 32, 33, 133, 160, 161);
             map(t, 16, 25); // stone beach (goes with hills)
             // jungles are not part of ReVenture
             map(t, 4, 21, 22, 23, 149, 151);

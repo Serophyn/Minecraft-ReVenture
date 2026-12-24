@@ -6,7 +6,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.ArrayList;
 import java.util.Random;
+import org.lwjgl.opengl.GL11;
 import java.util.Set;
 
 import javax.annotation.Nullable;
@@ -23,6 +25,7 @@ import com.google.common.collect.Sets;
 import com.google.gson.JsonSyntaxException;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockBed;
 import net.minecraft.block.BlockChest;
 import net.minecraft.block.BlockEnderChest;
 import net.minecraft.block.BlockSign;
@@ -420,9 +423,11 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
     private void buildFancyStars()
     {
         Random random = new Random(10842L);
-        int groups = FANCY_STAR_COLORS.length;
-        int bright = 3500;
-        int dust = 9000;
+        int colors = FANCY_STAR_COLORS.length;
+        int dustGroup = (colors - 1) * TWINKLE_PHASES; // the last color is the dust, which never twinkles
+        int groups = dustGroup + 1;
+        int bright = 2200;
+        int dust = 4000;
         double[][] stars = new double[bright + dust][];
 
         for (int i = 0; i < bright + dust; ++i)
@@ -443,13 +448,15 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
             if (i < bright)
             {
                 double r = random.nextDouble();
-                size = 0.07D + 0.38D * Math.pow(random.nextDouble(), 3.0D); // mostly small, a few big ones
-                group = r < 0.20D ? 0 : (r < 0.60D ? 1 : (r < 0.78D ? 2 : (r < 0.92D ? 3 : 4)));
+                // anything much under 0.1 is smaller than a pixel and flickers as the sky turns
+                size = 0.11D + 0.27D * Math.pow(random.nextDouble(), 4.0D); // mostly small, a few big ones
+                int color = r < 0.20D ? 0 : (r < 0.60D ? 1 : (r < 0.78D ? 2 : (r < 0.92D ? 3 : 4)));
+                group = color * TWINKLE_PHASES + random.nextInt(TWINKLE_PHASES);
             }
             else
             {
-                size = 0.05D + 0.04D * random.nextDouble();
-                group = 5;
+                size = 0.09D + 0.02D * random.nextDouble();
+                group = dustGroup;
             }
 
             stars[i] = new double[] {x / len, y / len, z / len, size, random.nextDouble() * Math.PI * 2.0D, (double)group};
@@ -506,6 +513,150 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
         }
     }
 
+    private long nextShot;
+    private long shotStart;
+    private boolean shotActive;
+    private final double[] shotFrom = new double[3];
+    private final double[] shotDir = new double[3];
+    private final Random skyRandom = new Random();
+    private static final int TWINKLE_PHASES = 3;
+    /** How high the north star sits above the northern horizon, in degrees */
+    private static final double NORTH_STAR_ELEVATION = 35.0D;
+
+    private static void starQuad(VertexBuffer vb, double dx, double dy, double dz, double size)
+    {
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        dx /= len;
+        dy /= len;
+        dz /= len;
+        double ux = -dz;
+        double uz = dx;
+        double ul = Math.sqrt(ux * ux + uz * uz);
+
+        if (ul < 1.0E-4D)
+        {
+            ux = 1.0D;
+            uz = 0.0D;
+            ul = 1.0D;
+        }
+
+        ux /= ul;
+        uz /= ul;
+        double vx = dy * uz;
+        double vy = dz * ux - dx * uz;
+        double vz = -dy * ux;
+
+        for (int c = 0; c < 4; ++c)
+        {
+            // corner order must be counter-clockwise as seen from the player, or face culling hides the quad
+            double a = (c < 2) ? -size : size;
+            double b = (c == 0 || c == 3) ? -size : size;
+            vb.pos(dx * 100.0D + ux * a + vx * b, dy * 100.0D + vy * b, dz * 100.0D + uz * a + vz * b).endVertex();
+        }
+    }
+
+    /**
+     * Polaris: one brighter star that is always due north. The sky's real pole is on the horizon, where terrain would hide
+     * it, so this undoes the sky's rotation and hangs the star at a fixed height instead.
+     */
+    private void renderNorthStar(float brightness, float celestialDegrees)
+    {
+        Tessellator tessellator = Tessellator.getInstance();
+        VertexBuffer vb = tessellator.getBuffer();
+        double elevation = Math.toRadians(NORTH_STAR_ELEVATION);
+        double y = Math.sin(elevation);
+        double z = -Math.cos(elevation); // north is -Z
+        float alpha = Math.min(1.0F, brightness * 2.0F);
+
+        GlStateManager.pushMatrix();
+        GlStateManager.rotate(-celestialDegrees, 1.0F, 0.0F, 0.0F);
+        GlStateManager.rotate(90.0F, 0.0F, 1.0F, 0.0F);
+        // soft glow, then the bright core
+        GlStateManager.color(1.0F, 0.96F, 0.82F, alpha * 0.2F);
+        vb.begin(7, DefaultVertexFormats.POSITION);
+        starQuad(vb, 0.0D, y, z, 1.1D);
+        tessellator.draw();
+        GlStateManager.color(1.0F, 0.96F, 0.82F, alpha);
+        vb.begin(7, DefaultVertexFormats.POSITION);
+        starQuad(vb, 0.0D, y, z, 0.5D);
+        tessellator.draw();
+        GlStateManager.popMatrix();
+    }
+
+    /** An occasional shooting star: a short bright streak that fades as it crosses the sky. */
+    private void renderShootingStar(float brightness)
+    {
+        long now = Minecraft.getSystemTime();
+
+        if (!this.shotActive)
+        {
+            if (this.nextShot == 0L)
+            {
+                this.nextShot = now + 8000L + (long)this.skyRandom.nextInt(20000);
+            }
+
+            if (now < this.nextShot || brightness < 0.3F)
+            {
+                return;
+            }
+
+            double x = this.skyRandom.nextGaussian();
+            double y = Math.abs(this.skyRandom.nextGaussian()) + 0.3D;
+            double z = this.skyRandom.nextGaussian();
+            double l = Math.sqrt(x * x + y * y + z * z);
+            this.shotFrom[0] = x / l;
+            this.shotFrom[1] = y / l;
+            this.shotFrom[2] = z / l;
+            double tx = this.skyRandom.nextGaussian();
+            double ty = this.skyRandom.nextGaussian();
+            double tz = this.skyRandom.nextGaussian();
+            double dot = tx * this.shotFrom[0] + ty * this.shotFrom[1] + tz * this.shotFrom[2];
+            tx -= dot * this.shotFrom[0];
+            ty -= dot * this.shotFrom[1];
+            tz -= dot * this.shotFrom[2];
+            double tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
+            this.shotDir[0] = tx / tl;
+            this.shotDir[1] = ty / tl;
+            this.shotDir[2] = tz / tl;
+            this.shotActive = true;
+            this.shotStart = now;
+        }
+
+        float p = (float)(now - this.shotStart) / 900.0F;
+
+        if (p >= 1.0F)
+        {
+            this.shotActive = false;
+            this.nextShot = now + 25000L + (long)this.skyRandom.nextInt(60000);
+            return;
+        }
+
+        double head = (double)p * 0.5D;
+        double tail = Math.max(0.0D, head - 0.16D);
+        Tessellator tessellator = Tessellator.getInstance();
+        VertexBuffer vb = tessellator.getBuffer();
+        GL11.glLineWidth(2.5F);
+        vb.begin(1, DefaultVertexFormats.POSITION_COLOR);
+
+        for (int i = 0; i < 12; ++i)
+        {
+            double a1 = tail + (head - tail) * (double)i / 12.0D;
+            double a2 = tail + (head - tail) * (double)(i + 1) / 12.0D;
+            float alpha = brightness * (1.0F - p * p) * (float)(i + 1) / 12.0F;
+
+            for (int e = 0; e < 2; ++e)
+            {
+                double a = e == 0 ? a1 : a2;
+                double c = Math.cos(a);
+                double s = Math.sin(a);
+                vb.pos((this.shotFrom[0] * c + this.shotDir[0] * s) * 100.0D, (this.shotFrom[1] * c + this.shotDir[1] * s) * 100.0D, (this.shotFrom[2] * c + this.shotDir[2] * s) * 100.0D).color(1.0F, 1.0F, 1.0F, alpha).endVertex();
+            }
+        }
+
+        tessellator.draw();
+        GL11.glLineWidth(1.0F);
+    }
+
     private void renderFancyStars(float brightness)
     {
         if (this.fancyStarLists == null)
@@ -513,15 +664,16 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
             this.buildFancyStars();
         }
 
-        float time = (float)(Minecraft.getSystemTime() % 100000L) / 1000.0F;
+        // one full turn every 4 seconds; wrapping on a whole turn avoids a visible jump
+        double time = (double)(Minecraft.getSystemTime() % 4000L) / 4000.0D * Math.PI * 2.0D;
+        float base = Math.min(1.0F, brightness * 1.4F);
 
         for (int g = 0; g < this.fancyStarLists.length; ++g)
         {
-            float[] c = FANCY_STAR_COLORS[g];
-            // each color group twinkles slightly out of step with the others; dust stays steady
-            float twinkle = g == 5 ? 1.0F : 0.88F + 0.12F * (float)Math.sin((double)(time * 2.2F + (float)g * 1.9F));
-            float b = brightness * twinkle;
-            GlStateManager.color(c[0] * b, c[1] * b, c[2] * b, b);
+            boolean dust = g == this.fancyStarLists.length - 1;
+            float[] c = FANCY_STAR_COLORS[dust ? FANCY_STAR_COLORS.length - 1 : g / TWINKLE_PHASES];
+            float twinkle = dust ? 1.0F : 0.9F + 0.1F * (float)Math.sin(time + (double)(g % TWINKLE_PHASES) * Math.PI * 2.0D / (double)TWINKLE_PHASES + (double)(g / TWINKLE_PHASES));
+            GlStateManager.color(c[0], c[1], c[2], base * twinkle);
             GlStateManager.callList(this.fancyStarLists[g]);
         }
     }
@@ -758,7 +910,7 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
                         {
                             boolean flag1 = this.mc.getRenderViewEntity() instanceof EntityLivingBase ? ((EntityLivingBase)this.mc.getRenderViewEntity()).isPlayerSleeping() : false;
 
-                            if ((entity2 != this.mc.getRenderViewEntity() || this.mc.gameSettings.thirdPersonView != 0 || flag1) && (entity2.posY < 0.0D || entity2.posY >= 256.0D || this.theWorld.isBlockLoaded(blockpos$pooledmutableblockpos.func_189535_a(entity2))))
+                            if ((entity2 != this.mc.getRenderViewEntity() || this.mc.gameSettings.thirdPersonView != 0 || flag1 || OrthoCamera.enabled) && (entity2.posY < 0.0D || entity2.posY >= 256.0D || this.theWorld.isBlockLoaded(blockpos$pooledmutableblockpos.func_189535_a(entity2))))
                             {
                                 ++this.countEntitiesRendered;
                                 this.renderManager.renderEntityStatic(entity2, partialTicks, false);
@@ -873,7 +1025,7 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 
                 Block block = this.theWorld.getBlockState(blockpos).getBlock();
 
-                if (tileentity1 != null && (block instanceof BlockChest || block instanceof BlockEnderChest || block instanceof BlockSign || block instanceof BlockSkull))
+                if (tileentity1 != null && (block instanceof BlockChest || block instanceof BlockEnderChest || block instanceof BlockSign || block instanceof BlockSkull || block instanceof BlockBed))
                 {
                     TileEntityRendererDispatcher.instance.renderTileEntity(tileentity1, partialTicks, destroyblockprogress.getPartialBlockDamage());
                 }
@@ -967,7 +1119,7 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
         BlockPos blockpos1 = new BlockPos(d3, d4 + (double)viewEntity.getEyeHeight(), d5);
         RenderChunk renderchunk = this.viewFrustum.getRenderChunk(blockpos1);
         BlockPos blockpos = new BlockPos(MathHelper.floor_double(d3 / 16.0D) * 16, MathHelper.floor_double(d4 / 16.0D) * 16, MathHelper.floor_double(d5 / 16.0D) * 16);
-        this.displayListEntitiesDirty = this.displayListEntitiesDirty || !this.chunksToUpdate.isEmpty() || viewEntity.posX != this.lastViewEntityX || viewEntity.posY != this.lastViewEntityY || viewEntity.posZ != this.lastViewEntityZ || (double)viewEntity.rotationPitch != this.lastViewEntityPitch || (double)viewEntity.rotationYaw != this.lastViewEntityYaw || Math.abs(this.mc.entityRenderer.fovModifierHand - 1.0F) > 0.001F;
+        this.displayListEntitiesDirty = this.displayListEntitiesDirty || !this.chunksToUpdate.isEmpty() || viewEntity.posX != this.lastViewEntityX || viewEntity.posY != this.lastViewEntityY || viewEntity.posZ != this.lastViewEntityZ || (double)viewEntity.rotationPitch != this.lastViewEntityPitch || (double)viewEntity.rotationYaw != this.lastViewEntityYaw || Math.abs(this.mc.entityRenderer.fovModifierHand - 1.0F) > 0.001F || OrthoCamera.enabled;
         this.lastViewEntityX = viewEntity.posX;
         this.lastViewEntityY = viewEntity.posY;
         this.lastViewEntityZ = viewEntity.posZ;
@@ -984,7 +1136,29 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
             Entity.setRenderDistanceWeight(MathHelper.clamp_double((double)this.mc.gameSettings.renderDistanceChunks / 8.0D, 1.0D, 2.5D));
             boolean flag1 = this.mc.renderChunksMany;
 
-            if (renderchunk != null)
+            if (OrthoCamera.enabled)
+            {
+                // the view can be far from the player and see through no walls, so take every chunk that is on screen
+                flag1 = false;
+
+                for (int j = -this.renderDistanceChunks; j <= this.renderDistanceChunks; ++j)
+                {
+                    for (int k = -this.renderDistanceChunks; k <= this.renderDistanceChunks; ++k)
+                    {
+                        for (int y = 8; y < 256; y += 16)
+                        {
+                            RenderChunk renderchunk1 = this.viewFrustum.getRenderChunk(new BlockPos((j << 4) + 8, y, (k << 4) + 8));
+
+                            if (renderchunk1 != null && ((ICamera)camera).isBoundingBoxInFrustum(renderchunk1.boundingBox))
+                            {
+                                renderchunk1.setFrameIndex(frameCount);
+                                queue.add(new RenderGlobal.ContainerLocalRenderInformation(renderchunk1, (EnumFacing)null, 0));
+                            }
+                        }
+                    }
+                }
+            }
+            else if (renderchunk != null)
             {
                 boolean flag2 = false;
                 RenderGlobal.ContainerLocalRenderInformation renderglobal$containerlocalrenderinformation3 = new RenderGlobal.ContainerLocalRenderInformation(renderchunk, (EnumFacing)null, 0);
@@ -1501,8 +1675,10 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
             if (f15 > 0.0F && this.mc.gameSettings.nightSky == 0)
             {
                 this.renderFancyStars(f15);
+                this.renderNorthStar(f15, this.theWorld.getCelestialAngle(partialTicks) * 360.0F);
+                this.renderShootingStar(f15);
             }
-            else if (f15 > 0.0F && this.mc.gameSettings.nightSky == 1)
+            else if (f15 > 0.0F && (this.mc.gameSettings.nightSky == 1 || this.mc.gameSettings.nightSky == 2))
             {
                 GlStateManager.color(f15, f15, f15, f15);
 
@@ -1518,6 +1694,13 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
                 else
                 {
                     GlStateManager.callList(this.starGLCallList);
+                }
+
+                if (this.mc.gameSettings.nightSky == 1)
+                {
+                    // Vanilla+: vanilla stars plus a fixed north star and the odd shooting star
+                    this.renderNorthStar(f15, this.theWorld.getCelestialAngle(partialTicks) * 360.0F);
+                    this.renderShootingStar(f15);
                 }
             }
 
@@ -2030,7 +2213,7 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
                 double d5 = (double)blockpos.getZ() - d2;
                 Block block = this.theWorld.getBlockState(blockpos).getBlock();
 
-                if (!(block instanceof BlockChest) && !(block instanceof BlockEnderChest) && !(block instanceof BlockSign) && !(block instanceof BlockSkull))
+                if (!(block instanceof BlockChest) && !(block instanceof BlockEnderChest) && !(block instanceof BlockSign) && !(block instanceof BlockSkull) && !(block instanceof BlockBed))
                 {
                     if (d3 * d3 + d4 * d4 + d5 * d5 > 1024.0D)
                     {

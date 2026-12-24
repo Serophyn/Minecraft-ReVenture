@@ -344,7 +344,12 @@ public class PlayerInteractionManager
 
                     if (flag1 && flag)
                     {
-                        iblockstate.getBlock().harvestBlock(this.theWorld, this.thisPlayerMP, pos, iblockstate, tileentity, itemstack2);
+                        if (iblockstate.getBlock() == net.minecraft.init.Blocks.COPPER_ORE)
+                {
+                    this.thisPlayerMP.addStat(net.minecraft.stats.AchievementList.NEW_ORE);
+                }
+
+                iblockstate.getBlock().harvestBlock(this.theWorld, this.thisPlayerMP, pos, iblockstate, tileentity, itemstack2);
                     }
                 }
 

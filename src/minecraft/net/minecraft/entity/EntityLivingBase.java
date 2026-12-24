@@ -1011,6 +1011,13 @@ public abstract class EntityLivingBase extends Entity
                 {
                     this.damageShield(amount);
 
+                    if ((Object)this instanceof net.minecraft.entity.player.EntityPlayer)
+                    {
+                        net.minecraft.entity.player.EntityPlayer blocker = (net.minecraft.entity.player.EntityPlayer)(Object)this;
+                        boolean sword = blocker.getActiveItemStack() != null && blocker.getActiveItemStack().getItem() instanceof net.minecraft.item.ItemSword;
+                        blocker.addStat(sword ? net.minecraft.stats.AchievementList.CLASH : net.minecraft.stats.AchievementList.NO_THANKS);
+                    }
+
                     if (source.isProjectile())
                     {
                         amount = 0.0F;
@@ -1217,6 +1224,16 @@ public abstract class EntityLivingBase extends Entity
      */
     public void onDeath(DamageSource cause)
     {
+        if (!this.worldObj.isRemote && this.isBurning() && (Object)this instanceof net.minecraft.entity.passive.EntityAnimal)
+        {
+            net.minecraft.entity.player.EntityPlayer near = this.worldObj.getClosestPlayerToEntity(this, 16.0D);
+
+            if (near != null)
+            {
+                near.addStat(net.minecraft.stats.AchievementList.SMOKED);
+            }
+        }
+
         if (!this.dead)
         {
             Entity entity = cause.getEntity();

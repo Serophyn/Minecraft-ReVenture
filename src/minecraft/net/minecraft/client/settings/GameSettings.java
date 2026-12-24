@@ -80,7 +80,11 @@ public class GameSettings
     /** Beta-style lighting: grayscale lightmap and weaker block light (smaller visible radius) */
     public boolean betaLighting = false;
     /** Night sky stars: 0 = fancy, 1 = vanilla, 2 = off */
-    public int nightSky = 1;
+    public int nightSky = 2;
+    /** Beta fog: starts at a quarter of the view distance instead of three quarters */
+    public boolean betaFog = false;
+    public boolean showAllAchievements = false;
+    public boolean dynamicLights = true;
     public boolean anaglyph;
     public boolean fboEnable = true;
     public int limitFramerate = 120;
@@ -155,10 +159,14 @@ public class GameSettings
     public KeyBinding keyBindScreenshot = new KeyBinding("key.screenshot", 60, "key.categories.misc");
     public KeyBinding keyBindTogglePerspective = new KeyBinding("key.togglePerspective", 63, "key.categories.misc");
     public KeyBinding keyBindFreecam = new KeyBinding("key.freecam", 62, "key.categories.misc");
+    public KeyBinding keyBindOrtho = new KeyBinding("key.isometric", 25, "key.categories.misc");
     public KeyBinding keyBindSmoothCamera = new KeyBinding("key.smoothCamera", 0, "key.categories.misc");
     public KeyBinding keyBindFullscreen = new KeyBinding("key.fullscreen", 87, "key.categories.misc");
     public KeyBinding keyBindSpectatorOutlines = new KeyBinding("key.spectatorOutlines", 0, "key.categories.misc");
     public KeyBinding[] keyBindsHotbar = new KeyBinding[] {new KeyBinding("key.hotbar.1", 2, "key.categories.inventory"), new KeyBinding("key.hotbar.2", 3, "key.categories.inventory"), new KeyBinding("key.hotbar.3", 4, "key.categories.inventory"), new KeyBinding("key.hotbar.4", 5, "key.categories.inventory"), new KeyBinding("key.hotbar.5", 6, "key.categories.inventory"), new KeyBinding("key.hotbar.6", 7, "key.categories.inventory"), new KeyBinding("key.hotbar.7", 8, "key.categories.inventory"), new KeyBinding("key.hotbar.8", 9, "key.categories.inventory"), new KeyBinding("key.hotbar.9", 10, "key.categories.inventory")};
+    public KeyBinding keyBindOffhand = new KeyBinding("key.offhandPriority", 19, "key.categories.gameplay");
+    /** false: holding the offhand button makes right click try the offhand first. true: the button uses the offhand itself. */
+    public boolean offhandDirect;
     public KeyBinding[] keyBindings;
     protected Minecraft mc;
     private File optionsFile;
@@ -180,6 +188,8 @@ public class GameSettings
     public boolean debugCamEnable;
     public float fovSetting;
     public float gammaSetting;
+    /** Whole-screen gamma, like Legacy Console. 0.5 is unchanged. */
+    public float screenGamma = 0.5F;
     public float saturation;
 
     /** GUI scale */
@@ -194,7 +204,7 @@ public class GameSettings
 
     public GameSettings(Minecraft mcIn, File optionsFileIn)
     {
-        this.keyBindings = (KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSpyglass, this.keyBindVoice, this.keyBindFreecam}, this.keyBindsHotbar);
+        this.keyBindings = (KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSpyglass, this.keyBindVoice, this.keyBindFreecam, this.keyBindOrtho, this.keyBindOffhand}, this.keyBindsHotbar);
         this.difficulty = EnumDifficulty.NORMAL;
         this.lastServer = "";
         this.fovSetting = 70.0F;
@@ -217,7 +227,7 @@ public class GameSettings
     }
     public GameSettings()
     {
-        this.keyBindings = (KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines,this.keyBindSwapHands, this.keyBindSpyglass,  this.keyBindVoice, this.keyBindFreecam}, this.keyBindsHotbar);
+        this.keyBindings = (KeyBinding[])ArrayUtils.addAll(new KeyBinding[] {this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines,this.keyBindSwapHands, this.keyBindSpyglass,  this.keyBindVoice, this.keyBindFreecam, this.keyBindOrtho, this.keyBindOffhand}, this.keyBindsHotbar);
         this.difficulty = EnumDifficulty.NORMAL;
         this.lastServer = "";
         this.fovSetting = 70.0F;
@@ -268,6 +278,11 @@ public class GameSettings
         if (settingsOption == GameSettings.Options.GAMMA)
         {
             this.gammaSetting = value;
+        }
+
+        if (settingsOption == GameSettings.Options.SCREEN_GAMMA)
+        {
+            this.screenGamma = value;
         }
 
         if (settingsOption == GameSettings.Options.FRAMERATE_LIMIT)
@@ -362,7 +377,24 @@ public class GameSettings
 
         if (settingsOption == GameSettings.Options.NIGHT_SKY)
         {
-            this.nightSky = (this.nightSky + 1) % 3;
+            this.nightSky = (this.nightSky + 1) % 4;
+        }
+
+        if (settingsOption == GameSettings.Options.SHOW_ALL_ACHIEVEMENTS)
+        {
+            this.showAllAchievements = !this.showAllAchievements;
+        }
+
+        if (settingsOption == GameSettings.Options.BETA_FOG)
+        {
+            this.betaFog = !this.betaFog;
+        }
+
+        if (settingsOption == GameSettings.Options.DYNAMIC_LIGHTS)
+        {
+            this.dynamicLights = !this.dynamicLights;
+            net.minecraft.client.renderer.DynamicLights.enabled = this.dynamicLights;
+            this.mc.renderGlobal.loadRenderers();
         }
 
         if (settingsOption == GameSettings.Options.BETA_LIGHTING)
@@ -514,6 +546,11 @@ public class GameSettings
     	{
     	    return (float)this.guiScale;
     	}
+        if (settingOption == GameSettings.Options.SCREEN_GAMMA)
+        {
+            return this.screenGamma;
+        }
+
         return settingOption == GameSettings.Options.FOV ? this.fovSetting : (settingOption == GameSettings.Options.GAMMA ? this.gammaSetting : (settingOption == GameSettings.Options.SATURATION ? this.saturation : (settingOption == GameSettings.Options.SENSITIVITY ? this.mouseSensitivity : (settingOption == GameSettings.Options.CHAT_OPACITY ? this.chatOpacity : (settingOption == GameSettings.Options.CHAT_HEIGHT_FOCUSED ? this.chatHeightFocused : (settingOption == GameSettings.Options.CHAT_HEIGHT_UNFOCUSED ? this.chatHeightUnfocused : (settingOption == GameSettings.Options.CHAT_SCALE ? this.chatScale : (settingOption == GameSettings.Options.CHAT_WIDTH ? this.chatWidth : (settingOption == GameSettings.Options.FRAMERATE_LIMIT ? (float)this.limitFramerate : (settingOption == GameSettings.Options.MIPMAP_LEVELS ? (float)this.mipmapLevels : (settingOption == GameSettings.Options.RENDER_DISTANCE ? (float)this.renderDistanceChunks : 0.0F)))))))))));
     }
 
@@ -532,6 +569,10 @@ public class GameSettings
                 return this.coloredLighting;
             case BETA_LIGHTING:
                 return this.betaLighting;
+            case BETA_FOG:
+                return this.betaFog;
+            case DYNAMIC_LIGHTS:
+                return this.dynamicLights;
 
             case ANAGLYPH:
                 return this.anaglyph;
@@ -610,9 +651,19 @@ public class GameSettings
     {
         String s = I18n.format(settingOption.getEnumString(), new Object[0]) + ": ";
 
+        if (settingOption == GameSettings.Options.SCREEN_GAMMA)
+        {
+            return "Gamma: " + Math.round(this.screenGamma * 100.0F) + "%";
+        }
+
         if (settingOption == GameSettings.Options.NIGHT_SKY)
         {
-            return s + new String[] {"Fancy", "Vanilla", "Off"}[this.nightSky];
+            return s + new String[] {"Fancy", "Vanilla+", "Vanilla", "Off"}[this.nightSky];
+        }
+
+        if (settingOption == GameSettings.Options.SHOW_ALL_ACHIEVEMENTS)
+        {
+            return s + I18n.format(this.showAllAchievements ? "options.on" : "options.off", new Object[0]);
         }
 
         if (settingOption.getEnumFloat())
@@ -720,6 +771,11 @@ public class GameSettings
                     if ("gamma".equals(s1))
                     {
                         this.gammaSetting = this.parseFloat(s2);
+                    }
+
+                    if ("screenGamma".equals(s1))
+                    {
+                        this.screenGamma = Math.max(0.0F, Math.min(1.0F, this.parseFloat(s2)));
                     }
 
                     if ("saturation".equals(s1))
@@ -853,15 +909,31 @@ public class GameSettings
                     {
                         this.discordApplicationId = s2;
                     }
+                    if ("betaFog".equals(s1))
+                    {
+                        this.betaFog = "true".equals(s2);
+                    }
+
+                    if ("dynamicLights".equals(s1))
+                    {
+                        this.dynamicLights = "true".equals(s2);
+                        net.minecraft.client.renderer.DynamicLights.enabled = this.dynamicLights;
+                    }
+
+                    if ("showAllAchievements".equals(s1))
+                    {
+                        this.showAllAchievements = "true".equals(s2);
+                    }
+
                     if ("nightSky".equals(s1))
                     {
                         try
                         {
-                            this.nightSky = Math.max(0, Math.min(2, Integer.parseInt(s2)));
+                            this.nightSky = Math.max(0, Math.min(3, Integer.parseInt(s2)));
                         }
                         catch (NumberFormatException var9)
                         {
-                            this.nightSky = 1;
+                            this.nightSky = 2;
                         }
                     }
 
@@ -1045,6 +1117,11 @@ public class GameSettings
                         this.field_189422_N = "true".equals(s2);
                     }
 
+                    if ("offhandDirect".equals(s1))
+                    {
+                        this.offhandDirect = "true".equals(s2);
+                    }
+
                     if ("autoJump".equals(s1))
                     {
                         this.field_189989_R = "true".equals(s2);
@@ -1127,6 +1204,7 @@ public class GameSettings
             printwriter.println("mouseSensitivity:" + this.mouseSensitivity);
             printwriter.println("fov:" + (this.fovSetting - 70.0F) / 40.0F);
             printwriter.println("gamma:" + this.gammaSetting);
+            printwriter.println("screenGamma:" + this.screenGamma);
             printwriter.println("saturation:" + this.saturation);
             printwriter.println("renderDistance:" + this.renderDistanceChunks);
             printwriter.println("guiScale:" + this.guiScale);
@@ -1189,6 +1267,7 @@ public class GameSettings
             printwriter.println("realmsNotifications:" + this.realmsNotifications);
             printwriter.println("enableWeakAttacks:" + this.field_189422_N);
             printwriter.println("autoJump:" + this.field_189989_R);
+            printwriter.println("offhandDirect:" + this.offhandDirect);
             
             if (!this.discordApplicationId.isEmpty())
             {
@@ -1199,6 +1278,9 @@ public class GameSettings
             printwriter.println("coloredLighting:" + this.coloredLighting);
             printwriter.println("betaLighting:" + this.betaLighting);
             printwriter.println("nightSky:" + this.nightSky);
+            printwriter.println("betaFog:" + this.betaFog);
+            printwriter.println("showAllAchievements:" + this.showAllAchievements);
+            printwriter.println("dynamicLights:" + this.dynamicLights);
 
             if (!this.voiceDevice.isEmpty())
             {
@@ -1315,6 +1397,7 @@ public class GameSettings
         SENSITIVITY("options.sensitivity", true, false),
         FOV("options.fov", true, false, 30.0F, 110.0F, 1.0F),
         GAMMA("options.gamma", true, false),
+        SCREEN_GAMMA("options.screenGamma", true, false),
         SATURATION("options.saturation", true, false),
         RENDER_DISTANCE("options.renderDistance", true, false, 2.0F, 16.0F, 1.0F),
         VIEW_BOBBING("options.viewBobbing", false, true),
@@ -1322,6 +1405,9 @@ public class GameSettings
         COLORED_LIGHTING("options.coloredLighting", false, true),
         BETA_LIGHTING("options.betaLighting", false, true),
         NIGHT_SKY("options.nightSky", false, false),
+        BETA_FOG("options.betaFog", false, true),
+        SHOW_ALL_ACHIEVEMENTS("options.showAllAchievements", false, true),
+        DYNAMIC_LIGHTS("options.dynamicLights", false, true),
         ANAGLYPH("options.anaglyph", false, true),
         FRAMERATE_LIMIT("options.framerateLimit", true, false, 10.0F, 260.0F, 10.0F),
         FBO_ENABLE("options.fboEnable", false, true),

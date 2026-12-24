@@ -289,6 +289,13 @@ public class RenderManager
             this.playerViewY += 180.0F;
         }
 
+        // make nametags and dropped items face the isometric camera, not wherever the player is looking
+        if (net.minecraft.client.renderer.OrthoCamera.enabled)
+        {
+            this.playerViewY = net.minecraft.client.renderer.OrthoCamera.yaw;
+            this.playerViewX = net.minecraft.client.renderer.OrthoCamera.pitch;
+        }
+
         this.viewerPosX = livingPlayerIn.lastTickPosX + (livingPlayerIn.posX - livingPlayerIn.lastTickPosX) * (double)partialTicks;
         this.viewerPosY = livingPlayerIn.lastTickPosY + (livingPlayerIn.posY - livingPlayerIn.lastTickPosY) * (double)partialTicks;
         this.viewerPosZ = livingPlayerIn.lastTickPosZ + (livingPlayerIn.posZ - livingPlayerIn.lastTickPosZ) * (double)partialTicks;

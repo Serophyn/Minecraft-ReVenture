@@ -238,6 +238,7 @@ public class Items
     public static final Item RUBY;
     public static final Item[] RAISIN_JAM_BY_COLOR = new Item[16];
     public static final Item SLINGSHOT;
+    public static final Item FIRE_STARTER;
 
     private static Item getRegisteredItem(String name)
     {
@@ -478,6 +479,7 @@ public class Items
             COPPER_BOOTS = getRegisteredItem("copper_boots");
             RUBY = getRegisteredItem("ruby");
             SLINGSHOT = getRegisteredItem("slingshot");
+            FIRE_STARTER = getRegisteredItem("fire_starter");
             for (EnumDyeColor c : EnumDyeColor.values())
             {
                 BERRIES_BY_COLOR[c.getMetadata()] = getRegisteredItem("berries_" + c.getName());
