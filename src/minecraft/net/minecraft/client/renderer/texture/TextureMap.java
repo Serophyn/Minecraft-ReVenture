@@ -273,13 +273,20 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
         return textureatlassprite;
     }
 
+    /** Set from the video settings. */
+    public static boolean animate = true;
+
     public void updateAnimations()
     {
         TextureUtil.bindTexture(this.getGlTextureId());
 
         for (TextureAtlasSprite textureatlassprite : this.listAnimatedSprites)
         {
-            textureatlassprite.updateAnimation();
+            /* Compasses and clocks have their own sprite classes and always need to update */
+            if (animate || textureatlassprite.getClass() != TextureAtlasSprite.class)
+            {
+                textureatlassprite.updateAnimation();
+            }
         }
     }
 

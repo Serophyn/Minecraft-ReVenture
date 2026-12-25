@@ -271,6 +271,53 @@ public class ChunkProviderOverworld implements IChunkGenerator
         return chunk;
     }
 
+    private double[] farMinColumn;
+    private double[] farMaxColumn;
+
+    /** Redoes the terrain noise for columns further out than the farlandsDistance gamerule. */
+    private void applyFarLands(int xOffset, int yOffset, int zOffset, double horizontalScale, double verticalScale)
+    {
+        int distance = this.worldObj.getGameRules().getInt("farlandsDistance");
+
+        if (distance <= 0)
+        {
+            return;
+        }
+
+        /* Noise is sampled every 4 blocks */
+        int start = Math.max(1, distance / 4);
+        int overflow = (int)Math.ceil((double)Integer.MAX_VALUE / horizontalScale);
+
+        for (int x = 0; x < 5; ++x)
+        {
+            for (int z = 0; z < 5; ++z)
+            {
+                int noiseX = xOffset + x;
+                int noiseZ = zOffset + z;
+                boolean farX = Math.abs(noiseX) >= start;
+                boolean farZ = Math.abs(noiseZ) >= start;
+
+                if (farX || farZ)
+                {
+                    if (farX)
+                    {
+                        noiseX = Integer.signum(noiseX) * (overflow + Math.abs(noiseX) - start);
+                    }
+
+                    if (farZ)
+                    {
+                        noiseZ = Integer.signum(noiseZ) * (overflow + Math.abs(noiseZ) - start);
+                    }
+
+                    this.farMinColumn = this.minLimitPerlinNoise.generateNoiseOctaves(this.farMinColumn, noiseX, yOffset, noiseZ, 1, 33, 1, horizontalScale, verticalScale, horizontalScale, false);
+                    this.farMaxColumn = this.maxLimitPerlinNoise.generateNoiseOctaves(this.farMaxColumn, noiseX, yOffset, noiseZ, 1, 33, 1, horizontalScale, verticalScale, horizontalScale, false);
+                    System.arraycopy(this.farMinColumn, 0, this.minLimitRegion, (x * 5 + z) * 33, 33);
+                    System.arraycopy(this.farMaxColumn, 0, this.maxLimitRegion, (x * 5 + z) * 33, 33);
+                }
+            }
+        }
+    }
+
     private void generateHeightmap(int p_185978_1_, int p_185978_2_, int p_185978_3_)
     {
         this.depthRegion = this.depthNoise.generateNoiseOctaves(this.depthRegion, p_185978_1_, p_185978_3_, 5, 5, (double)this.settings.depthNoiseScaleX, (double)this.settings.depthNoiseScaleZ, (double)this.settings.depthNoiseScaleExponent);
@@ -289,6 +336,7 @@ public class ChunkProviderOverworld implements IChunkGenerator
         this.mainNoiseRegion = this.mainPerlinNoise.generateNoiseOctaves(this.mainNoiseRegion, p_185978_1_, p_185978_2_, p_185978_3_, 5, 33, 5, (double)(f / this.settings.mainNoiseScaleX), (double)(f1 / this.settings.mainNoiseScaleY), (double)(f / this.settings.mainNoiseScaleZ));
         this.minLimitRegion = this.minLimitPerlinNoise.generateNoiseOctaves(this.minLimitRegion, p_185978_1_, p_185978_2_, p_185978_3_, 5, 33, 5, (double)f, (double)f1, (double)f);
         this.maxLimitRegion = this.maxLimitPerlinNoise.generateNoiseOctaves(this.maxLimitRegion, p_185978_1_, p_185978_2_, p_185978_3_, 5, 33, 5, (double)f, (double)f1, (double)f);
+        this.applyFarLands(p_185978_1_, p_185978_2_, p_185978_3_, (double)f, (double)f1);
         int i = 0;
         int j = 0;
 
@@ -562,6 +610,8 @@ public class ChunkProviderOverworld implements IChunkGenerator
                 {
                     this.worldObj.setBlockState(blockpos1, Blocks.SNOW_LAYER.getDefaultState(), 2);
                 }
+
+                net.minecraft.block.SnowShapes.snowColumn(this.worldObj, blockpos1);
             }
         }
 

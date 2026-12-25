@@ -168,7 +168,14 @@ public class BlockModelShapes
         this.registerBlockWithStateMapper(Blocks.CACTUS, (new StateMap.Builder()).ignore(new IProperty[] {BlockCactus.AGE}).build());
         this.registerBlockWithStateMapper(Blocks.REEDS, (new StateMap.Builder()).ignore(new IProperty[] {BlockReed.AGE}).build());
         this.registerBlockWithStateMapper(Blocks.JUKEBOX, (new StateMap.Builder()).ignore(new IProperty[] {BlockJukebox.HAS_RECORD}).build());
-        this.registerBlockWithStateMapper(Blocks.COBBLESTONE_WALL, (new StateMap.Builder()).withName(BlockWall.VARIANT).withSuffix("_wall").build());
+        this.registerBlockWithStateMapper(Blocks.COBBLESTONE_WALL, (new StateMap.Builder()).withName(BlockWall.VARIANT).withSuffix("_wall").ignore(new IProperty[] {net.minecraft.block.SnowShapes.SNOW}).build());
+        this.registerBlockWithStateMapper(Blocks.OAK_FENCE, (new StateMap.Builder()).ignore(new IProperty[] {net.minecraft.block.SnowShapes.SNOW}).build());
+        this.registerBlockWithStateMapper(Blocks.SPRUCE_FENCE, (new StateMap.Builder()).ignore(new IProperty[] {net.minecraft.block.SnowShapes.SNOW}).build());
+        this.registerBlockWithStateMapper(Blocks.BIRCH_FENCE, (new StateMap.Builder()).ignore(new IProperty[] {net.minecraft.block.SnowShapes.SNOW}).build());
+        this.registerBlockWithStateMapper(Blocks.JUNGLE_FENCE, (new StateMap.Builder()).ignore(new IProperty[] {net.minecraft.block.SnowShapes.SNOW}).build());
+        this.registerBlockWithStateMapper(Blocks.DARK_OAK_FENCE, (new StateMap.Builder()).ignore(new IProperty[] {net.minecraft.block.SnowShapes.SNOW}).build());
+        this.registerBlockWithStateMapper(Blocks.ACACIA_FENCE, (new StateMap.Builder()).ignore(new IProperty[] {net.minecraft.block.SnowShapes.SNOW}).build());
+        this.registerBlockWithStateMapper(Blocks.NETHER_BRICK_FENCE, (new StateMap.Builder()).ignore(new IProperty[] {net.minecraft.block.SnowShapes.SNOW}).build());
         this.registerBlockWithStateMapper(Blocks.DOUBLE_PLANT, (new StateMap.Builder()).withName(BlockDoublePlant.VARIANT).ignore(new IProperty[] {BlockDoublePlant.FACING}).build());
         this.registerBlockWithStateMapper(Blocks.OAK_FENCE_GATE, (new StateMap.Builder()).ignore(new IProperty[] {BlockFenceGate.POWERED}).build());
         this.registerBlockWithStateMapper(Blocks.SPRUCE_FENCE_GATE, (new StateMap.Builder()).ignore(new IProperty[] {BlockFenceGate.POWERED}).build());

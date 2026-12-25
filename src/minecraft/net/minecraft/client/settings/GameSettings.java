@@ -385,6 +385,17 @@ public class GameSettings
             this.showAllAchievements = !this.showAllAchievements;
         }
 
+        if (settingsOption == GameSettings.Options.CONNECTED_GLASS)
+        {
+            net.minecraft.block.BlockGlass.connected = !net.minecraft.block.BlockGlass.connected;
+            this.mc.renderGlobal.loadRenderers();
+        }
+
+        if (settingsOption == GameSettings.Options.ANIMATED_TEXTURES)
+        {
+            net.minecraft.client.renderer.texture.TextureMap.animate = !net.minecraft.client.renderer.texture.TextureMap.animate;
+        }
+
         if (settingsOption == GameSettings.Options.BETA_FOG)
         {
             this.betaFog = !this.betaFog;
@@ -666,6 +677,16 @@ public class GameSettings
             return s + I18n.format(this.showAllAchievements ? "options.on" : "options.off", new Object[0]);
         }
 
+        if (settingOption == GameSettings.Options.CONNECTED_GLASS)
+        {
+            return s + I18n.format(net.minecraft.block.BlockGlass.connected ? "options.on" : "options.off", new Object[0]);
+        }
+
+        if (settingOption == GameSettings.Options.ANIMATED_TEXTURES)
+        {
+            return s + I18n.format(net.minecraft.client.renderer.texture.TextureMap.animate ? "options.on" : "options.off", new Object[0]);
+        }
+
         if (settingOption.getEnumFloat())
         {
             float f1 = this.getOptionFloatValue(settingOption);
@@ -920,9 +941,15 @@ public class GameSettings
                         net.minecraft.client.renderer.DynamicLights.enabled = this.dynamicLights;
                     }
 
-                    if ("showAllAchievements".equals(s1))
+
+                    if ("connectedGlass".equals(s1))
                     {
-                        this.showAllAchievements = "true".equals(s2);
+                        net.minecraft.block.BlockGlass.connected = "true".equals(s2);
+                    }
+
+                    if ("animatedTextures".equals(s1))
+                    {
+                        net.minecraft.client.renderer.texture.TextureMap.animate = "true".equals(s2);
                     }
 
                     if ("nightSky".equals(s1))
@@ -1279,6 +1306,8 @@ public class GameSettings
             printwriter.println("betaLighting:" + this.betaLighting);
             printwriter.println("nightSky:" + this.nightSky);
             printwriter.println("betaFog:" + this.betaFog);
+            printwriter.println("animatedTextures:" + net.minecraft.client.renderer.texture.TextureMap.animate);
+            printwriter.println("connectedGlass:" + net.minecraft.block.BlockGlass.connected);
             printwriter.println("showAllAchievements:" + this.showAllAchievements);
             printwriter.println("dynamicLights:" + this.dynamicLights);
 
@@ -1406,6 +1435,8 @@ public class GameSettings
         BETA_LIGHTING("options.betaLighting", false, true),
         NIGHT_SKY("options.nightSky", false, false),
         BETA_FOG("options.betaFog", false, true),
+        ANIMATED_TEXTURES("options.animatedTextures", false, true),
+        CONNECTED_GLASS("options.connectedGlass", false, true),
         SHOW_ALL_ACHIEVEMENTS("options.showAllAchievements", false, true),
         DYNAMIC_LIGHTS("options.dynamicLights", false, true),
         ANAGLYPH("options.anaglyph", false, true),

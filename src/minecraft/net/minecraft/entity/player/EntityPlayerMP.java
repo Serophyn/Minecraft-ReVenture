@@ -447,9 +447,16 @@ public class EntityPlayerMP extends EntityPlayer implements IContainerListener
                 {
                     this.addStat(AchievementList.FORTRESS);
                 }
+
+                int farlands = this.worldObj.getGameRules().getInt("farlandsDistance");
+
+                if (this.dimension == 0 && farlands > 0 && (Math.abs(this.posX) >= (double)farlands || Math.abs(this.posZ) >= (double)farlands) && this.worldObj.getWorldType() != net.minecraft.world.WorldType.FLAT)
+                {
+                    this.addStat(AchievementList.FARLANDS);
+                }
             }
 
-            if (this.ticksExisted % 20 * 5 == 0 && !this.getStatFile().hasAchievementUnlocked(AchievementList.EXPLORE_ALL_BIOMES))
+            if (this.ticksExisted % (20 * 5) == 0 && !this.getStatFile().hasAchievementUnlocked(AchievementList.EXPLORE_ALL_BIOMES))
             {
                 this.updateBiomesExplored();
             }

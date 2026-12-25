@@ -50,6 +50,18 @@ public class SPacketChunkData implements Packet<INetHandlerPlayClient>
                 this.field_189557_e.add(nbttagcompound);
             }
         }
+
+        for (Entry<BlockPos, Integer> snow : p_i47124_1_.getSnowMap().entrySet())
+        {
+            if (this.doChunkLoad() || (p_i47124_2_ & 1 << (snow.getKey().getY() >> 4)) != 0)
+            {
+                NBTTagCompound tag = new NBTTagCompound();
+                tag.setString("id", "ReVentureSnow");
+                tag.setLong("Pos", snow.getKey().toLong());
+                tag.setInteger("Layers", snow.getValue().intValue());
+                this.field_189557_e.add(tag);
+            }
+        }
     }
 
     /**

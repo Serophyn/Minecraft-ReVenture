@@ -605,6 +605,13 @@ public class Chunk
         {
             Block block = state.getBlock();
             Block block1 = iblockstate.getBlock();
+
+            if (block != block1)
+            {
+                /* A gate placed into a snow layer keeps one layer; anything else drops the stored snow */
+                this.setSnow(pos, block1 == Blocks.SNOW_LAYER && block instanceof net.minecraft.block.BlockFenceGate ? 1 : 0);
+            }
+
             ExtendedBlockStorage extendedblockstorage = this.storageArrays[j >> 4];
             boolean flag = false;
 
@@ -1595,5 +1602,36 @@ public class Chunk
         IMMEDIATE,
         QUEUED,
         CHECK;
+    }
+
+    private final java.util.Map<net.minecraft.util.math.BlockPos, Integer> snowInside = new java.util.concurrent.ConcurrentHashMap<net.minecraft.util.math.BlockPos, Integer>();
+
+    public int getSnow(net.minecraft.util.math.BlockPos pos)
+    {
+        if (this.snowInside.isEmpty())
+        {
+            return 0;
+        }
+
+        Integer layers = this.snowInside.get(pos);
+        return layers == null ? 0 : layers.intValue();
+    }
+
+    public void setSnow(net.minecraft.util.math.BlockPos pos, int layers)
+    {
+        if (layers > 0)
+        {
+            this.snowInside.put(pos.toImmutable(), Integer.valueOf(layers));
+            this.isModified = true;
+        }
+        else if (!this.snowInside.isEmpty() && this.snowInside.remove(pos) != null)
+        {
+            this.isModified = true;
+        }
+    }
+
+    public java.util.Map<net.minecraft.util.math.BlockPos, Integer> getSnowMap()
+    {
+        return this.snowInside;
     }
 }

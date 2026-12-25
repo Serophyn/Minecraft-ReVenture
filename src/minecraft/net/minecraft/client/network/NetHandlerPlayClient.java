@@ -820,6 +820,13 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient
 
         for (NBTTagCompound nbttagcompound : packetIn.func_189554_f())
         {
+            if ("ReVentureSnow".equals(nbttagcompound.getString("id")))
+            {
+                net.minecraft.util.math.BlockPos snowPos = net.minecraft.util.math.BlockPos.fromLong(nbttagcompound.getLong("Pos"));
+                net.minecraft.block.SnowShapes.setStored(this.gameController.theWorld, snowPos, nbttagcompound.getInteger("Layers"));
+                continue;
+            }
+
             BlockPos blockpos = new BlockPos(nbttagcompound.getInteger("x"), nbttagcompound.getInteger("y"), nbttagcompound.getInteger("z"));
             TileEntity tileentity = this.clientWorldController.getTileEntity(blockpos);
 
@@ -1312,6 +1319,12 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient
     public void handleUpdateTileEntity(SPacketUpdateTileEntity packetIn)
     {
         PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.gameController);
+
+        if (packetIn.getTileEntityType() == 100)
+        {
+            net.minecraft.block.SnowShapes.setStored(this.gameController.theWorld, packetIn.getPos(), packetIn.getNbtCompound().getInteger("Layers"));
+            return;
+        }
 
         if (this.gameController.theWorld.isBlockLoaded(packetIn.getPos()))
         {
@@ -1901,6 +1914,7 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient
             net.minecraft.world.OldCombat.clientSprinting = packetIn.getBufferData().readBoolean();
             net.minecraft.world.OldCombat.clientLimitedBlocks = packetIn.getBufferData().readBoolean();
             net.minecraft.world.OldCombat.clientHideNametags = packetIn.getBufferData().readBoolean();
+            net.minecraft.world.OldCombat.clientEnchantedAppleRecipe = packetIn.getBufferData().readBoolean();
             return;
         }
 

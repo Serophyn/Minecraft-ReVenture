@@ -171,6 +171,14 @@ public class PlayerControllerMP
             }
             else
             {
+                if (net.minecraft.block.SnowShapes.aimsAtSnow(world, pos, this.mc.thePlayer))
+                {
+                    world.playEvent(2001, pos, Block.getStateId(net.minecraft.block.SnowShapes.snowState(net.minecraft.block.SnowShapes.layers(world, pos, iblockstate))));
+                    net.minecraft.block.SnowShapes.breakSnow(world, pos, this.mc.thePlayer);
+                    this.currentBlock = new BlockPos(this.currentBlock.getX(), -1, this.currentBlock.getZ());
+                    return true;
+                }
+
                 world.playEvent(2001, pos, Block.getStateId(iblockstate));
                 block.onBlockHarvested(world, pos, iblockstate, this.mc.thePlayer);
                 boolean flag = world.setBlockState(pos, Blocks.AIR.getDefaultState(), 11);

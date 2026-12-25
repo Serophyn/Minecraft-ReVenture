@@ -27,6 +27,13 @@ public class BiomeSnow extends Biome
             this.topBlock = Blocks.SNOW.getDefaultState();
         }
 
+        if (!superIcyIn)
+        {
+            /* Some grass and flowers poking out of the snow */
+            this.theBiomeDecorator.grassPerChunk = 3;
+            this.theBiomeDecorator.flowersPerChunk = 3;
+        }
+
         this.spawnableCreatureList.clear();
         this.spawnableCreatureList.add(new Biome.SpawnListEntry(EntityRabbit.class, 10, 2, 3));
         this.spawnableCreatureList.add(new Biome.SpawnListEntry(EntityPolarBear.class, 1, 1, 2));

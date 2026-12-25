@@ -2,6 +2,7 @@ package net.minecraft.item;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockSnow;
+import net.minecraft.block.SnowShapes;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -22,6 +23,12 @@ public class ItemSnow extends ItemBlock
         this.setHasSubtypes(true);
     }
 
+    public boolean canPlaceBlockOnSide(World worldIn, BlockPos pos, EnumFacing side, EntityPlayer player, ItemStack stack)
+    {
+        boolean canSnow = SnowShapes.canStore(worldIn.getBlockState(pos)) || SnowShapes.canStore(worldIn.getBlockState(pos.up())) && side == EnumFacing.UP || SnowShapes.canHoldSnow(worldIn.getBlockState(pos)) || side == EnumFacing.UP && SnowShapes.canHoldSnow(worldIn.getBlockState(pos.up()));
+        return canSnow || super.canPlaceBlockOnSide(worldIn, pos, side, player, stack);
+    }
+
     /**
      * Called when a Block is right-clicked with this Item
      */
@@ -33,11 +40,34 @@ public class ItemSnow extends ItemBlock
             Block block = iblockstate.getBlock();
             BlockPos blockpos = pos;
 
+            /* Click the ground under a fence or wall (or its base) to put snow inside it */
+            BlockPos inside = SnowShapes.placeTarget(worldIn, pos, facing, hitY);
+
+            if (inside != null && SnowShapes.addSnow(worldIn, inside))
+            {
+                SoundType sound = this.block.getSoundType();
+                worldIn.playSound((EntityPlayer)null, inside, sound.getPlaceSound(), SoundCategory.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+                --stack.stackSize;
+                return EnumActionResult.SUCCESS;
+            }
+
+            /* A full gate or plant takes no more, and must not be replaced by a new layer */
+            if (inside != null && SnowShapes.stored(worldIn, inside) > 0)
+            {
+                return EnumActionResult.FAIL;
+            }
+
             if ((facing != EnumFacing.UP || block != this.block) && !block.isReplaceable(worldIn, pos))
             {
                 blockpos = pos.offset(facing);
                 iblockstate = worldIn.getBlockState(blockpos);
                 block = iblockstate.getBlock();
+            }
+
+            /* Snow would cut a tall plant in half */
+            if (block instanceof net.minecraft.block.BlockDoublePlant)
+            {
+                return EnumActionResult.FAIL;
             }
 
             if (block == this.block)

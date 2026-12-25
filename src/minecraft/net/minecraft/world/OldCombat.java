@@ -18,6 +18,7 @@ public class OldCombat
     public static boolean clientSprinting = true;
     public static boolean clientLimitedBlocks;
     public static boolean clientHideNametags;
+    public static boolean clientEnchantedAppleRecipe = true;
 
     public static boolean combat(World world)
     {
@@ -54,6 +55,11 @@ public class OldCombat
         return world.isRemote ? clientHideNametags : world.getGameRules().getBoolean("hideNametags");
     }
 
+    public static boolean enchantedAppleRecipe(World world)
+    {
+        return world.isRemote ? clientEnchantedAppleRecipe : world.getGameRules().getBoolean("enchantedAppleRecipe");
+    }
+
     public static void sync(EntityPlayerMP player, MinecraftServer server)
     {
         GameRules rules = server.worldServerForDimension(0).getGameRules();
@@ -65,6 +71,7 @@ public class OldCombat
         buf.writeBoolean(rules.getBoolean("doSprinting"));
         buf.writeBoolean(rules.getBoolean("limitedBlocks"));
         buf.writeBoolean(rules.getBoolean("hideNametags"));
+        buf.writeBoolean(rules.getBoolean("enchantedAppleRecipe"));
         player.connection.sendPacket(new SPacketCustomPayload(CHANNEL, buf));
     }
 

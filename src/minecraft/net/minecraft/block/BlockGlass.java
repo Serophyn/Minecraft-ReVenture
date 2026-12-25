@@ -22,9 +22,12 @@ public class BlockGlass extends BlockBreakable
         return 0;
     }
 
+    /** Set from the video settings. The connected textures are see-through, so plain glass changes layer. */
+    public static boolean connected = true;
+
     public BlockRenderLayer getBlockLayer()
     {
-        return BlockRenderLayer.CUTOUT;
+        return connected ? BlockRenderLayer.TRANSLUCENT : BlockRenderLayer.CUTOUT;
     }
 
     public boolean isFullCube(IBlockState state)

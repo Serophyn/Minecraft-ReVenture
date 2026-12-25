@@ -35,6 +35,7 @@ public class BlockFenceGate extends BlockHorizontal
     public BlockFenceGate(BlockPlanks.EnumType p_i46394_1_)
     {
         super(Material.WOOD, p_i46394_1_.getMapColor());
+        this.setTickRandomly(true);
         this.setDefaultState(this.blockState.getBaseState().withProperty(OPEN, Boolean.valueOf(false)).withProperty(POWERED, Boolean.valueOf(false)).withProperty(IN_WALL, Boolean.valueOf(false)));
         this.setCreativeTab(CreativeTabs.REDSTONE);
     }
@@ -204,5 +205,31 @@ public class BlockFenceGate extends BlockHorizontal
     protected BlockStateContainer createBlockState()
     {
         return new BlockStateContainer(this, new IProperty[] {FACING, OPEN, POWERED, IN_WALL});
+    }
+
+    public net.minecraft.util.math.RayTraceResult collisionRayTrace(net.minecraft.block.state.IBlockState state, net.minecraft.world.World worldIn, net.minecraft.util.math.BlockPos pos, net.minecraft.util.math.Vec3d start, net.minecraft.util.math.Vec3d end)
+    {
+        return SnowShapes.traceStored(worldIn, pos, start, end, super.collisionRayTrace(state, worldIn, pos, start, end));
+    }
+
+    public void addCollisionBoxToList(net.minecraft.block.state.IBlockState state, net.minecraft.world.World worldIn, net.minecraft.util.math.BlockPos pos, net.minecraft.util.math.AxisAlignedBB entityBox, java.util.List<net.minecraft.util.math.AxisAlignedBB> boxes, net.minecraft.entity.Entity entityIn)
+    {
+        super.addCollisionBoxToList(state, worldIn, pos, entityBox, boxes, entityIn);
+        SnowShapes.addStoredCollision(worldIn, pos, entityBox, boxes);
+    }
+
+    public float getPlayerRelativeBlockHardness(net.minecraft.block.state.IBlockState state, net.minecraft.entity.player.EntityPlayer player, net.minecraft.world.World worldIn, net.minecraft.util.math.BlockPos pos)
+    {
+        if (SnowShapes.aimsAtSnow(worldIn, pos, player))
+        {
+            return net.minecraft.init.Blocks.SNOW_LAYER.getPlayerRelativeBlockHardness(SnowShapes.snowState(SnowShapes.stored(worldIn, pos)), player, worldIn, pos);
+        }
+
+        return super.getPlayerRelativeBlockHardness(state, player, worldIn, pos);
+    }
+
+    public void updateTick(net.minecraft.world.World worldIn, net.minecraft.util.math.BlockPos pos, net.minecraft.block.state.IBlockState state, java.util.Random rand)
+    {
+        SnowShapes.meltStored(worldIn, pos);
     }
 }

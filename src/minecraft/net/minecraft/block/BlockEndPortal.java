@@ -7,6 +7,9 @@ import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.play.server.SPacketChat;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityEndPortal;
@@ -77,6 +80,19 @@ public class BlockEndPortal extends BlockContainer
     {
         if (!entityIn.isRiding() && !entityIn.isBeingRidden() && entityIn.isNonBoss() && !worldIn.isRemote && entityIn.getEntityBoundingBox().intersectsWith(state.getBoundingBox(worldIn, pos).offset(pos)))
         {
+            /* Only blocks the way in: the portal in the End still takes you home */
+            if (entityIn.dimension != 1 && (worldIn.getGameRules().getBoolean("disableEnd") || worldIn.getGameRules().getInt("endTimer") > 0))
+            {
+                if (entityIn instanceof EntityPlayerMP && entityIn.ticksExisted % 20 == 0)
+                {
+                    int days = worldIn.getGameRules().getInt("endTimer");
+                    String message = worldIn.getGameRules().getBoolean("disableEnd") ? "The End is closed" : "The End opens in " + days + (days == 1 ? " day" : " days");
+                    ((EntityPlayerMP)entityIn).connection.sendPacket(new SPacketChat(new TextComponentString(message), (byte)2));
+                }
+
+                return;
+            }
+
             entityIn.changeDimension(1);
         }
     }

@@ -34,7 +34,7 @@ public class BlockGrass extends Block implements IGrowable
     public IBlockState getActualState(IBlockState state, IBlockAccess worldIn, BlockPos pos)
     {
         Block block = worldIn.getBlockState(pos.up()).getBlock();
-        return state.withProperty(SNOWY, Boolean.valueOf(block == Blocks.SNOW || block == Blocks.SNOW_LAYER));
+        return state.withProperty(SNOWY, Boolean.valueOf(block == Blocks.SNOW || block == Blocks.SNOW_LAYER || SnowShapes.layers(worldIn.getBlockState(pos.up())) > 0 || (block instanceof BlockTallGrass || block instanceof BlockFlower) && SnowShapes.plantHasSnow(worldIn, pos.up())));
     }
 
     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand)

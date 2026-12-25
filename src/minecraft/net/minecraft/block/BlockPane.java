@@ -151,7 +151,7 @@ public class BlockPane extends Block
 
     public BlockRenderLayer getBlockLayer()
     {
-        return BlockRenderLayer.CUTOUT_MIPPED;
+        return this == net.minecraft.init.Blocks.GLASS_PANE && BlockGlass.connected ? BlockRenderLayer.TRANSLUCENT : BlockRenderLayer.CUTOUT_MIPPED;
     }
 
     /**

@@ -56,6 +56,7 @@ public class BlockBush extends Block
     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand)
     {
         this.checkAndDropBlock(worldIn, pos, state);
+        SnowShapes.meltStored(worldIn, pos);
     }
 
     protected void checkAndDropBlock(World worldIn, BlockPos pos, IBlockState state)
@@ -64,6 +65,15 @@ public class BlockBush extends Block
         {
             this.dropBlockAsItem(worldIn, pos, state, 0);
             worldIn.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
+        }
+    }
+
+    public void onBlockDestroyedByPlayer(World worldIn, BlockPos pos, IBlockState state)
+    {
+        /* Picking a snowy plant leaves the snow behind */
+        if (!worldIn.isRemote && (this instanceof BlockTallGrass || this instanceof BlockFlower) && worldIn.isAirBlock(pos) && SnowShapes.plantHasSnow(worldIn, pos))
+        {
+            worldIn.setBlockState(pos, Blocks.SNOW_LAYER.getDefaultState());
         }
     }
 
@@ -99,5 +109,26 @@ public class BlockBush extends Block
     public BlockRenderLayer getBlockLayer()
     {
         return BlockRenderLayer.CUTOUT;
+    }
+
+    public net.minecraft.util.math.RayTraceResult collisionRayTrace(net.minecraft.block.state.IBlockState state, net.minecraft.world.World worldIn, net.minecraft.util.math.BlockPos pos, net.minecraft.util.math.Vec3d start, net.minecraft.util.math.Vec3d end)
+    {
+        return SnowShapes.traceStored(worldIn, pos, start, end, super.collisionRayTrace(state, worldIn, pos, start, end));
+    }
+
+    public void addCollisionBoxToList(net.minecraft.block.state.IBlockState state, net.minecraft.world.World worldIn, net.minecraft.util.math.BlockPos pos, net.minecraft.util.math.AxisAlignedBB entityBox, java.util.List<net.minecraft.util.math.AxisAlignedBB> boxes, net.minecraft.entity.Entity entityIn)
+    {
+        super.addCollisionBoxToList(state, worldIn, pos, entityBox, boxes, entityIn);
+        SnowShapes.addStoredCollision(worldIn, pos, entityBox, boxes);
+    }
+
+    public float getPlayerRelativeBlockHardness(net.minecraft.block.state.IBlockState state, net.minecraft.entity.player.EntityPlayer player, net.minecraft.world.World worldIn, net.minecraft.util.math.BlockPos pos)
+    {
+        if (SnowShapes.aimsAtSnow(worldIn, pos, player))
+        {
+            return net.minecraft.init.Blocks.SNOW_LAYER.getPlayerRelativeBlockHardness(SnowShapes.snowState(SnowShapes.stored(worldIn, pos)), player, worldIn, pos);
+        }
+
+        return super.getPlayerRelativeBlockHardness(state, player, worldIn, pos);
     }
 }

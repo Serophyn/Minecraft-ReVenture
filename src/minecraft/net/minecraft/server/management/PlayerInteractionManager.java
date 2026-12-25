@@ -319,8 +319,37 @@ public class PlayerInteractionManager
                     }
                 }
 
+                if (net.minecraft.block.SnowShapes.aimsAtSnow(this.theWorld, pos, this.thisPlayerMP))
+                {
+                    /* Only the snow inside the fence or wall breaks */
+                    IBlockState snow = net.minecraft.block.SnowShapes.snowState(net.minecraft.block.SnowShapes.layers(this.theWorld, pos, iblockstate));
+                    this.theWorld.playEvent(this.thisPlayerMP, 2001, pos, Block.getStateId(snow));
+                    ItemStack tool = this.thisPlayerMP.getHeldItemMainhand();
+                    net.minecraft.block.SnowShapes.breakSnow(this.theWorld, pos, this.thisPlayerMP);
+
+                    if (tool != null && !this.isCreative())
+                    {
+                        tool.onBlockDestroyed(this.theWorld, snow, pos, this.thisPlayerMP);
+
+                        if (tool.stackSize == 0)
+                        {
+                            this.thisPlayerMP.setHeldItem(EnumHand.MAIN_HAND, (ItemStack)null);
+                        }
+                    }
+
+                    this.thisPlayerMP.connection.sendPacket(new SPacketBlockChange(this.theWorld, pos));
+                    return false;
+                }
+
                 this.theWorld.playEvent(this.thisPlayerMP, 2001, pos, Block.getStateId(iblockstate));
+                int keptSnow = net.minecraft.block.SnowShapes.stored(this.theWorld, pos);
                 boolean flag1 = this.removeBlock(pos);
+
+                /* Breaking a snowy gate or plant leaves its snow behind */
+                if (flag1 && keptSnow > 0 && (this.theWorld.isAirBlock(pos) || this.theWorld.getBlockState(pos).getBlock() == net.minecraft.init.Blocks.SNOW_LAYER) && net.minecraft.init.Blocks.SNOW_LAYER.canPlaceBlockAt(this.theWorld, pos))
+                {
+                    this.theWorld.setBlockState(pos, net.minecraft.block.SnowShapes.snowState(keptSnow));
+                }
 
                 if (this.isCreative())
                 {

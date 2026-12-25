@@ -2874,7 +2874,7 @@ public abstract class World implements IBlockAccess
 
                     if (i >= 14)
                     {
-                        return i;
+                        break;
                     }
                 }
 

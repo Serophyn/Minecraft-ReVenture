@@ -195,4 +195,9 @@ public class ChunkCache implements IBlockAccess
     {
         return this.worldObj.getWorldType();
     }
+
+    public int getSnow(net.minecraft.util.math.BlockPos pos)
+    {
+        return this.worldObj.getChunkFromBlockCoords(pos).getSnow(pos);
+    }
 }

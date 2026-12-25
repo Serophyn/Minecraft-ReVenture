@@ -346,7 +346,7 @@ public class StructureEndCityPieces
                 entityshulker.setAttachmentPos(p_186175_2_);
                 p_186175_3_.spawnEntityInWorld(entityshulker);
             }
-            else if (p_186175_1_.startsWith("Elytra"))
+            else if (p_186175_1_.startsWith("Elytra") && !p_186175_3_.getGameRules().getBoolean("disableElytra"))
             {
                 EntityItemFrame entityitemframe = new EntityItemFrame(p_186175_3_, p_186175_2_, this.rotation.rotate(EnumFacing.SOUTH));
                 entityitemframe.setDisplayedItem(new ItemStack(Items.ELYTRA));

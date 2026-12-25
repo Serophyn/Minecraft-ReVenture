@@ -2260,7 +2260,15 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
                 double d0 = player.lastTickPosX + (player.posX - player.lastTickPosX) * (double)partialTicks;
                 double d1 = player.lastTickPosY + (player.posY - player.lastTickPosY) * (double)partialTicks;
                 double d2 = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * (double)partialTicks;
-                func_189697_a(iblockstate.getSelectedBoundingBox(this.theWorld, blockpos).expandXyz(0.0020000000949949026D).offset(-d0, -d1, -d2), 0.0F, 0.0F, 0.0F, 0.4F);
+                AxisAlignedBB outline = iblockstate.getSelectedBoundingBox(this.theWorld, blockpos);
+
+                if (net.minecraft.block.SnowShapes.aimsAtSnow(this.theWorld, blockpos, player))
+                {
+                    double top = (double)net.minecraft.block.SnowShapes.layers(this.theWorld, blockpos, iblockstate) * 0.125D;
+                    outline = new AxisAlignedBB(blockpos.getX(), blockpos.getY(), blockpos.getZ(), blockpos.getX() + 1, blockpos.getY() + top, blockpos.getZ() + 1);
+                }
+
+                func_189697_a(outline.expandXyz(0.0020000000949949026D).offset(-d0, -d1, -d2), 0.0F, 0.0F, 0.0F, 0.4F);
             }
 
             GlStateManager.depthMask(true);

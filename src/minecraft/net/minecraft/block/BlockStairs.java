@@ -169,7 +169,7 @@ public class BlockStairs extends Block
         }
     }
 
-    private static List<AxisAlignedBB> getCollisionBoxList(IBlockState bstate)
+    static List<AxisAlignedBB> getCollisionBoxList(IBlockState bstate)
     {
         List<AxisAlignedBB> list = Lists.<AxisAlignedBB>newArrayList();
         boolean flag = bstate.getValue(HALF) == BlockStairs.EnumHalf.TOP;
@@ -443,7 +443,7 @@ public class BlockStairs extends Block
             }
         }
 
-        return raytraceresult1;
+        return SnowShapes.nearer(start, raytraceresult1, SnowShapes.traceSunkSnow(worldIn, pos.up(), start, end));
     }
 
     /**

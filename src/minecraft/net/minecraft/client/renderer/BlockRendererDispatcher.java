@@ -1,7 +1,12 @@
 package net.minecraft.client.renderer;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockFlower;
+import net.minecraft.block.BlockSnow;
+import net.minecraft.block.BlockTallGrass;
+import net.minecraft.block.SnowShapes;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.SimpleBakedModel;
 import net.minecraft.client.renderer.color.BlockColors;
@@ -10,6 +15,7 @@ import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.math.BlockPos;
@@ -42,7 +48,22 @@ public class BlockRendererDispatcher implements IResourceManagerReloadListener
             state = state.getActualState(blockAccess, pos);
             IBakedModel ibakedmodel = this.blockModelShapes.getModelForState(state);
             IBakedModel ibakedmodel1 = (new SimpleBakedModel.Builder(state, ibakedmodel, texture, pos)).makeBakedModel();
-            this.blockModelRenderer.renderModel(blockAccess, ibakedmodel1, state, pos, Tessellator.getInstance().getBuffer(), true);
+            boolean checkSides = true;
+            double[] heights = state.getBlock() == Blocks.SNOW_LAYER ? SnowShapes.surfaceBelow(blockAccess, pos) : null;
+
+            if (heights != null)
+            {
+                IBakedModel sunk = SnowModels.get(heights, ((Integer)state.getValue(BlockSnow.LAYERS)).intValue(), this.getSnowSprite());
+                ibakedmodel1 = (new SimpleBakedModel.Builder(state, sunk, texture, pos)).makeBakedModel();
+                checkSides = false;
+            }
+            else if (SnowShapes.layers(blockAccess, pos, state) > 0 && SnowShapes.aimsAtSnow(Minecraft.getMinecraft().theWorld, pos, Minecraft.getMinecraft().thePlayer))
+            {
+                ibakedmodel1 = (new SimpleBakedModel.Builder(state, SnowModels.flat(SnowShapes.layers(blockAccess, pos, state), this.getSnowSprite()), texture, pos)).makeBakedModel();
+                checkSides = false;
+            }
+
+            this.blockModelRenderer.renderModel(blockAccess, ibakedmodel1, state, pos, Tessellator.getInstance().getBuffer(), checkSides);
         }
     }
 
@@ -73,7 +94,37 @@ public class BlockRendererDispatcher implements IResourceManagerReloadListener
                 switch (enumblockrendertype)
                 {
                     case MODEL:
-                        return this.blockModelRenderer.renderModel(blockAccess, this.getModelForState(state), state, pos, worldRendererIn, true);
+                        if (net.minecraft.block.BlockGlass.connected)
+                        {
+                            IBakedModel glass = ConnectedGlass.model(state, blockAccess, pos);
+
+                            if (glass != null)
+                            {
+                                return this.blockModelRenderer.renderModel(blockAccess, glass, state, pos, worldRendererIn, true);
+                            }
+                        }
+
+                        if (state.getBlock() == Blocks.SNOW_LAYER)
+                        {
+                            double[] heights = SnowShapes.surfaceBelow(blockAccess, pos);
+
+                            if (heights != null)
+                            {
+                                IBakedModel sunk = SnowModels.get(heights, ((Integer)state.getValue(BlockSnow.LAYERS)).intValue(), this.getSnowSprite());
+                                return this.blockModelRenderer.renderModel(blockAccess, sunk, state, pos, worldRendererIn, false);
+                            }
+                        }
+
+                        boolean drawn = this.blockModelRenderer.renderModel(blockAccess, this.getModelForState(state), state, pos, worldRendererIn, true);
+
+                        int inside = SnowShapes.layers(blockAccess, pos, state);
+
+                        if (inside > 0)
+                        {
+                            drawn |= this.blockModelRenderer.renderModel(blockAccess, SnowModels.flat(inside, this.getSnowSprite()), Blocks.SNOW_LAYER.getDefaultState(), pos, worldRendererIn, false);
+                        }
+
+                        return drawn;
 
                     case ENTITYBLOCK_ANIMATED:
                         return false;
@@ -93,6 +144,11 @@ public class BlockRendererDispatcher implements IResourceManagerReloadListener
             CrashReportCategory.addBlockInfo(crashreportcategory, pos, state.getBlock(), state.getBlock().getMetaFromState(state));
             throw new ReportedException(crashreport);
         }
+    }
+
+    private TextureAtlasSprite getSnowSprite()
+    {
+        return this.getModelForState(Blocks.SNOW_LAYER.getDefaultState()).getParticleTexture();
     }
 
     public BlockModelRenderer getBlockModelRenderer()
@@ -143,5 +199,6 @@ public class BlockRendererDispatcher implements IResourceManagerReloadListener
     public void onResourceManagerReload(IResourceManager resourceManager)
     {
         this.fluidRenderer.initAtlasSprites();
+        SnowModels.clear();
     }
 }

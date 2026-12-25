@@ -29,6 +29,12 @@ public class NoiseGeneratorOctaves extends NoiseGenerator
      */
     public double[] generateNoiseOctaves(double[] noiseArray, int xOffset, int yOffset, int zOffset, int xSize, int ySize, int zSize, double xScale, double yScale, double zScale)
     {
+        return this.generateNoiseOctaves(noiseArray, xOffset, yOffset, zOffset, xSize, ySize, zSize, xScale, yScale, zScale, true);
+    }
+
+    /** With wrap off, huge offsets overflow the noise the way they did in old versions, making the Far Lands. */
+    public double[] generateNoiseOctaves(double[] noiseArray, int xOffset, int yOffset, int zOffset, int xSize, int ySize, int zSize, double xScale, double yScale, double zScale, boolean wrap)
+    {
         if (noiseArray == null)
         {
             noiseArray = new double[xSize * ySize * zSize];
@@ -48,14 +54,18 @@ public class NoiseGeneratorOctaves extends NoiseGenerator
             double d0 = (double)xOffset * d3 * xScale;
             double d1 = (double)yOffset * d3 * yScale;
             double d2 = (double)zOffset * d3 * zScale;
-            long k = MathHelper.floor_double_long(d0);
-            long l = MathHelper.floor_double_long(d2);
-            d0 = d0 - (double)k;
-            d2 = d2 - (double)l;
-            k = k % 16777216L;
-            l = l % 16777216L;
-            d0 = d0 + (double)k;
-            d2 = d2 + (double)l;
+            if (wrap)
+            {
+                long k = MathHelper.floor_double_long(d0);
+                long l = MathHelper.floor_double_long(d2);
+                d0 = d0 - (double)k;
+                d2 = d2 - (double)l;
+                k = k % 16777216L;
+                l = l % 16777216L;
+                d0 = d0 + (double)k;
+                d2 = d2 + (double)l;
+            }
+
             this.generatorCollection[j].populateNoiseArray(noiseArray, d0, d1, d2, xSize, ySize, zSize, xScale * d3, yScale * d3, zScale * d3, d3);
             d3 /= 2.0D;
         }

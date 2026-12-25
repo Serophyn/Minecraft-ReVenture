@@ -71,6 +71,9 @@ public class AchievementList
     public static final Achievement FLY_PIG = (new Achievement("achievement.flyPig", "flyPig", 6, 5, Items.SADDLE, KILL_COW)).setSpecial().registerStat();
     public static final Achievement BREED_COW = (new Achievement("achievement.breedCow", "breedCow", 4, 7, Items.WHEAT, KILL_COW)).registerStat();
 
+    /* The icon is a grass block with a variant that has no model, so it draws as the missing texture */
+    public static final Achievement FARLANDS = (new Achievement("achievement.farlands", "farlands", 3, -4, new ItemStack(Blocks.GRASS, 1, 1), OPEN_INVENTORY)).setSpecial().registerStat();
+
     /**
      * A stub functions called to make the static initializer for this class run.
      */

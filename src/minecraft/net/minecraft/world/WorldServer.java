@@ -202,6 +202,27 @@ public class WorldServer extends World implements IThreadListener
     /**
      * Runs a single tick for the world
      */
+    /** The last in-game day seen, to notice when a new one starts */
+    private long endTimerDay = -1L;
+
+    private void tickEndTimer()
+    {
+        long day = this.getWorldTime() / 24000L;
+        boolean newDay = this.endTimerDay >= 0L && day > this.endTimerDay;
+        this.endTimerDay = day;
+        int days = this.getGameRules().getInt("endTimer");
+
+        if (newDay && days > 0)
+        {
+            this.getGameRules().setOrCreateGameRule("endTimer", Integer.toString(days - 1));
+
+            if (days == 1 && !this.getGameRules().getBoolean("disableEnd"))
+            {
+                this.mcServer.getPlayerList().sendChatMsg(new net.minecraft.util.text.TextComponentString("The End is now open!"));
+            }
+        }
+    }
+
     public void tick()
     {
     	if (!TickControl.shouldTickWorld())
@@ -209,6 +230,18 @@ public class WorldServer extends World implements IThreadListener
     	    return;
     	}
         super.tick();
+
+        /* endTimer counts down the in-game days until the End opens */
+        if (this.provider.getDimensionType().getId() == 0)
+        {
+            this.tickEndTimer();
+
+            /* No world border while the Far Lands are on */
+            if (this.getGameRules().getInt("farlandsDistance") > 0 && this.getWorldBorder().getDiameter() < 6.0E7D)
+            {
+                this.getWorldBorder().setTransition(6.0E7D);
+            }
+        }
 
         if (this.getWorldInfo().isHardcoreModeEnabled() && this.getDifficulty() != EnumDifficulty.HARD)
         {
@@ -480,6 +513,11 @@ public class WorldServer extends World implements IThreadListener
                     if (flag && this.canSnowAt(blockpos1, true))
                     {
                         this.setBlockState(blockpos1, Blocks.SNOW_LAYER.getDefaultState());
+                    }
+
+                    if (flag)
+                    {
+                        net.minecraft.block.SnowShapes.snowColumn(this, blockpos1);
                     }
 
                     if (flag && this.getBiomeGenForCoords(blockpos2).canRain())
