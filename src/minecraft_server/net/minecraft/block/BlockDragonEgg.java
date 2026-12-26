@@ -142,4 +142,9 @@ public class BlockDragonEgg extends Block
     {
         return false;
     }
+
+    public boolean shouldSideBeRendered(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side)
+    {
+        return true;
+    }
 }

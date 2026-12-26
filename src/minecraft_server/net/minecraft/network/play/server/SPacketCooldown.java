@@ -46,4 +46,14 @@ public class SPacketCooldown implements Packet<INetHandlerPlayClient>
     {
         handler.handleCooldown(this);
     }
+
+    public Item getItem()
+    {
+        return this.item;
+    }
+
+    public int getTicks()
+    {
+        return this.ticks;
+    }
 }

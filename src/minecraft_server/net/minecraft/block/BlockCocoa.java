@@ -11,6 +11,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
@@ -55,7 +56,7 @@ public class BlockCocoa extends BlockHorizontal implements IGrowable
     {
         pos = pos.offset((EnumFacing)state.getValue(FACING));
         IBlockState iblockstate = worldIn.getBlockState(pos);
-        return iblockstate.getBlock() == Blocks.LOG && iblockstate.getValue(BlockOldLog.VARIANT) == BlockPlanks.EnumType.JUNGLE;
+        return iblockstate.getBlock() == Blocks.LOG && (iblockstate.getValue(BlockOldLog.VARIANT) == BlockPlanks.EnumType.JUNGLE || iblockstate.getValue(BlockOldLog.VARIANT) == BlockPlanks.EnumType.OAK);
     }
 
     public boolean isFullCube(IBlockState state)
@@ -187,6 +188,11 @@ public class BlockCocoa extends BlockHorizontal implements IGrowable
     public void grow(World worldIn, Random rand, BlockPos pos, IBlockState state)
     {
         worldIn.setBlockState(pos, state.withProperty(AGE, Integer.valueOf(((Integer)state.getValue(AGE)).intValue() + 1)), 2);
+    }
+
+    public BlockRenderLayer getBlockLayer()
+    {
+        return BlockRenderLayer.CUTOUT;
     }
 
     /**

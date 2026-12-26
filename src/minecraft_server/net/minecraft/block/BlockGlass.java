@@ -4,6 +4,7 @@ import java.util.Random;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.util.BlockRenderLayer;
 
 public class BlockGlass extends BlockBreakable
 {
@@ -19,6 +20,14 @@ public class BlockGlass extends BlockBreakable
     public int quantityDropped(Random random)
     {
         return 0;
+    }
+
+    /** Set from the video settings. The connected textures are see-through, so plain glass changes layer. */
+    public static boolean connected = true;
+
+    public BlockRenderLayer getBlockLayer()
+    {
+        return connected ? BlockRenderLayer.TRANSLUCENT : BlockRenderLayer.CUTOUT;
     }
 
     public boolean isFullCube(IBlockState state)

@@ -53,7 +53,7 @@ public class FactoryBlockPattern
                     {
                         if (!this.symbolMap.containsKey(Character.valueOf(c0)))
                         {
-                            this.symbolMap.put(Character.valueOf(c0), (Object)null);
+                            this.symbolMap.put(Character.valueOf(c0), null);
                         }
                     }
                 }

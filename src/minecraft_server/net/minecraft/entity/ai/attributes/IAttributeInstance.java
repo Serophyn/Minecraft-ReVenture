@@ -34,5 +34,7 @@ public interface IAttributeInstance
 
     void removeModifier(UUID p_188479_1_);
 
+    void removeAllModifiers();
+
     double getAttributeValue();
 }

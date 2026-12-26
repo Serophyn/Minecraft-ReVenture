@@ -1,6 +1,8 @@
 package net.minecraft.client;
 
 import java.util.List;
+
+import net.minecraft.client.controller.ControllerSupport;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -11,11 +13,10 @@ import net.minecraft.world.World;
 
 public class Freecam
 {
-    private static final double SPEED = 0.45D;            // blocks per tick
+    private static final double SPEED = 0.45D;
     private static final double SPRINT_MULTIPLIER = 3.0D;
-    private static final double SMOOTHING = 0.35D;        // 1.0 = instant. Lower = floatier.
+    private static final double SMOOTHING = 0.35D;
 
-    /** An invisible camera that is not part of the world. */
     public static class Camera extends Entity
     {
         public double velX;
@@ -55,7 +56,6 @@ public class Freecam
         return camera != null;
     }
 
-    /** Who the mouse should turn: the camera while in freecam, otherwise you. */
     public static Entity getLookTarget(Minecraft mc)
     {
         return camera != null ? camera : mc.thePlayer;
@@ -87,7 +87,14 @@ public class Freecam
         }
 
         camera = new Camera(mc.theWorld);
-        camera.setLocationAndAngles(player.posX, player.posY + (double)player.getEyeHeight(), player.posZ, player.rotationYaw, player.rotationPitch);
+        camera.setLocationAndAngles(
+            player.posX,
+            player.posY + (double)player.getEyeHeight(),
+            player.posZ,
+            player.rotationYaw,
+            player.rotationPitch
+        );
+
         syncPrevious();
         mc.setRenderViewEntity(camera);
 
@@ -134,7 +141,6 @@ public class Freecam
         }
     }
 
-    /** Camera rendering reads the "last tick" and "previous" positions/rotations, so keep them in step. */
     private static void syncPrevious()
     {
         camera.prevPosX = camera.lastTickPosX = camera.posX;
@@ -151,7 +157,10 @@ public class Freecam
 
     private static AxisAlignedBB createCameraBox(double x, double y, double z)
     {
-        return new AxisAlignedBB(x - 0.15D, y - 0.15D, z - 0.15D, x + 0.15D, y + 0.15D, z + 0.15D);
+        return new AxisAlignedBB(
+            x - 0.15D, y - 0.15D, z - 0.15D,
+            x + 0.15D, y + 0.15D, z + 0.15D
+        );
     }
 
     private static double moveAxisX(World world, double x, double y, double z, double dx)
@@ -238,12 +247,31 @@ public class Freecam
 
         if (mc.currentScreen == null)
         {
+            // Keyboard movement
             if (isDown(mc.gameSettings.keyBindForward)) forward += 1.0D;
             if (isDown(mc.gameSettings.keyBindBack)) forward -= 1.0D;
             if (isDown(mc.gameSettings.keyBindLeft)) left += 1.0D;
             if (isDown(mc.gameSettings.keyBindRight)) left -= 1.0D;
+
+            // Controller left stick
+            forward += -(double)ControllerSupport.getLeftStickY();
+            left += -(double)ControllerSupport.getLeftStickX();
+
+            // Keyboard vertical movement
             if (isDown(mc.gameSettings.keyBindJump)) up += 1.0D;
             if (isDown(mc.gameSettings.keyBindSneak)) up -= 1.0D;
+
+            // Controller vertical movement.
+            // A = rise, LT = descend. Both are continuous while held.
+            if (ControllerSupport.isControllerButtonDown(ControllerSupport.DOWN))
+            {
+                up += 1.0D;
+            }
+
+            if (ControllerSupport.isControllerButtonDown(ControllerSupport.LT))
+            {
+                up -= 1.0D;
+            }
         }
 
         float yawRad = camera.rotationYaw * 0.017453292F;
@@ -259,6 +287,7 @@ public class Freecam
         double tx = lookX * forward + strafeX * left;
         double ty = lookY * forward + up;
         double tz = lookZ * forward + strafeZ * left;
+
         double length = Math.sqrt(tx * tx + ty * ty + tz * tz);
         double speed = SPEED * (isDown(mc.gameSettings.keyBindSprint) ? SPRINT_MULTIPLIER : 1.0D);
 
@@ -274,6 +303,7 @@ public class Freecam
         camera.velZ += (tz * speed - camera.velZ) * SMOOTHING;
 
         World world = mc.theWorld;
+
         double nx = camera.posX;
         double ny = camera.posY;
         double nz = camera.posZ;

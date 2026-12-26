@@ -104,4 +104,44 @@ public class SPacketExplosion implements Packet<INetHandlerPlayClient>
     {
         handler.handleExplosion(this);
     }
+
+    public float getMotionX()
+    {
+        return this.motionX;
+    }
+
+    public float getMotionY()
+    {
+        return this.motionY;
+    }
+
+    public float getMotionZ()
+    {
+        return this.motionZ;
+    }
+
+    public double getX()
+    {
+        return this.posX;
+    }
+
+    public double getY()
+    {
+        return this.posY;
+    }
+
+    public double getZ()
+    {
+        return this.posZ;
+    }
+
+    public float getStrength()
+    {
+        return this.strength;
+    }
+
+    public List<BlockPos> getAffectedBlockPositions()
+    {
+        return this.affectedBlockPositions;
+    }
 }

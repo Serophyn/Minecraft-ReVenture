@@ -32,6 +32,7 @@ public class GuiChat extends GuiScreen implements ITabCompleter
     private final List<String> suggestions = Lists.<String>newArrayList();
     private int suggestionIndex = 0;
     private int suggestionScroll = 0;
+    private boolean controllerKeyboardOpened = false;
 
     /** Chat entry field */
     protected GuiTextField inputField;
@@ -48,6 +49,18 @@ public class GuiChat extends GuiScreen implements ITabCompleter
     public GuiChat(String defaultText)
     {
         this.defaultInputFieldText = defaultText;
+    }
+
+    /**
+     * Receives text from the controller keyboard.
+     */
+    public void setControllerText(String text)
+    {
+        if (this.inputField != null)
+        {
+            this.inputField.setText(text);
+            this.updateSuggestions();
+        }
     }
 
     /**
@@ -180,7 +193,7 @@ public class GuiChat extends GuiScreen implements ITabCompleter
     public void handleMouseInput() throws IOException
     {
         super.handleMouseInput();
-        int i = Mouse.getEventDWheel();
+        int i = net.minecraft.client.controller.ControllerSupport.getEventDWheel();
 
         if (i != 0)
         {
@@ -335,16 +348,6 @@ public class GuiChat extends GuiScreen implements ITabCompleter
             {
                 this.suggestions.add(match);
             }
-        }
-
-        // Client-side commands aren't known to the server, so add them here.
-        String text = this.inputField.getText();
-        String typed = text.substring(0, Math.min(this.inputField.getCursorPosition(), text.length())).toLowerCase();
-
-        if (!typed.contains(" ") && "/discordrpc".startsWith(typed) && !this.suggestions.contains("/discordrpc"))
-        {
-            this.suggestions.add("/discordrpc");
-            java.util.Collections.sort(this.suggestions);
         }
     }
 

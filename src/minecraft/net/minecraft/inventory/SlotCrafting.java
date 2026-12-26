@@ -116,6 +116,11 @@ public class SlotCrafting extends Slot
             this.thePlayer.addStat(AchievementList.BUILD_SWORD);
         }
 
+        if (stack.getItem() == Items.SLINGSHOT)
+        {
+            this.thePlayer.addStat(AchievementList.ANGRY_BIRDS);
+        }
+
         if (stack.getItem() == Items.FIRE_STARTER)
         {
             this.thePlayer.addStat(AchievementList.FIRE_STARTING);

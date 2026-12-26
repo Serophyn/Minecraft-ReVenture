@@ -17,6 +17,12 @@ public class PotionType
     private final String baseName;
     private final ImmutableList<PotionEffect> effects;
 
+    @Nullable
+    public static PotionType getPotionTypeForID(int p_185169_0_)
+    {
+        return (PotionType)REGISTRY.getObjectById(p_185169_0_);
+    }
+
     public static int getID(PotionType p_185171_0_)
     {
         return REGISTRY.getIDForObject(p_185171_0_);
@@ -94,5 +100,21 @@ public class PotionType
     protected static void registerPotionType(String p_185173_0_, PotionType p_185173_1_)
     {
         REGISTRY.register(nextPotionTypeId++, new ResourceLocation(p_185173_0_), p_185173_1_);
+    }
+
+    public boolean hasInstantEffect()
+    {
+        if (!this.effects.isEmpty())
+        {
+            for (PotionEffect potioneffect : this.effects)
+            {
+                if (potioneffect.getPotion().isInstant())
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

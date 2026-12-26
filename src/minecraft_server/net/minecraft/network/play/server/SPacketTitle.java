@@ -86,6 +86,31 @@ public class SPacketTitle implements Packet<INetHandlerPlayClient>
         handler.handleTitle(this);
     }
 
+    public SPacketTitle.Type getType()
+    {
+        return this.type;
+    }
+
+    public ITextComponent getMessage()
+    {
+        return this.message;
+    }
+
+    public int getFadeInTime()
+    {
+        return this.fadeInTime;
+    }
+
+    public int getDisplayTime()
+    {
+        return this.displayTime;
+    }
+
+    public int getFadeOutTime()
+    {
+        return this.fadeOutTime;
+    }
+
     public static enum Type
     {
         TITLE,

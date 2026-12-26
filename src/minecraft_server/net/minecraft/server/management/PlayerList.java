@@ -143,7 +143,7 @@ public abstract class PlayerList
         BlockPos blockpos = worldserver.getSpawnPoint();
         this.setPlayerGameTypeBasedOnOther(playerIn, (EntityPlayerMP)null, worldserver);
         NetHandlerPlayServer nethandlerplayserver = new NetHandlerPlayServer(this.mcServer, netManager, playerIn);
-        nethandlerplayserver.sendPacket(new SPacketJoinGame(playerIn.getEntityId(), playerIn.interactionManager.getGameType(), worldinfo.isHardcoreModeEnabled(), worldserver.provider.getDimensionType().getId(), worldserver.getDifficulty(), this.getMaxPlayers(), worldinfo.getTerrainType(), worldserver.getGameRules().getBoolean("reducedDebugInfo")));
+        nethandlerplayserver.sendPacket(new SPacketJoinGame(playerIn.getEntityId(), playerIn.interactionManager.getGameType(), worldinfo.isHardcoreModeEnabled(), worldserver.provider.getDimensionType().getId(), worldserver.getDifficulty(), this.getMaxPlayers(), worldinfo.getTerrainType(), worldserver.getGameRules().getBoolean("hideCoords")));
         nethandlerplayserver.sendPacket(new SPacketCustomPayload("MC|Brand", (new PacketBuffer(Unpooled.buffer())).writeString(this.getServerInstance().getServerModName())));
         nethandlerplayserver.sendPacket(new SPacketServerDifficulty(worldinfo.getDifficulty(), worldinfo.isDifficultyLocked()));
         nethandlerplayserver.sendPacket(new SPacketSpawnPosition(blockpos));
@@ -170,6 +170,7 @@ public abstract class PlayerList
         this.playerLoggedIn(playerIn);
         nethandlerplayserver.setPlayerLocation(playerIn.posX, playerIn.posY, playerIn.posZ, playerIn.rotationYaw, playerIn.rotationPitch);
         this.updateTimeAndWeatherForPlayer(playerIn, worldserver);
+        net.minecraft.world.OldCombat.sync(playerIn, this.mcServer);
 
         if (!this.mcServer.getResourcePackUrl().isEmpty())
         {
@@ -1008,11 +1009,6 @@ public abstract class PlayerList
         return this.mcServer.worldServers[0].getSaveHandler().getPlayerNBTManager().getAvailablePlayerDat();
     }
 
-    public boolean isWhiteListEnabled()
-    {
-        return this.whiteListEnforced;
-    }
-
     public void setWhiteListEnabled(boolean whitelistEnabled)
     {
         this.whiteListEnforced = whitelistEnabled;
@@ -1054,6 +1050,11 @@ public abstract class PlayerList
         return null;
     }
 
+    public void setGameType(GameType gameModeIn)
+    {
+        this.gameType = gameModeIn;
+    }
+
     private void setPlayerGameTypeBasedOnOther(EntityPlayerMP target, EntityPlayerMP source, World worldIn)
     {
         if (source != null)
@@ -1069,6 +1070,14 @@ public abstract class PlayerList
     }
 
     /**
+     * Sets whether all players are allowed to use commands (cheats) on the server.
+     */
+    public void setCommandsAllowedForAll(boolean p_72387_1_)
+    {
+        this.commandsAllowedForAll = p_72387_1_;
+    }
+
+    /**
      * Kicks everyone with "Server closed" as reason.
      */
     public void removeAllPlayers()
@@ -1081,6 +1090,7 @@ public abstract class PlayerList
 
     public void sendChatMsgImpl(ITextComponent component, boolean isSystem)
     {
+        net.minecraft.server.dedicated.DiscordBridge.relay(component);
         this.mcServer.addChatMessage(component);
         byte b0 = (byte)(isSystem ? 1 : 0);
         this.sendPacketToAllPlayers(new SPacketChat(component, b0));
@@ -1155,5 +1165,10 @@ public abstract class PlayerList
     public boolean bypassesPlayerLimit(GameProfile profile)
     {
         return false;
+    }
+
+    public boolean isWhiteListEnabled()
+    {
+        return this.whiteListEnforced;
     }
 }

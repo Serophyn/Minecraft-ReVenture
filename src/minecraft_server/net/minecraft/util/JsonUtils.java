@@ -25,9 +25,22 @@ public class JsonUtils
         return !isJsonPrimitive(json, memberName) ? false : json.getAsJsonPrimitive(memberName).isString();
     }
 
+    /**
+     * Is the given JsonElement a string?
+     */
+    public static boolean isString(JsonElement json)
+    {
+        return !json.isJsonPrimitive() ? false : json.getAsJsonPrimitive().isString();
+    }
+
     public static boolean isNumber(JsonElement json)
     {
         return !json.isJsonPrimitive() ? false : json.getAsJsonPrimitive().isNumber();
+    }
+
+    public static boolean isBoolean(JsonObject json, String memberName)
+    {
+        return !isJsonPrimitive(json, memberName) ? false : json.getAsJsonPrimitive(memberName).isBoolean();
     }
 
     /**
@@ -86,6 +99,15 @@ public class JsonUtils
         }
     }
 
+    /**
+     * Gets the string value of the field on the JsonObject with the given name, or the given default value if the field
+     * is missing.
+     */
+    public static String getString(JsonObject json, String memberName, String fallback)
+    {
+        return json.has(memberName) ? getString(json.get(memberName), memberName) : fallback;
+    }
+
     public static Item getItem(JsonElement json, String memberName)
     {
         if (json.isJsonPrimitive())
@@ -133,6 +155,21 @@ public class JsonUtils
         else
         {
             throw new JsonSyntaxException("Expected " + memberName + " to be a Boolean, was " + toString(json));
+        }
+    }
+
+    /**
+     * Gets the boolean value of the field on the JsonObject with the given name.
+     */
+    public static boolean getBoolean(JsonObject json, String memberName)
+    {
+        if (json.has(memberName))
+        {
+            return getBoolean(json.get(memberName), memberName);
+        }
+        else
+        {
+            throw new JsonSyntaxException("Missing " + memberName + ", expected to find a Boolean");
         }
     }
 
@@ -254,6 +291,15 @@ public class JsonUtils
     }
 
     /**
+     * Gets the JsonObject field on the JsonObject with the given name, or the given default value if the field is
+     * missing.
+     */
+    public static JsonObject getJsonObject(JsonObject json, String memberName, JsonObject fallback)
+    {
+        return json.has(memberName) ? getJsonObject(json.get(memberName), memberName) : fallback;
+    }
+
+    /**
      * Gets the given JsonElement as a JsonArray.  Expects the second parameter to be the name of the element's field if
      * an error message needs to be thrown.
      */
@@ -282,6 +328,15 @@ public class JsonUtils
         {
             throw new JsonSyntaxException("Missing " + memberName + ", expected to find a JsonArray");
         }
+    }
+
+    /**
+     * Gets the JsonArray field on the JsonObject with the given name, or the given default value if the field is
+     * missing.
+     */
+    public static JsonArray getJsonArray(JsonObject json, String memberName, @Nullable JsonArray fallback)
+    {
+        return json.has(memberName) ? getJsonArray(json.get(memberName), memberName) : fallback;
     }
 
     public static <T> T deserializeClass(@Nullable JsonElement json, String memberName, JsonDeserializationContext context, Class <? extends T > adapter)

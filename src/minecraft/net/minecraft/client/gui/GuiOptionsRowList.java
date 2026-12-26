@@ -1,3 +1,4 @@
+
 package net.minecraft.client.gui;
 
 import com.google.common.collect.Lists;
@@ -37,12 +38,29 @@ public class GuiOptionsRowList extends GuiListExtended
         }
     }
 
-    /**
-     * Gets the IGuiListEntry object for the given index
-     */
     public GuiOptionsRowList.Row getListEntry(int index)
     {
         return (GuiOptionsRowList.Row)this.options.get(index);
+    }
+
+    public List<GuiButton> getOptionButtons()
+    {
+        List<GuiButton> buttons = Lists.<GuiButton>newArrayList();
+
+        for (GuiOptionsRowList.Row row : this.options)
+        {
+            if (row.getButtonA() != null)
+            {
+                buttons.add(row.getButtonA());
+            }
+
+            if (row.getButtonB() != null)
+            {
+                buttons.add(row.getButtonB());
+            }
+        }
+
+        return buttons;
     }
 
     protected int getSize()
@@ -50,9 +68,6 @@ public class GuiOptionsRowList extends GuiListExtended
         return this.options.size();
     }
 
-    /**
-     * Gets the width of the list
-     */
     public int getListWidth()
     {
         return 400;
@@ -75,6 +90,16 @@ public class GuiOptionsRowList extends GuiListExtended
             this.buttonB = buttonBIn;
         }
 
+        public GuiButton getButtonA()
+        {
+            return this.buttonA;
+        }
+
+        public GuiButton getButtonB()
+        {
+            return this.buttonB;
+        }
+
         public void drawEntry(int slotIndex, int x, int y, int listWidth, int slotHeight, int mouseX, int mouseY, boolean isSelected)
         {
             if (this.buttonA != null)
@@ -92,7 +117,7 @@ public class GuiOptionsRowList extends GuiListExtended
 
         public boolean mousePressed(int slotIndex, int mouseX, int mouseY, int mouseEvent, int relativeX, int relativeY)
         {
-            if (this.buttonA.mousePressed(this.client, mouseX, mouseY))
+            if (this.buttonA != null && this.buttonA.mousePressed(this.client, mouseX, mouseY))
             {
                 if (this.buttonA instanceof GuiOptionButton)
                 {
@@ -134,5 +159,23 @@ public class GuiOptionsRowList extends GuiListExtended
         public void setSelected(int p_178011_1_, int p_178011_2_, int p_178011_3_)
         {
         }
+    }
+    public java.util.List<GuiButton> getVisibleOptionButtons()
+    {
+        java.util.List<GuiButton> visibleButtons =
+                new java.util.ArrayList<GuiButton>();
+
+        for (GuiButton button : this.getOptionButtons())
+        {
+            if (button != null && button.visible
+                    && button.enabled
+                    && button.yPosition >= this.top
+                    && button.yPosition + 20 <= this.bottom)
+            {
+                visibleButtons.add(button);
+            }
+        }
+
+        return visibleButtons;
     }
 }

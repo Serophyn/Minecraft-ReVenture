@@ -144,6 +144,7 @@ public class Blocks
     public static final Block DARK_OAK_FENCE;
     public static final Block ACACIA_FENCE;
     public static final Block PUMPKIN;
+    public static final Block WHOLE_PUMPKIN;
     public static final Block NETHERRACK;
     public static final Block SOUL_SAND;
     public static final Block GLOWSTONE;
@@ -402,6 +403,7 @@ public class Blocks
             DARK_OAK_FENCE = getRegisteredBlock("dark_oak_fence");
             ACACIA_FENCE = getRegisteredBlock("acacia_fence");
             PUMPKIN = getRegisteredBlock("pumpkin");
+            WHOLE_PUMPKIN = getRegisteredBlock("whole_pumpkin");
             NETHERRACK = getRegisteredBlock("netherrack");
             SOUL_SAND = getRegisteredBlock("soul_sand");
             GLOWSTONE = getRegisteredBlock("glowstone");

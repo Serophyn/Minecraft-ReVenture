@@ -1,9 +1,11 @@
 package net.minecraft.network.play.server;
 
 import java.io.IOException;
+import net.minecraft.entity.Entity;
 import net.minecraft.network.Packet;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.INetHandlerPlayClient;
+import net.minecraft.world.World;
 
 public class SPacketEntity implements Packet<INetHandlerPlayClient>
 {
@@ -52,6 +54,46 @@ public class SPacketEntity implements Packet<INetHandlerPlayClient>
     public String toString()
     {
         return "Entity_" + super.toString();
+    }
+
+    public Entity getEntity(World worldIn)
+    {
+        return worldIn.getEntityByID(this.entityId);
+    }
+
+    public int getX()
+    {
+        return this.posX;
+    }
+
+    public int getY()
+    {
+        return this.posY;
+    }
+
+    public int getZ()
+    {
+        return this.posZ;
+    }
+
+    public byte getYaw()
+    {
+        return this.yaw;
+    }
+
+    public byte getPitch()
+    {
+        return this.pitch;
+    }
+
+    public boolean isRotating()
+    {
+        return this.rotating;
+    }
+
+    public boolean getOnGround()
+    {
+        return this.onGround;
     }
 
     public static class S15PacketEntityRelMove extends SPacketEntity

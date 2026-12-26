@@ -41,4 +41,9 @@ public class SPacketKeepAlive implements Packet<INetHandlerPlayClient>
     {
         buf.writeVarIntToBuffer(this.id);
     }
+
+    public int getId()
+    {
+        return this.id;
+    }
 }

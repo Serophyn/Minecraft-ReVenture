@@ -39,9 +39,9 @@ public class PropertyEnum<T extends Enum<T> & IStringSerializable> extends Prope
         return this.allowedValues;
     }
 
-    public Optional<T> func_185929_b(String p_185929_1_)
+    public Optional<T> parseValue(String value)
     {
-        return Optional.<T>fromNullable(this.nameToValue.get(p_185929_1_));
+        return Optional.<T>fromNullable(this.nameToValue.get(value));
     }
 
     /**
@@ -95,5 +95,10 @@ public class PropertyEnum<T extends Enum<T> & IStringSerializable> extends Prope
     public static <T extends Enum<T> & IStringSerializable> PropertyEnum<T> create(String name, Class<T> clazz, Collection<T> values)
     {
         return new PropertyEnum(name, clazz, values);
+    }
+
+    public Optional<T> func_185929_b(String p_185929_1_)
+    {
+        return Optional.<T>fromNullable(this.nameToValue.get(p_185929_1_));
     }
 }

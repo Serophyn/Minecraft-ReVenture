@@ -42,4 +42,9 @@ public class SPacketDisconnect implements Packet<INetHandlerPlayClient>
     {
         handler.handleDisconnect(this);
     }
+
+    public ITextComponent getReason()
+    {
+        return this.reason;
+    }
 }

@@ -1,5 +1,7 @@
 package net.minecraft.item;
 
+import java.util.List;
+import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.MobEffects;
 import net.minecraft.potion.PotionEffect;
@@ -12,6 +14,11 @@ public class ItemAppleGold extends ItemFood
     {
         super(amount, saturation, isWolfFood);
         this.setHasSubtypes(true);
+    }
+
+    public boolean hasEffect(ItemStack stack)
+    {
+        return stack.getMetadata() > 0;
     }
 
     /**
@@ -40,5 +47,14 @@ public class ItemAppleGold extends ItemFood
                 player.addPotionEffect(new PotionEffect(MobEffects.ABSORPTION, 2400, 0));
             }
         }
+    }
+
+    /**
+     * returns a list of items with the same ID, but different meta (eg: dye returns 16 items)
+     */
+    public void getSubItems(Item itemIn, CreativeTabs tab, List<ItemStack> subItems)
+    {
+        subItems.add(new ItemStack(itemIn));
+        subItems.add(new ItemStack(itemIn, 1, 1));
     }
 }

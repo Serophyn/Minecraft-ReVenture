@@ -58,4 +58,29 @@ public class SPacketSpawnExperienceOrb implements Packet<INetHandlerPlayClient>
     {
         handler.handleSpawnExperienceOrb(this);
     }
+
+    public int getEntityID()
+    {
+        return this.entityID;
+    }
+
+    public double getX()
+    {
+        return this.posX;
+    }
+
+    public double getY()
+    {
+        return this.posY;
+    }
+
+    public double getZ()
+    {
+        return this.posZ;
+    }
+
+    public int getXPValue()
+    {
+        return this.xpValue;
+    }
 }

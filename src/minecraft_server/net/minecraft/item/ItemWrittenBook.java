@@ -1,5 +1,6 @@
 package net.minecraft.item;
 
+import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Slot;
@@ -15,6 +16,8 @@ import net.minecraft.util.StringUtils;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentUtils;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.translation.I18n;
 import net.minecraft.world.World;
 
 public class ItemWrittenBook extends Item
@@ -63,6 +66,25 @@ public class ItemWrittenBook extends Item
         }
 
         return super.getItemStackDisplayName(stack);
+    }
+
+    /**
+     * allows items to add custom lines of information to the mouseover description
+     */
+    public void addInformation(ItemStack stack, EntityPlayer playerIn, List<String> tooltip, boolean advanced)
+    {
+        if (stack.hasTagCompound())
+        {
+            NBTTagCompound nbttagcompound = stack.getTagCompound();
+            String s = nbttagcompound.getString("author");
+
+            if (!StringUtils.isNullOrEmpty(s))
+            {
+                tooltip.add(TextFormatting.GRAY + I18n.translateToLocalFormatted("book.byAuthor", new Object[] {s}));
+            }
+
+            tooltip.add(TextFormatting.GRAY + I18n.translateToLocal("book.generation." + nbttagcompound.getInteger("generation")));
+        }
     }
 
     public ActionResult<ItemStack> onItemRightClick(ItemStack itemStackIn, World worldIn, EntityPlayer playerIn, EnumHand hand)
@@ -119,5 +141,10 @@ public class ItemWrittenBook extends Item
                 }
             }
         }
+    }
+
+    public boolean hasEffect(ItemStack stack)
+    {
+        return true;
     }
 }

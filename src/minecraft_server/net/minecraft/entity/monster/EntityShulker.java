@@ -483,6 +483,14 @@ public class EntityShulker extends EntityGolem implements IMob
     }
 
     /**
+     * Set the position and rotation values directly without any clamping.
+     */
+    public void setPositionAndRotationDirect(double x, double y, double z, float yaw, float pitch, int posRotationIncrements, boolean teleport)
+    {
+        this.newPosRotationIncrements = 0;
+    }
+
+    /**
      * Called when the entity is attacked.
      */
     public boolean attackEntityFrom(DamageSource source, float amount)
@@ -571,6 +579,21 @@ public class EntityShulker extends EntityGolem implements IMob
         this.dataManager.set(PEEK_TICK, Byte.valueOf((byte)p_184691_1_));
     }
 
+    public float getClientPeekAmount(float p_184688_1_)
+    {
+        return this.currentPeekAmount0 + (this.currentPeekAmount - this.currentPeekAmount0) * p_184688_1_;
+    }
+
+    public int getClientTeleportInterp()
+    {
+        return this.clientSideTeleportInterpolation;
+    }
+
+    public BlockPos getOldAttachPos()
+    {
+        return this.currentAttachmentPosition;
+    }
+
     public float getEyeHeight()
     {
         return 0.5F;
@@ -600,6 +623,11 @@ public class EntityShulker extends EntityGolem implements IMob
     public float getCollisionBorderSize()
     {
         return 0.0F;
+    }
+
+    public boolean isAttachedToBlock()
+    {
+        return this.currentAttachmentPosition != null && this.getAttachmentPos() != null;
     }
 
     @Nullable

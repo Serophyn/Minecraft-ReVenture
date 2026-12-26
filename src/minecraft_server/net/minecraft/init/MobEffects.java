@@ -1,6 +1,7 @@
 package net.minecraft.init;
 
 import javax.annotation.Nullable;
+
 import net.minecraft.potion.Potion;
 import net.minecraft.util.ResourceLocation;
 
@@ -59,6 +60,13 @@ public class MobEffects
     public static final Potion LEVITATION;
     public static final Potion LUCK;
     public static final Potion UNLUCK;
+    public static final Potion FREEZING;
+    public static final Potion ENCUMBERED;
+    public static final Potion THORNY;
+    public static final Potion GLASS_SKIN;
+    public static final Potion BRITTLE;
+    public static final Potion VULNERABILITY;
+    public static final Potion NUMBNESS;
 
     @Nullable
     private static Potion getRegisteredMobEffect(String id)
@@ -110,6 +118,13 @@ public class MobEffects
             LEVITATION = getRegisteredMobEffect("levitation");
             LUCK = getRegisteredMobEffect("luck");
             UNLUCK = getRegisteredMobEffect("unluck");
+            FREEZING = getRegisteredMobEffect("freezing");
+            ENCUMBERED = getRegisteredMobEffect("encumbered");
+            THORNY = getRegisteredMobEffect("thorny");
+            GLASS_SKIN = getRegisteredMobEffect("glass_skin");
+            BRITTLE = getRegisteredMobEffect("brittle");
+            VULNERABILITY = getRegisteredMobEffect("vulnerability");
+            NUMBNESS = getRegisteredMobEffect("numbness");
         }
     }
 }

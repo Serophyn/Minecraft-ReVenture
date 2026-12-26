@@ -571,7 +571,7 @@ public class GuiContainerCreative extends InventoryEffectRenderer
     public void handleMouseInput() throws IOException
     {
         super.handleMouseInput();
-        int i = Mouse.getEventDWheel();
+        int i = net.minecraft.client.controller.ControllerSupport.getEventDWheel();
 
         if (i != 0 && this.needsScrollBars())
         {
@@ -598,7 +598,7 @@ public class GuiContainerCreative extends InventoryEffectRenderer
      */
     public void drawScreen(int mouseX, int mouseY, float partialTicks)
     {
-        boolean flag = Mouse.isButtonDown(0);
+        boolean flag = net.minecraft.client.controller.ControllerSupport.isButtonDown(0);
         int i = this.guiLeft;
         int j = this.guiTop;
         int k = i + 175;
@@ -882,6 +882,32 @@ public class GuiContainerCreative extends InventoryEffectRenderer
     public int getSelectedTabIndex()
     {
         return selectedTabIndex;
+    }
+    
+    /**
+     * Changes the creative inventory tab using controller input.
+     * Direction: -1 for previous, 1 for next.
+     */
+    public void cycleCreativeTab(int direction)
+    {
+        if (direction == 0)
+        {
+            return;
+        }
+
+        int count = CreativeTabs.CREATIVE_TAB_ARRAY.length;
+        int next = selectedTabIndex;
+
+        for (int i = 0; i < count; ++i)
+        {
+            next = (next + (direction > 0 ? 1 : -1) + count) % count;
+
+            if (CreativeTabs.CREATIVE_TAB_ARRAY[next] != null)
+            {
+                this.setCurrentCreativeTab(CreativeTabs.CREATIVE_TAB_ARRAY[next]);
+                return;
+            }
+        }
     }
 
     static class ContainerCreative extends Container

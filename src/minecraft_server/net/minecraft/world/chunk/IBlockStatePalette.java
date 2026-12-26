@@ -15,6 +15,8 @@ public interface IBlockStatePalette
      */
     IBlockState getBlockState(int indexKey);
 
+    void read(PacketBuffer buf);
+
     void write(PacketBuffer buf);
 
     int getSerializedState();

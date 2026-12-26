@@ -9,7 +9,7 @@ import net.minecraft.init.Blocks;
 
 public class ItemPickaxe extends ItemTool
 {
-    private static final Set<Block> EFFECTIVE_ON = Sets.newHashSet(new Block[] {Blocks.ACTIVATOR_RAIL, Blocks.COAL_ORE, Blocks.COBBLESTONE, Blocks.DETECTOR_RAIL, Blocks.DIAMOND_BLOCK, Blocks.DIAMOND_ORE, Blocks.DOUBLE_STONE_SLAB, Blocks.GOLDEN_RAIL, Blocks.GOLD_BLOCK, Blocks.GOLD_ORE, Blocks.ICE, Blocks.IRON_BLOCK, Blocks.IRON_ORE, Blocks.LAPIS_BLOCK, Blocks.LAPIS_ORE, Blocks.LIT_REDSTONE_ORE, Blocks.MOSSY_COBBLESTONE, Blocks.NETHERRACK, Blocks.PACKED_ICE, Blocks.RAIL, Blocks.REDSTONE_ORE, Blocks.SANDSTONE, Blocks.RED_SANDSTONE, Blocks.STONE, Blocks.STONE_SLAB, Blocks.STONE_BUTTON, Blocks.STONE_PRESSURE_PLATE});
+    private static final Set<Block> EFFECTIVE_ON = Sets.newHashSet(new Block[] {Blocks.ACTIVATOR_RAIL, Blocks.COAL_ORE, Blocks.COBBLESTONE, Blocks.DETECTOR_RAIL, Blocks.DIAMOND_BLOCK, Blocks.DIAMOND_ORE, Blocks.DOUBLE_STONE_SLAB, Blocks.GOLDEN_RAIL, Blocks.COPPER_RAIL, Blocks.GOLD_BLOCK, Blocks.GOLD_ORE, Blocks.ICE, Blocks.IRON_BLOCK, Blocks.IRON_ORE, Blocks.LAPIS_BLOCK, Blocks.LAPIS_ORE, Blocks.LIT_REDSTONE_ORE, Blocks.MOSSY_COBBLESTONE, Blocks.NETHERRACK, Blocks.PACKED_ICE, Blocks.RAIL, Blocks.REDSTONE_ORE, Blocks.SANDSTONE, Blocks.RED_SANDSTONE, Blocks.STONE, Blocks.STONE_SLAB, Blocks.STONE_BUTTON, Blocks.STONE_PRESSURE_PLATE});
 
     protected ItemPickaxe(Item.ToolMaterial material)
     {
@@ -22,55 +22,32 @@ public class ItemPickaxe extends ItemTool
     public boolean canHarvestBlock(IBlockState blockIn)
     {
         Block block = blockIn.getBlock();
+        int level = this.toolMaterial.getHarvestLevel();
 
         if (block == Blocks.OBSIDIAN)
         {
-            return this.toolMaterial.getHarvestLevel() == 3;
+            return level >= 4;
         }
-        else if (block != Blocks.DIAMOND_BLOCK && block != Blocks.DIAMOND_ORE)
+
+        if (block == Blocks.DIAMOND_BLOCK || block == Blocks.DIAMOND_ORE || block == Blocks.EMERALD_ORE || block == Blocks.EMERALD_BLOCK
+            || block == Blocks.GOLD_BLOCK || block == Blocks.GOLD_ORE || block == Blocks.REDSTONE_ORE || block == Blocks.LIT_REDSTONE_ORE
+            || block == Blocks.RUBY_ORE)
         {
-            if (block != Blocks.EMERALD_ORE && block != Blocks.EMERALD_BLOCK)
-            {
-                if (block != Blocks.GOLD_BLOCK && block != Blocks.GOLD_ORE)
-                {
-                    if (block != Blocks.IRON_BLOCK && block != Blocks.IRON_ORE)
-                    {
-                        if (block != Blocks.LAPIS_BLOCK && block != Blocks.LAPIS_ORE)
-                        {
-                            if (block != Blocks.REDSTONE_ORE && block != Blocks.LIT_REDSTONE_ORE)
-                            {
-                                Material material = blockIn.getMaterial();
-                                return material == Material.ROCK ? true : (material == Material.IRON ? true : material == Material.ANVIL);
-                            }
-                            else
-                            {
-                                return this.toolMaterial.getHarvestLevel() >= 2;
-                            }
-                        }
-                        else
-                        {
-                            return this.toolMaterial.getHarvestLevel() >= 1;
-                        }
-                    }
-                    else
-                    {
-                        return this.toolMaterial.getHarvestLevel() >= 1;
-                    }
-                }
-                else
-                {
-                    return this.toolMaterial.getHarvestLevel() >= 2;
-                }
-            }
-            else
-            {
-                return this.toolMaterial.getHarvestLevel() >= 2;
-            }
+            return level >= 3; // iron or better
         }
-        else
+
+        if (block == Blocks.IRON_BLOCK || block == Blocks.IRON_ORE)
         {
-            return this.toolMaterial.getHarvestLevel() >= 2;
+            return level >= 2; // copper or better
         }
+
+        if (block == Blocks.LAPIS_BLOCK || block == Blocks.LAPIS_ORE || block == Blocks.COPPER_ORE)
+        {
+            return level >= 1; // stone or better
+        }
+
+        Material material = blockIn.getMaterial();
+        return material == Material.ROCK || material == Material.IRON || material == Material.ANVIL;
     }
 
     public float getStrVsBlock(ItemStack stack, IBlockState state)

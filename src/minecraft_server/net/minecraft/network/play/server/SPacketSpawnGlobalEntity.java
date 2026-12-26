@@ -63,4 +63,29 @@ public class SPacketSpawnGlobalEntity implements Packet<INetHandlerPlayClient>
     {
         handler.handleSpawnGlobalEntity(this);
     }
+
+    public int getEntityId()
+    {
+        return this.entityId;
+    }
+
+    public double getX()
+    {
+        return this.x;
+    }
+
+    public double getY()
+    {
+        return this.y;
+    }
+
+    public double getZ()
+    {
+        return this.z;
+    }
+
+    public int getType()
+    {
+        return this.type;
+    }
 }

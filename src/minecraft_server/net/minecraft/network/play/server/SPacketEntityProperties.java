@@ -86,6 +86,16 @@ public class SPacketEntityProperties implements Packet<INetHandlerPlayClient>
         handler.handleEntityProperties(this);
     }
 
+    public int getEntityId()
+    {
+        return this.entityId;
+    }
+
+    public List<SPacketEntityProperties.Snapshot> getSnapshots()
+    {
+        return this.snapshots;
+    }
+
     public class Snapshot
     {
         private final String name;

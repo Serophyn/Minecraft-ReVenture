@@ -69,10 +69,10 @@ public class GuiOptions extends GuiScreen implements GuiYesNoCallback
                 this.difficultyButton.enabled = false;
             }
         }
-        else
-        {
-            this.buttonList.add(new GuiOptionButton(GameSettings.Options.REALMS_NOTIFICATIONS.returnEnumOrdinal(), this.width / 2 - 155 + i % 2 * 160, this.height / 6 - 12 + 24 * (i >> 1), GameSettings.Options.REALMS_NOTIFICATIONS, this.settings.getKeyBinding(GameSettings.Options.REALMS_NOTIFICATIONS)));
-        }
+
+        /* Sensitivity sits beside FOV on the title screen, and under it in a world, where difficulty takes that spot */
+        int slot = this.mc.theWorld == null ? i : i + 1;
+        this.buttonList.add(new GuiOptionSlider(GameSettings.Options.SENSITIVITY.returnEnumOrdinal(), this.width / 2 - 155 + slot % 2 * 160, this.height / 6 - 12 + 24 * (slot >> 1), GameSettings.Options.SENSITIVITY));
 
         this.buttonList.add(new GuiButton(110, this.width / 2 - 155, this.height / 6 + 48 - 6, 150, 20, I18n.format("options.skinCustomisation", new Object[0])));
         this.buttonList.add(new GuiButton(106, this.width / 2 + 5, this.height / 6 + 48 - 6, 150, 20, I18n.format("options.sounds", new Object[0])));

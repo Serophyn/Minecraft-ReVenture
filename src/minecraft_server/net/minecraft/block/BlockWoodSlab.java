@@ -1,5 +1,6 @@
 package net.minecraft.block;
 
+import java.util.List;
 import java.util.Random;
 import javax.annotation.Nullable;
 import net.minecraft.block.material.MapColor;
@@ -72,6 +73,20 @@ public abstract class BlockWoodSlab extends BlockSlab
     public Comparable<?> getTypeForItem(ItemStack stack)
     {
         return BlockPlanks.EnumType.byMetadata(stack.getMetadata() & 7);
+    }
+
+    /**
+     * returns a list of blocks with the same ID, but different meta (eg: wood returns 4 blocks)
+     */
+    public void getSubBlocks(Item itemIn, CreativeTabs tab, List<ItemStack> list)
+    {
+        if (itemIn != Item.getItemFromBlock(Blocks.DOUBLE_WOODEN_SLAB))
+        {
+            for (BlockPlanks.EnumType blockplanks$enumtype : BlockPlanks.EnumType.values())
+            {
+                list.add(new ItemStack(itemIn, 1, blockplanks$enumtype.getMetadata()));
+            }
+        }
     }
 
     /**

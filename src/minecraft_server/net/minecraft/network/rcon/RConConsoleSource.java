@@ -22,22 +22,6 @@ public class RConConsoleSource implements ICommandSender
     }
 
     /**
-     * Clears the RCon log
-     */
-    public void resetLog()
-    {
-        this.buffer.setLength(0);
-    }
-
-    /**
-     * Gets the contents of the RCon log
-     */
-    public String getLogContents()
-    {
-        return this.buffer.toString();
-    }
-
-    /**
      * Get the name of this object. For players this returns their username
      */
     public String getName()
@@ -122,5 +106,21 @@ public class RConConsoleSource implements ICommandSender
     public MinecraftServer getServer()
     {
         return this.server;
+    }
+
+    /**
+     * Clears the RCon log
+     */
+    public void resetLog()
+    {
+        this.buffer.setLength(0);
+    }
+
+    /**
+     * Gets the contents of the RCon log
+     */
+    public String getLogContents()
+    {
+        return this.buffer.toString();
     }
 }

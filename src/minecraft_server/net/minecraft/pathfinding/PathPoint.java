@@ -1,5 +1,6 @@
 package net.minecraft.pathfinding;
 
+import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.MathHelper;
 
 public class PathPoint
@@ -126,5 +127,17 @@ public class PathPoint
     public String toString()
     {
         return this.xCoord + ", " + this.yCoord + ", " + this.zCoord;
+    }
+
+    public static PathPoint createFromBuffer(PacketBuffer buf)
+    {
+        PathPoint pathpoint = new PathPoint(buf.readInt(), buf.readInt(), buf.readInt());
+        pathpoint.distanceFromOrigin = buf.readFloat();
+        pathpoint.cost = buf.readFloat();
+        pathpoint.costMalus = buf.readFloat();
+        pathpoint.visited = buf.readBoolean();
+        pathpoint.nodeType = PathNodeType.values()[buf.readInt()];
+        pathpoint.distanceToTarget = buf.readFloat();
+        return pathpoint;
     }
 }

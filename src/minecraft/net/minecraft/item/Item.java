@@ -718,6 +718,7 @@ public class Item
         registerItemBlock(Blocks.DARK_OAK_FENCE);
         registerItemBlock(Blocks.ACACIA_FENCE);
         registerItemBlock(Blocks.PUMPKIN);
+        registerItemBlock(Blocks.WHOLE_PUMPKIN);
         registerItemBlock(Blocks.NETHERRACK);
         registerItemBlock(Blocks.SOUL_SAND);
         registerItemBlock(Blocks.GLOWSTONE);

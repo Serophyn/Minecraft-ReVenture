@@ -51,6 +51,11 @@ public class ContainerPlayer extends Container
                     }
                     else
                     {
+                        if (entityequipmentslot == EntityEquipmentSlot.HEAD)
+                        {
+                            return true;
+                        }
+
                         EntityEquipmentSlot entityequipmentslot1 = EntityLiving.getSlotForItemStack(stack);
                         return entityequipmentslot1 == entityequipmentslot;
                     }

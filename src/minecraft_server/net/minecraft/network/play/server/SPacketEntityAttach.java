@@ -47,4 +47,14 @@ public class SPacketEntityAttach implements Packet<INetHandlerPlayClient>
     {
         handler.handleEntityAttach(this);
     }
+
+    public int getEntityId()
+    {
+        return this.entityId;
+    }
+
+    public int getVehicleEntityId()
+    {
+        return this.vehicleEntityId;
+    }
 }

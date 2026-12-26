@@ -50,6 +50,8 @@ public class FurnaceRecipes
         this.addSmeltingRecipeForBlock(Blocks.NETHERRACK, new ItemStack(Items.NETHERBRICK), 0.1F);
         this.addSmeltingRecipe(new ItemStack(Blocks.SPONGE, 1, 1), new ItemStack(Blocks.SPONGE, 1, 0), 0.15F);
         this.addSmelting(Items.CHORUS_FRUIT, new ItemStack(Items.CHORUS_FRUIT_POPPED), 0.1F);
+        this.addSmeltingRecipeForBlock(Blocks.COPPER_ORE, new ItemStack(Items.COPPER_INGOT), 0.7F);
+        this.addSmeltingRecipeForBlock(Blocks.GRAVEL, new ItemStack(Blocks.SAND), 0.1F);
 
         for (ItemFishFood.FishType itemfishfood$fishtype : ItemFishFood.FishType.values())
         {
@@ -63,6 +65,10 @@ public class FurnaceRecipes
         this.addSmeltingRecipeForBlock(Blocks.REDSTONE_ORE, new ItemStack(Items.REDSTONE), 0.7F);
         this.addSmeltingRecipeForBlock(Blocks.LAPIS_ORE, new ItemStack(Items.DYE, 1, EnumDyeColor.BLUE.getDyeDamage()), 0.2F);
         this.addSmeltingRecipeForBlock(Blocks.QUARTZ_ORE, new ItemStack(Items.QUARTZ), 0.2F);
+        for (EnumDyeColor c : EnumDyeColor.values())
+        {
+            this.addSmelting(Items.BERRIES_BY_COLOR[c.getMetadata()], new ItemStack(Items.RAISINS_BY_COLOR[c.getMetadata()]), 0.1F);
+        }
     }
 
     /**

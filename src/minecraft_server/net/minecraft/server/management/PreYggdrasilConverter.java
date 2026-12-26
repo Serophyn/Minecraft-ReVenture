@@ -1,30 +1,30 @@
 package net.minecraft.server.management;
 
 import com.google.common.base.Charsets;
-import com.google.common.base.Predicate;
-import com.google.common.collect.Iterators;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.io.Files;
-import com.mojang.authlib.Agent;
-import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.ProfileLookupCallback;
 import com.mojang.authlib.yggdrasil.ProfileNotFoundException;
-import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.text.ParseException;
-import java.util.Collection;
 import java.util.Date;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.server.dedicated.DedicatedServer;
+import net.minecraft.server.dedicated.PropertyManager;
+import com.google.common.base.Predicate;
+import com.google.common.collect.Iterators;
+import com.google.common.collect.Lists;
+import com.mojang.authlib.Agent;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.ProfileLookupCallback;
+import java.io.File;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.dedicated.DedicatedServer;
-import net.minecraft.server.dedicated.PropertyManager;
 import net.minecraft.util.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -36,24 +36,6 @@ public class PreYggdrasilConverter
     public static final File OLD_PLAYERBAN_FILE = new File("banned-players.txt");
     public static final File OLD_OPS_FILE = new File("ops.txt");
     public static final File OLD_WHITELIST_FILE = new File("white-list.txt");
-
-    static List<String> readFile(File inFile, Map<String, String[]> read) throws IOException
-    {
-        List<String> list = Files.readLines(inFile, Charsets.UTF_8);
-
-        for (String s : list)
-        {
-            s = s.trim();
-
-            if (!s.startsWith("#") && s.length() >= 1)
-            {
-                String[] astring = s.split("\\|");
-                read.put(astring[0].toLowerCase(Locale.ROOT), astring);
-            }
-        }
-
-        return list;
-    }
 
     private static void lookupNames(MinecraftServer server, Collection<String> names, ProfileLookupCallback callback)
     {
@@ -78,6 +60,63 @@ public class PreYggdrasilConverter
                 callback.onProfileLookupSucceeded(gameprofile);
             }
         }
+    }
+
+    public static String convertMobOwnerIfNeeded(final MinecraftServer server, String username)
+    {
+        if (!StringUtils.isNullOrEmpty(username) && username.length() <= 16)
+        {
+            GameProfile gameprofile = server.getPlayerProfileCache().getGameProfileForUsername(username);
+
+            if (gameprofile != null && gameprofile.getId() != null)
+            {
+                return gameprofile.getId().toString();
+            }
+            else if (!server.isSinglePlayer() && server.isServerInOnlineMode())
+            {
+                final List<GameProfile> list = Lists.<GameProfile>newArrayList();
+                ProfileLookupCallback profilelookupcallback = new ProfileLookupCallback()
+                {
+                    public void onProfileLookupSucceeded(GameProfile p_onProfileLookupSucceeded_1_)
+                    {
+                        server.getPlayerProfileCache().addEntry(p_onProfileLookupSucceeded_1_);
+                        list.add(p_onProfileLookupSucceeded_1_);
+                    }
+                    public void onProfileLookupFailed(GameProfile p_onProfileLookupFailed_1_, Exception p_onProfileLookupFailed_2_)
+                    {
+                        PreYggdrasilConverter.LOGGER.warn("Could not lookup user whitelist entry for {}", new Object[] {p_onProfileLookupFailed_1_.getName(), p_onProfileLookupFailed_2_});
+                    }
+                };
+                lookupNames(server, Lists.newArrayList(new String[] {username}), profilelookupcallback);
+                return !list.isEmpty() && ((GameProfile)list.get(0)).getId() != null ? ((GameProfile)list.get(0)).getId().toString() : "";
+            }
+            else
+            {
+                return EntityPlayer.getUUID(new GameProfile((UUID)null, username)).toString();
+            }
+        }
+        else
+        {
+            return username;
+        }
+    }
+
+    static List<String> readFile(File inFile, Map<String, String[]> read) throws IOException
+    {
+        List<String> list = Files.readLines(inFile, Charsets.UTF_8);
+
+        for (String s : list)
+        {
+            s = s.trim();
+
+            if (!s.startsWith("#") && s.length() >= 1)
+            {
+                String[] astring = s.split("\\|");
+                read.put(astring[0].toLowerCase(Locale.ROOT), astring);
+            }
+        }
+
+        return list;
     }
 
     public static boolean convertUserBanlist(final MinecraftServer server) throws IOException
@@ -321,45 +360,6 @@ public class PreYggdrasilConverter
         else
         {
             return true;
-        }
-    }
-
-    public static String convertMobOwnerIfNeeded(final MinecraftServer server, String username)
-    {
-        if (!StringUtils.isNullOrEmpty(username) && username.length() <= 16)
-        {
-            GameProfile gameprofile = server.getPlayerProfileCache().getGameProfileForUsername(username);
-
-            if (gameprofile != null && gameprofile.getId() != null)
-            {
-                return gameprofile.getId().toString();
-            }
-            else if (!server.isSinglePlayer() && server.isServerInOnlineMode())
-            {
-                final List<GameProfile> list = Lists.<GameProfile>newArrayList();
-                ProfileLookupCallback profilelookupcallback = new ProfileLookupCallback()
-                {
-                    public void onProfileLookupSucceeded(GameProfile p_onProfileLookupSucceeded_1_)
-                    {
-                        server.getPlayerProfileCache().addEntry(p_onProfileLookupSucceeded_1_);
-                        list.add(p_onProfileLookupSucceeded_1_);
-                    }
-                    public void onProfileLookupFailed(GameProfile p_onProfileLookupFailed_1_, Exception p_onProfileLookupFailed_2_)
-                    {
-                        PreYggdrasilConverter.LOGGER.warn("Could not lookup user whitelist entry for {}", new Object[] {p_onProfileLookupFailed_1_.getName(), p_onProfileLookupFailed_2_});
-                    }
-                };
-                lookupNames(server, Lists.newArrayList(new String[] {username}), profilelookupcallback);
-                return !list.isEmpty() && ((GameProfile)list.get(0)).getId() != null ? ((GameProfile)list.get(0)).getId().toString() : "";
-            }
-            else
-            {
-                return EntityPlayer.getUUID(new GameProfile((UUID)null, username)).toString();
-            }
-        }
-        else
-        {
-            return username;
         }
     }
 

@@ -5,11 +5,22 @@ import net.minecraft.network.Packet;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.INetHandlerPlayServer;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
 
 public class CPacketUpdateSign implements Packet<INetHandlerPlayServer>
 {
     private BlockPos pos;
     private String[] lines;
+
+    public CPacketUpdateSign()
+    {
+    }
+
+    public CPacketUpdateSign(BlockPos posIn, ITextComponent[] linesIn)
+    {
+        this.pos = posIn;
+        this.lines = new String[] {linesIn[0].getUnformattedText(), linesIn[1].getUnformattedText(), linesIn[2].getUnformattedText(), linesIn[3].getUnformattedText()};
+    }
 
     /**
      * Reads the raw packet data from the data stream.

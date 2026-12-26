@@ -14,6 +14,8 @@ public interface IMerchant
 
     MerchantRecipeList getRecipes(EntityPlayer player);
 
+    void setRecipes(MerchantRecipeList recipeList);
+
     void useRecipe(MerchantRecipe recipe);
 
     /**

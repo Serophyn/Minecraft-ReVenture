@@ -186,6 +186,28 @@ public class BlockRedstoneTorch extends BlockTorch
         return true;
     }
 
+    public void randomDisplayTick(IBlockState stateIn, World worldIn, BlockPos pos, Random rand)
+    {
+        if (this.isOn)
+        {
+            double d0 = (double)pos.getX() + 0.5D + (rand.nextDouble() - 0.5D) * 0.2D;
+            double d1 = (double)pos.getY() + 0.7D + (rand.nextDouble() - 0.5D) * 0.2D;
+            double d2 = (double)pos.getZ() + 0.5D + (rand.nextDouble() - 0.5D) * 0.2D;
+            EnumFacing enumfacing = (EnumFacing)stateIn.getValue(FACING);
+
+            if (enumfacing.getAxis().isHorizontal())
+            {
+                EnumFacing enumfacing1 = enumfacing.getOpposite();
+                double d3 = 0.27D;
+                d0 += 0.27D * (double)enumfacing1.getFrontOffsetX();
+                d1 += 0.22D;
+                d2 += 0.27D * (double)enumfacing1.getFrontOffsetZ();
+            }
+
+            worldIn.spawnParticle(EnumParticleTypes.REDSTONE, d0, d1, d2, 0.0D, 0.0D, 0.0D, new int[0]);
+        }
+    }
+
     public ItemStack getItem(World worldIn, BlockPos pos, IBlockState state)
     {
         return new ItemStack(Blocks.REDSTONE_TORCH);

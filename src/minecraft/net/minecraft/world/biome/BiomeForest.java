@@ -1,3 +1,4 @@
+
 package net.minecraft.world.biome;
 
 import java.util.Random;
@@ -25,14 +26,15 @@ public class BiomeForest extends Biome
     {
         super(properties);
         this.type = typeIn;
-        this.theBiomeDecorator.treesPerChunk = 10;
-        this.theBiomeDecorator.grassPerChunk = 2;
+
+        this.theBiomeDecorator.setTreesPerChunk(10);
+        this.theBiomeDecorator.setGrassPerChunk(2);
 
         if (this.type == BiomeForest.Type.FLOWER)
         {
-            this.theBiomeDecorator.treesPerChunk = 6;
-            this.theBiomeDecorator.flowersPerChunk = 100;
-            this.theBiomeDecorator.grassPerChunk = 1;
+            this.theBiomeDecorator.setTreesPerChunk(6);
+            this.theBiomeDecorator.setFlowersPerChunk(100);
+            this.theBiomeDecorator.setGrassPerChunk(1);
             this.spawnableCreatureList.add(new Biome.SpawnListEntry(EntityRabbit.class, 4, 2, 3));
         }
 
@@ -43,7 +45,7 @@ public class BiomeForest extends Biome
 
         if (this.type == BiomeForest.Type.ROOFED)
         {
-            this.theBiomeDecorator.treesPerChunk = -999;
+            this.theBiomeDecorator.setTreesPerChunk(-999);
         }
     }
 

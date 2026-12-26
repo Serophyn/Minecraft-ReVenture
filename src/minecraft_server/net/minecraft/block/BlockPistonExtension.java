@@ -191,6 +191,11 @@ public class BlockPistonExtension extends BlockDirectional
         }
     }
 
+    public boolean shouldSideBeRendered(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side)
+    {
+        return true;
+    }
+
     @Nullable
     public static EnumFacing getFacing(int meta)
     {

@@ -29,6 +29,7 @@ import com.google.common.collect.Sets;
 import com.google.gson.Gson;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.GuiNewChat;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.resources.I18n;
@@ -74,20 +75,20 @@ public class GameSettings
     public int renderDistanceChunks = -1;
     public boolean viewBobbing = true;
     /** Beta-style leaf textures (leaves_<type>_beta.png) instead of the normal ones */
-    public boolean betaLeaves = false;
+    public boolean betaLeaves = true;
     /** Colored light from colored lamps (calculation and tinting); turn off for better performance */
     public boolean coloredLighting = true;
     /** Beta-style lighting: grayscale lightmap and weaker block light (smaller visible radius) */
-    public boolean betaLighting = false;
+    public boolean betaLighting = true;
     /** Night sky stars: 0 = fancy, 1 = vanilla, 2 = off */
-    public int nightSky = 2;
+    public int nightSky = 0;
     /** Beta fog: starts at a quarter of the view distance instead of three quarters */
-    public boolean betaFog = false;
+    public boolean betaFog = true;
     public boolean showAllAchievements = false;
     public boolean dynamicLights = true;
     public boolean anaglyph;
     public boolean fboEnable = true;
-    public int limitFramerate = 120;
+    public int limitFramerate = 260;
 
     /** Clouds flag */
     public int clouds = 2;
@@ -104,7 +105,7 @@ public class GameSettings
     public float chatOpacity = 1.0F;
     public boolean snooperEnabled = true;
     public boolean fullScreen;
-    public boolean enableVsync = true;
+    public boolean enableVsync = false;
     public boolean useVbo = true;
     public boolean reducedDebugInfo;
     public boolean hideServerAddress;
@@ -135,7 +136,7 @@ public class GameSettings
     public boolean field_189422_N;
     public boolean showSubtitles;
     public boolean realmsNotifications = false;
-    public boolean field_189989_R = true;
+    public boolean field_189989_R = false;
     public KeyBinding keyBindForward = new KeyBinding("key.forward", 17, "key.categories.movement");
     public KeyBinding keyBindLeft = new KeyBinding("key.left", 30, "key.categories.movement");
     public KeyBinding keyBindBack = new KeyBinding("key.back", 31, "key.categories.movement");
@@ -181,19 +182,19 @@ public class GameSettings
 
     /** The lastServer string. */
     public String lastServer;
-    public String discordApplicationId = "";
+    public String discordApplicationId = "1578826914582368359";
 
     /** Smooth Camera Toggle */
     public boolean smoothCamera;
     public boolean debugCamEnable;
     public float fovSetting;
-    public float gammaSetting;
+    public float gammaSetting = 1.0F;
     /** Whole-screen gamma, like Legacy Console. 0.5 is unchanged. */
     public float screenGamma = 0.5F;
     public float saturation;
 
     /** GUI scale */
-    public int guiScale;
+    public int guiScale = 3;
 
     /** Determines amount of particles. 0 = All, 1 = Decreased, 2 = Minimal */
     public int particleSetting;
@@ -221,7 +222,7 @@ public class GameSettings
             GameSettings.Options.RENDER_DISTANCE.setValueMax(16.0F);
         }
 
-        this.renderDistanceChunks = mcIn.isJava64bit() ? 12 : 8;
+        this.renderDistanceChunks = 12;
         this.loadOptions();
         
     }
@@ -367,7 +368,9 @@ public class GameSettings
 
         if (settingsOption == GameSettings.Options.GUI_SCALE)
         {
-            this.guiScale = this.guiScale + value & 3;
+            /* Auto, then every size this window has room for */
+            int max = ScaledResolution.getMaxScale(this.mc);
+            this.guiScale = (Math.min(this.guiScale, max) + value) % (max + 1);
         }
 
         if (settingsOption == GameSettings.Options.PARTICLES)
@@ -704,7 +707,7 @@ public class GameSettings
         }
         else if (settingOption == GameSettings.Options.GUI_SCALE)
         {
-            return s + getTranslation(GUISCALES, this.guiScale);
+            return s + (this.guiScale == 0 ? getTranslation(GUISCALES, 0) : String.valueOf(this.guiScale));
         }
         else if (settingOption == GameSettings.Options.CHAT_VISIBILITY)
         {
@@ -925,10 +928,6 @@ public class GameSettings
                     if ("lastServer".equals(s1))
                     {
                         this.lastServer = s2;
-                    }
-                    if ("discordApplicationId".equals(s1))
-                    {
-                        this.discordApplicationId = s2;
                     }
                     if ("betaFog".equals(s1))
                     {
@@ -1296,10 +1295,6 @@ public class GameSettings
             printwriter.println("autoJump:" + this.field_189989_R);
             printwriter.println("offhandDirect:" + this.offhandDirect);
             
-            if (!this.discordApplicationId.isEmpty())
-            {
-                printwriter.println("discordApplicationId:" + this.discordApplicationId);
-            }
             printwriter.println("voiceEnabled:" + this.voiceEnabled);
             printwriter.println("betaLeaves:" + this.betaLeaves);
             printwriter.println("coloredLighting:" + this.coloredLighting);
@@ -1445,7 +1440,7 @@ public class GameSettings
         RENDER_CLOUDS("options.renderClouds", false, false),
         GRAPHICS("options.graphics", false, false),
         AMBIENT_OCCLUSION("options.ao", false, false),
-        GUI_SCALE("options.guiScale", true, false, 0.0F, 6.0F, 1.0F),
+        GUI_SCALE("options.guiScale", false, false),
         PARTICLES("options.particles", false, false),
         CHAT_VISIBILITY("options.chat.visibility", false, false),
         CHAT_COLOR("options.chat.color", false, true),
@@ -1526,6 +1521,11 @@ public class GameSettings
         public String getEnumString()
         {
             return this.enumString;
+        }
+
+        public float getValueStep()
+        {
+            return this.valueStep;
         }
 
         public float getValueMin()

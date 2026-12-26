@@ -21,6 +21,7 @@ public class KeyBinding implements Comparable<KeyBinding>
     /** Is the key held down? */
     private boolean pressed;
     private int pressTime;
+    private boolean controllerDown;
 
     public static void onTick(int keyCode)
     {
@@ -102,7 +103,17 @@ public class KeyBinding implements Comparable<KeyBinding>
      */
     public boolean isKeyDown()
     {
-        return this.pressed;
+        return this.pressed || this.controllerDown;
+    }
+
+    public void setControllerDown(boolean down)
+    {
+        this.controllerDown = down;
+    }
+
+    public void pressFromController()
+    {
+        ++this.pressTime;
     }
 
     public String getKeyCategory()
@@ -131,6 +142,7 @@ public class KeyBinding implements Comparable<KeyBinding>
     {
         this.pressTime = 0;
         this.pressed = false;
+        this.controllerDown = false;
     }
 
     public String getKeyDescription()

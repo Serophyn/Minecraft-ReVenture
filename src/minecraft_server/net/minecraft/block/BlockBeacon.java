@@ -12,6 +12,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.stats.StatList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityBeacon;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -106,6 +107,11 @@ public class BlockBeacon extends BlockContainer
             ((TileEntityBeacon)tileentity).updateBeacon();
             p_189540_2_.addBlockEvent(p_189540_3_, this, 1, 0);
         }
+    }
+
+    public BlockRenderLayer getBlockLayer()
+    {
+        return BlockRenderLayer.CUTOUT;
     }
 
     public static void updateColorAsync(final World worldIn, final BlockPos glassPos)

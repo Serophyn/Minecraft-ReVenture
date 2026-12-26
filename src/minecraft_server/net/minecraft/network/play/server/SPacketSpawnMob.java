@@ -3,6 +3,7 @@ package net.minecraft.network.play.server;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.network.Packet;
@@ -129,5 +130,76 @@ public class SPacketSpawnMob implements Packet<INetHandlerPlayClient>
     public void processPacket(INetHandlerPlayClient handler)
     {
         handler.handleSpawnMob(this);
+    }
+
+    @Nullable
+    public List < EntityDataManager.DataEntry<? >> getDataManagerEntries()
+    {
+        if (this.dataManagerEntries == null)
+        {
+            this.dataManagerEntries = this.dataManager.getAll();
+        }
+
+        return this.dataManagerEntries;
+    }
+
+    public int getEntityID()
+    {
+        return this.entityId;
+    }
+
+    public UUID getUniqueId()
+    {
+        return this.uniqueId;
+    }
+
+    public int getEntityType()
+    {
+        return this.type;
+    }
+
+    public double getX()
+    {
+        return this.x;
+    }
+
+    public double getY()
+    {
+        return this.y;
+    }
+
+    public double getZ()
+    {
+        return this.z;
+    }
+
+    public int getVelocityX()
+    {
+        return this.velocityX;
+    }
+
+    public int getVelocityY()
+    {
+        return this.velocityY;
+    }
+
+    public int getVelocityZ()
+    {
+        return this.velocityZ;
+    }
+
+    public byte getYaw()
+    {
+        return this.yaw;
+    }
+
+    public byte getPitch()
+    {
+        return this.pitch;
+    }
+
+    public byte getHeadPitch()
+    {
+        return this.headPitch;
     }
 }

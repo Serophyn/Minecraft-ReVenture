@@ -15,6 +15,17 @@ public class CPacketTabComplete implements Packet<INetHandlerPlayServer>
     @Nullable
     private BlockPos targetBlock;
 
+    public CPacketTabComplete()
+    {
+    }
+
+    public CPacketTabComplete(String messageIn, @Nullable BlockPos targetBlockIn, boolean hasTargetBlockIn)
+    {
+        this.message = messageIn;
+        this.targetBlock = targetBlockIn;
+        this.hasTargetBlock = hasTargetBlockIn;
+    }
+
     /**
      * Reads the raw packet data from the data stream.
      */

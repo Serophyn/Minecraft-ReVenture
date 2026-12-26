@@ -177,5 +177,10 @@ public class Profiler
         {
             return p_compareTo_1_.usePercentage < this.usePercentage ? -1 : (p_compareTo_1_.usePercentage > this.usePercentage ? 1 : p_compareTo_1_.profilerName.compareTo(this.profilerName));
         }
+
+        public int getColor()
+        {
+            return (this.profilerName.hashCode() & 11184810) + 4473924;
+        }
     }
 }

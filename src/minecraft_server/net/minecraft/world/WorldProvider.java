@@ -1,9 +1,12 @@
 package net.minecraft.world;
 
+import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.biome.BiomeProviderSingle;
@@ -140,10 +143,67 @@ public abstract class WorldProvider
         return true;
     }
 
+    @Nullable
+
+    /**
+     * Returns array with sunrise/sunset colors
+     */
+    public float[] calcSunriseSunsetColors(float celestialAngle, float partialTicks)
+    {
+        float f = 0.4F;
+        float f1 = MathHelper.cos(celestialAngle * ((float)Math.PI * 2F)) - 0.0F;
+        float f2 = -0.0F;
+
+        if (f1 >= -0.4F && f1 <= 0.4F)
+        {
+            float f3 = (f1 - -0.0F) / 0.4F * 0.5F + 0.5F;
+            float f4 = 1.0F - (1.0F - MathHelper.sin(f3 * (float)Math.PI)) * 0.99F;
+            f4 = f4 * f4;
+            this.colorsSunriseSunset[0] = f3 * 0.3F + 0.7F;
+            this.colorsSunriseSunset[1] = f3 * f3 * 0.7F + 0.2F;
+            this.colorsSunriseSunset[2] = f3 * f3 * 0.0F + 0.2F;
+            this.colorsSunriseSunset[3] = f4;
+            return this.colorsSunriseSunset;
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    /**
+     * Return Vec3D with biome specific fog color
+     */
+    public Vec3d getFogColor(float p_76562_1_, float p_76562_2_)
+    {
+        float f = MathHelper.cos(p_76562_1_ * ((float)Math.PI * 2F)) * 2.0F + 0.5F;
+        f = MathHelper.clamp_float(f, 0.0F, 1.0F);
+        float f1 = 0.7529412F;
+        float f2 = 0.84705883F;
+        float f3 = 1.0F;
+        f1 = f1 * (f * 0.94F + 0.06F);
+        f2 = f2 * (f * 0.94F + 0.06F);
+        f3 = f3 * (f * 0.91F + 0.09F);
+        return new Vec3d((double)f1, (double)f2, (double)f3);
+    }
+
     /**
      * True if the player can respawn in this dimension (true = overworld, false = nether).
      */
     public boolean canRespawnHere()
+    {
+        return true;
+    }
+
+    /**
+     * the y level at which clouds are rendered.
+     */
+    public float getCloudHeight()
+    {
+        return 128.0F;
+    }
+
+    public boolean isSkyColored()
     {
         return true;
     }
@@ -156,6 +216,24 @@ public abstract class WorldProvider
     public int getAverageGroundLevel()
     {
         return this.terrainType == WorldType.FLAT ? 4 : this.worldObj.getSeaLevel() + 1;
+    }
+
+    /**
+     * Returns a double value representing the Y value relative to the top of the map at which void fog is at its
+     * maximum. The default factor of 0.03125 relative to 256, for example, means the void fog will be at its maximum at
+     * (256*0.03125), or 8.
+     */
+    public double getVoidFogYFactor()
+    {
+        return this.terrainType == WorldType.FLAT ? 1.0D : 0.03125D;
+    }
+
+    /**
+     * Returns true if the given X,Z coordinate should show environmental fog.
+     */
+    public boolean doesXZShowFog(int x, int z)
+    {
+        return false;
     }
 
     public BiomeProvider getBiomeProvider()

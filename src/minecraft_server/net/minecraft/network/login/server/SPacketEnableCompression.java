@@ -41,4 +41,9 @@ public class SPacketEnableCompression implements Packet<INetHandlerLoginClient>
     {
         handler.handleEnableCompression(this);
     }
+
+    public int getCompressionThreshold()
+    {
+        return this.compressionThreshold;
+    }
 }

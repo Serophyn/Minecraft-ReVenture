@@ -52,11 +52,25 @@ public class SPacketChat implements Packet<INetHandlerPlayClient>
         handler.handleChat(this);
     }
 
+    public ITextComponent getChatComponent()
+    {
+        return this.chatComponent;
+    }
+
     /**
      * This method returns true if the type is SYSTEM or ABOVE_HOTBAR, and false if CHAT
      */
     public boolean isSystem()
     {
         return this.type == 1 || this.type == 2;
+    }
+
+    /**
+     * Returns the id of the area to display the text, 2 for above the action bar, anything else currently for the chat
+     * window
+     */
+    public byte getType()
+    {
+        return this.type;
     }
 }

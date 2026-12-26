@@ -66,4 +66,39 @@ public class SPacketEntityTeleport implements Packet<INetHandlerPlayClient>
     {
         handler.handleEntityTeleport(this);
     }
+
+    public int getEntityId()
+    {
+        return this.entityId;
+    }
+
+    public double getX()
+    {
+        return this.posX;
+    }
+
+    public double getY()
+    {
+        return this.posY;
+    }
+
+    public double getZ()
+    {
+        return this.posZ;
+    }
+
+    public byte getYaw()
+    {
+        return this.yaw;
+    }
+
+    public byte getPitch()
+    {
+        return this.pitch;
+    }
+
+    public boolean getOnGround()
+    {
+        return this.onGround;
+    }
 }

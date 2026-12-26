@@ -17,4 +17,12 @@ public class BiomeEnd extends Biome
         this.fillerBlock = Blocks.DIRT.getDefaultState();
         this.theBiomeDecorator = new BiomeEndDecorator();
     }
+
+    /**
+     * takes temperature, returns color
+     */
+    public int getSkyColorByTemp(float currentTemperature)
+    {
+        return 0;
+    }
 }

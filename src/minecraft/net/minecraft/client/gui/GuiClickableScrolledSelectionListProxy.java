@@ -78,7 +78,7 @@ public class GuiClickableScrolledSelectionListProxy extends GuiSlot
     {
         super.handleMouseInput();
 
-        if (this.scrollMultiplier > 0.0F && Mouse.getEventButtonState())
+        if (this.scrollMultiplier > 0.0F && net.minecraft.client.controller.ControllerSupport.getEventButtonState())
         {
             this.proxy.customMouseEvent(this.top, this.bottom, this.headerPadding, this.amountScrolled, this.slotHeight);
         }

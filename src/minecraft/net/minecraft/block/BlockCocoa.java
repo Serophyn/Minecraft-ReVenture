@@ -56,7 +56,7 @@ public class BlockCocoa extends BlockHorizontal implements IGrowable
     {
         pos = pos.offset((EnumFacing)state.getValue(FACING));
         IBlockState iblockstate = worldIn.getBlockState(pos);
-        return iblockstate.getBlock() == Blocks.LOG && iblockstate.getValue(BlockOldLog.VARIANT) == BlockPlanks.EnumType.JUNGLE;
+        return iblockstate.getBlock() == Blocks.LOG && (iblockstate.getValue(BlockOldLog.VARIANT) == BlockPlanks.EnumType.JUNGLE || iblockstate.getValue(BlockOldLog.VARIANT) == BlockPlanks.EnumType.OAK);
     }
 
     public boolean isFullCube(IBlockState state)

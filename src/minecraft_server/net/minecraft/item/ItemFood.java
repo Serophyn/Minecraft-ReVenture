@@ -68,6 +68,14 @@ public class ItemFood extends Item
             entityplayer.getFoodStats().addStats(this, stack);
             worldIn.playSound((EntityPlayer)null, entityplayer.posX, entityplayer.posY, entityplayer.posZ, SoundEvents.ENTITY_PLAYER_BURP, SoundCategory.PLAYERS, 0.5F, worldIn.rand.nextFloat() * 0.1F + 0.9F);
             this.onFoodEaten(stack, worldIn, entityplayer);
+
+            for (int c = 0; c < 16; ++c)
+            {
+                if (this == net.minecraft.init.Items.JAM_BY_COLOR[c] || this == net.minecraft.init.Items.RAISIN_JAM_BY_COLOR[c])
+                {
+                    entityplayer.addStat(net.minecraft.stats.AchievementList.JAMMY);
+                }
+            }
             entityplayer.addStat(StatList.getObjectUseStats(this));
         }
 

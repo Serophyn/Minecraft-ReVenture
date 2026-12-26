@@ -111,6 +111,14 @@ public enum GameType
         return fallback;
     }
 
+    /**
+     * Gets the game type registered with the specified name. If no matches were found, survival will be returned.
+     */
+    public static GameType getByName(String gamemodeName)
+    {
+        return parseGameTypeWithDefault(gamemodeName, SURVIVAL);
+    }
+
     public static GameType parseGameTypeWithDefault(String targetName, GameType fallback)
     {
         for (GameType gametype : values())

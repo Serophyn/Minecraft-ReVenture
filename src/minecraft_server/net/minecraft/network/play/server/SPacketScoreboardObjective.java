@@ -63,4 +63,24 @@ public class SPacketScoreboardObjective implements Packet<INetHandlerPlayClient>
     {
         handler.handleScoreboardObjective(this);
     }
+
+    public String getObjectiveName()
+    {
+        return this.objectiveName;
+    }
+
+    public String getObjectiveValue()
+    {
+        return this.objectiveValue;
+    }
+
+    public int getAction()
+    {
+        return this.action;
+    }
+
+    public IScoreCriteria.EnumRenderType getRenderType()
+    {
+        return this.type;
+    }
 }

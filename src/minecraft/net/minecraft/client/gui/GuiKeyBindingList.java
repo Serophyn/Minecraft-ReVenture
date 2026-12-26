@@ -143,6 +143,12 @@ public class GuiKeyBindingList extends GuiListExtended
                 }
             }
 
+            if (GuiKeyBindingList.this.controlsScreen.controllerMode)
+            {
+                this.drawControllerEntry(x, y, mouseX, mouseY, flag);
+                return;
+            }
+
             if (flag)
             {
                 this.btnChangeKeyBinding.displayString = TextFormatting.WHITE + "> " + TextFormatting.YELLOW + this.btnChangeKeyBinding.displayString + TextFormatting.WHITE + " <";
@@ -155,11 +161,47 @@ public class GuiKeyBindingList extends GuiListExtended
             this.btnChangeKeyBinding.drawButton(GuiKeyBindingList.this.mc, mouseX, mouseY);
         }
 
+        private void drawControllerEntry(int x, int y, int mouseX, int mouseY, boolean waiting)
+        {
+            int button = net.minecraft.client.controller.ControllerSupport.getButton(this.keybinding);
+            boolean walking = this.keybinding == GuiKeyBindingList.this.mc.gameSettings.keyBindForward || this.keybinding == GuiKeyBindingList.this.mc.gameSettings.keyBindBack || this.keybinding == GuiKeyBindingList.this.mc.gameSettings.keyBindLeft || this.keybinding == GuiKeyBindingList.this.mc.gameSettings.keyBindRight;
+            boolean clash = false;
+
+            for (KeyBinding other : GuiKeyBindingList.this.mc.gameSettings.keyBindings)
+            {
+                clash |= button >= 0 && other != this.keybinding && net.minecraft.client.controller.ControllerSupport.getButton(other) == button;
+            }
+
+            this.btnReset.enabled = !net.minecraft.client.controller.ControllerSupport.isDefault(this.keybinding);
+            this.btnReset.drawButton(GuiKeyBindingList.this.mc, mouseX, mouseY);
+            this.btnChangeKeyBinding.displayString = waiting ? TextFormatting.YELLOW + "Press..." : (button < 0 && !walking ? "NONE" : "");
+            this.btnChangeKeyBinding.drawButton(GuiKeyBindingList.this.mc, mouseX, mouseY);
+
+            if (!waiting && button >= 0)
+            {
+                net.minecraft.client.controller.ControllerSupport.drawButtonIcon(button, x + 105 + 29, y + 1, 18);
+
+                if (clash)
+                {
+                    GuiKeyBindingList.this.mc.fontRendererObj.drawStringWithShadow(TextFormatting.RED + "!", (float)(x + 105 + 64), (float)(y + 6), 16777215);
+                }
+            }
+            else if (!waiting && walking)
+            {
+                net.minecraft.client.controller.ControllerSupport.drawStickIcon(x + 105 + 29, y + 1, 18);
+            }
+        }
+
         public boolean mousePressed(int slotIndex, int mouseX, int mouseY, int mouseEvent, int relativeX, int relativeY)
         {
             if (this.btnChangeKeyBinding.mousePressed(GuiKeyBindingList.this.mc, mouseX, mouseY))
             {
                 GuiKeyBindingList.this.controlsScreen.buttonId = this.keybinding;
+                return true;
+            }
+            else if (this.btnReset.mousePressed(GuiKeyBindingList.this.mc, mouseX, mouseY) && GuiKeyBindingList.this.controlsScreen.controllerMode)
+            {
+                net.minecraft.client.controller.ControllerSupport.resetButton(this.keybinding);
                 return true;
             }
             else if (this.btnReset.mousePressed(GuiKeyBindingList.this.mc, mouseX, mouseY))
@@ -183,5 +225,106 @@ public class GuiKeyBindingList extends GuiListExtended
         public void setSelected(int p_178011_1_, int p_178011_2_, int p_178011_3_)
         {
         }
+    }
+    public int getControllerKeyEntryCount()
+    {
+        int count = 0;
+
+        for (GuiListExtended.IGuiListEntry entry : this.listEntries)
+        {
+            if (entry instanceof GuiKeyBindingList.KeyEntry)
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+    private int getControllerListIndex(int ordinal)
+    {
+        int count = 0;
+
+        for (int i = 0; i < this.listEntries.length; ++i)
+        {
+            if (this.listEntries[i] instanceof GuiKeyBindingList.KeyEntry)
+            {
+                if (count == ordinal)
+                {
+                    return i;
+                }
+
+                ++count;
+            }
+        }
+
+        return -1;
+    }
+
+    public void controllerEnsureVisible(int ordinal)
+    {
+        int index = this.getControllerListIndex(ordinal);
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        int rowTop = this.top + 4
+                - (int)this.amountScrolled
+                + index * this.slotHeight
+                + this.headerPadding;
+
+        if (rowTop < this.top + 4)
+        {
+            this.scrollBy(rowTop - (this.top + 4));
+        }
+        else if (rowTop + this.slotHeight - 4 > this.bottom - 4)
+        {
+            this.scrollBy(
+                    rowTop + this.slotHeight - 4 - (this.bottom - 4));
+        }
+    }
+
+    public GuiButton getControllerButton(int ordinal, int buttonIndex)
+    {
+        int index = this.getControllerListIndex(ordinal);
+
+        if (index < 0 || !(this.listEntries[index] instanceof GuiKeyBindingList.KeyEntry))
+        {
+            return null;
+        }
+
+        GuiKeyBindingList.KeyEntry entry =
+                (GuiKeyBindingList.KeyEntry)this.listEntries[index];
+
+        return buttonIndex == 0
+                ? entry.btnChangeKeyBinding
+                : entry.btnReset;
+    }
+
+    public int getControllerButtonX(int buttonIndex)
+    {
+        int rowX = this.left + this.width / 2
+                - this.getListWidth() / 2 + 2;
+
+        return buttonIndex == 0
+                ? rowX + 105 + 37
+                : rowX + 190 + 25;
+    }
+
+    public int getControllerButtonY(int ordinal)
+    {
+        int index = this.getControllerListIndex(ordinal);
+
+        if (index < 0)
+        {
+            return this.top + 10;
+        }
+
+        return this.top + 4
+                - (int)this.amountScrolled
+                + index * this.slotHeight
+                + this.headerPadding + 10;
     }
 }

@@ -45,4 +45,14 @@ public class SPacketUnloadChunk implements Packet<INetHandlerPlayClient>
     {
         handler.processChunkUnload(this);
     }
+
+    public int getX()
+    {
+        return this.x;
+    }
+
+    public int getZ()
+    {
+        return this.z;
+    }
 }

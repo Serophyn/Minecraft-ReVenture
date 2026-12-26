@@ -11,6 +11,16 @@ public class CPacketCreativeInventoryAction implements Packet<INetHandlerPlaySer
     private int slotId;
     private ItemStack stack;
 
+    public CPacketCreativeInventoryAction()
+    {
+    }
+
+    public CPacketCreativeInventoryAction(int slotIdIn, ItemStack stackIn)
+    {
+        this.slotId = slotIdIn;
+        this.stack = stackIn != null ? stackIn.copy() : null;
+    }
+
     /**
      * Passes this Packet on to the NetHandler for processing.
      */

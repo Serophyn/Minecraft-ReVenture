@@ -22,19 +22,12 @@ public class ContainerRepair extends Container
     private static final Logger LOGGER = LogManager.getLogger();
 
     /** Here comes out item you merged and/or renamed. */
-    private final IInventory outputSlot = new InventoryCraftResult();
+    private final IInventory outputSlot;
 
     /**
      * The 2slots where you put your items in that you want to merge and/or rename.
      */
-    private final IInventory inputSlots = new InventoryBasic("Repair", true, 2)
-    {
-        public void markDirty()
-        {
-            super.markDirty();
-            ContainerRepair.this.onCraftMatrixChanged(this);
-        }
-    };
+    private final IInventory inputSlots;
     private final World theWorld;
     private final BlockPos selfPosition;
 
@@ -48,8 +41,22 @@ public class ContainerRepair extends Container
     /** The player that has this container open. */
     private final EntityPlayer thePlayer;
 
+    public ContainerRepair(InventoryPlayer playerInventory, World worldIn, EntityPlayer player)
+    {
+        this(playerInventory, worldIn, BlockPos.ORIGIN, player);
+    }
+
     public ContainerRepair(InventoryPlayer playerInventory, final World worldIn, final BlockPos blockPosIn, EntityPlayer player)
     {
+        this.outputSlot = new InventoryCraftResult();
+        this.inputSlots = new InventoryBasic("Repair", true, 2)
+        {
+            public void markDirty()
+            {
+                super.markDirty();
+                ContainerRepair.this.onCraftMatrixChanged(this);
+            }
+        };
         this.selfPosition = blockPosIn;
         this.theWorld = worldIn;
         this.thePlayer = player;
@@ -351,6 +358,14 @@ public class ContainerRepair extends Container
     {
         super.addListener(listener);
         listener.sendProgressBarUpdate(this, 0, this.maximumCost);
+    }
+
+    public void updateProgressBar(int id, int data)
+    {
+        if (id == 0)
+        {
+            this.maximumCost = data;
+        }
     }
 
     /**

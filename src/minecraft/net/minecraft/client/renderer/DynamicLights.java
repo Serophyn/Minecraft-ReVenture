@@ -24,6 +24,9 @@ public class DynamicLights
     /** Flattened as x, y, z, level per source. Replaced as a whole, because chunk rebuild threads read it. */
     private static volatile int[] sourceData = new int[0];
 
+    /** Ticks since the lit area was last redrawn. */
+    private static int sinceUpdate;
+
     /** Called every client tick. */
     public static void tick(Minecraft mc)
     {
@@ -72,8 +75,24 @@ public class DynamicLights
             after[i] = list.get(i).intValue();
         }
 
-        if (!Arrays.equals(before, after))
+        ++sinceUpdate;
+
+        /* Redrawing chunks is the costly part, so do it less often the faster the player is moving */
+        double speed = 0.0D;
+
+        if (mc.thePlayer != null)
         {
+            double dx = mc.thePlayer.posX - mc.thePlayer.prevPosX;
+            double dy = mc.thePlayer.posY - mc.thePlayer.prevPosY;
+            double dz = mc.thePlayer.posZ - mc.thePlayer.prevPosZ;
+            speed = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+
+        int wait = speed > 0.6D ? 8 : (speed > 0.25D ? 4 : 2);
+
+        if (sinceUpdate >= wait && !Arrays.equals(before, after))
+        {
+            sinceUpdate = 0;
             sourceData = after;
             mark(mc, before, after);
             mark(mc, after, before);

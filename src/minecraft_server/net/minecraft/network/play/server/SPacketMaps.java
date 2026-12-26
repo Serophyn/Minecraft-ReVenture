@@ -6,6 +6,7 @@ import net.minecraft.network.Packet;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.INetHandlerPlayClient;
 import net.minecraft.util.math.Vec4b;
+import net.minecraft.world.storage.MapData;
 
 public class SPacketMaps implements Packet<INetHandlerPlayClient>
 {
@@ -105,5 +106,34 @@ public class SPacketMaps implements Packet<INetHandlerPlayClient>
     public void processPacket(INetHandlerPlayClient handler)
     {
         handler.handleMaps(this);
+    }
+
+    public int getMapId()
+    {
+        return this.mapId;
+    }
+
+    /**
+     * Sets new MapData from the packet to given MapData param
+     */
+    public void setMapdataTo(MapData mapdataIn)
+    {
+        mapdataIn.scale = this.mapScale;
+        mapdataIn.trackingPosition = this.trackingPosition;
+        mapdataIn.mapDecorations.clear();
+
+        for (int i = 0; i < this.icons.length; ++i)
+        {
+            Vec4b vec4b = this.icons[i];
+            mapdataIn.mapDecorations.put("icon-" + i, vec4b);
+        }
+
+        for (int j = 0; j < this.columns; ++j)
+        {
+            for (int k = 0; k < this.rows; ++k)
+            {
+                mapdataIn.colors[this.minX + j + (this.minZ + k) * 128] = this.mapDataBytes[j + k * this.columns];
+            }
+        }
     }
 }

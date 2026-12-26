@@ -48,4 +48,9 @@ public class SPacketLoginSuccess implements Packet<INetHandlerLoginClient>
     {
         handler.handleLoginSuccess(this);
     }
+
+    public GameProfile getProfile()
+    {
+        return this.profile;
+    }
 }

@@ -15,6 +15,11 @@ public enum EnumHandSide
         this.handName = nameIn;
     }
 
+    public EnumHandSide opposite()
+    {
+        return this == LEFT ? RIGHT : LEFT;
+    }
+
     public String toString()
     {
         return this.handName.getUnformattedText();

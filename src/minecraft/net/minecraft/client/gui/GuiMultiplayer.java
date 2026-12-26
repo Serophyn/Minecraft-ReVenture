@@ -422,6 +422,38 @@ public class GuiMultiplayer extends GuiScreen implements GuiYesNoCallback
         }
     }
 
+    public int getControllerSelectedServer()
+    {
+        int i = this.serverListSelector.getSelected();
+        return i < this.serverListSelector.getSize() ? i : -1;
+    }
+
+    /** The next server row below (step 1) or above (step -1), skipping the "scanning" line. -1 if there is none. */
+    public int getControllerServerRow(int from, int step)
+    {
+        for (int i = from + step; i >= 0 && i < this.serverListSelector.getSize(); i += step)
+        {
+            if (!(this.serverListSelector.getListEntry(i) instanceof ServerListEntryLanScan))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /** Selects a server for the controller and returns the height of its row on screen. */
+    public int controllerSelectServer(int index)
+    {
+        this.selectServer(index);
+        return this.serverListSelector.controllerShowRow(index);
+    }
+
+    public int getControllerPlayX()
+    {
+        return this.serverListSelector.controllerPlayX();
+    }
+
     public ServerPinger getOldServerPinger()
     {
         return this.oldServerPinger;

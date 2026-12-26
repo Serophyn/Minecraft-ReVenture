@@ -62,6 +62,8 @@ import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec2f;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
@@ -235,6 +237,9 @@ public abstract class Entity implements ICommandSender
     public int chunkCoordX;
     public int chunkCoordY;
     public int chunkCoordZ;
+    public long serverPosX;
+    public long serverPosY;
+    public long serverPosZ;
 
     /**
      * Render entity even if it is outside the camera frustum. Only true in EntityFish for now. Used in RenderGlobal:
@@ -367,6 +372,33 @@ public abstract class Entity implements ICommandSender
     }
 
     /**
+     * Keeps moving the entity up so it isn't colliding with blocks and other requirements for this entity to be spawned
+     * (only actually used on players though its also on Entity)
+     */
+    protected void preparePlayerToSpawn()
+    {
+        if (this.worldObj != null)
+        {
+            while (this.posY > 0.0D && this.posY < 256.0D)
+            {
+                this.setPosition(this.posX, this.posY, this.posZ);
+
+                if (this.worldObj.getCollisionBoxes(this, this.getEntityBoundingBox()).isEmpty())
+                {
+                    break;
+                }
+
+                ++this.posY;
+            }
+
+            this.motionX = 0.0D;
+            this.motionY = 0.0D;
+            this.motionZ = 0.0D;
+            this.rotationPitch = 0.0F;
+        }
+    }
+
+    /**
      * Will get destroyed next tick.
      */
     public void setDead()
@@ -421,6 +453,26 @@ public abstract class Entity implements ICommandSender
         float f = this.width / 2.0F;
         float f1 = this.height;
         this.setEntityBoundingBox(new AxisAlignedBB(x - (double)f, y, z - (double)f, x + (double)f, y + (double)f1, z + (double)f));
+    }
+
+    /**
+     * Adds 15% to the entity's yaw and subtracts 15% from the pitch. Clamps pitch from -90 to 90. Both arguments in
+     * degrees.
+     */
+    public void setAngles(float yaw, float pitch)
+    {
+        float f = this.rotationPitch;
+        float f1 = this.rotationYaw;
+        this.rotationYaw = (float)((double)this.rotationYaw + (double)yaw * 0.15D);
+        this.rotationPitch = (float)((double)this.rotationPitch - (double)pitch * 0.15D);
+        this.rotationPitch = MathHelper.clamp_float(this.rotationPitch, -90.0F, 90.0F);
+        this.prevRotationPitch += this.rotationPitch - f;
+        this.prevRotationYaw += this.rotationYaw - f1;
+
+        if (this.ridingEntity != null)
+        {
+            this.ridingEntity.applyOrientationToEntity(this);
+        }
     }
 
     /**
@@ -1350,6 +1402,21 @@ public abstract class Entity implements ICommandSender
         }
     }
 
+    public int getBrightnessForRender(float partialTicks)
+    {
+        BlockPos.MutableBlockPos blockpos$mutableblockpos = new BlockPos.MutableBlockPos(MathHelper.floor_double(this.posX), 0, MathHelper.floor_double(this.posZ));
+
+        if (this.worldObj.isBlockLoaded(blockpos$mutableblockpos))
+        {
+            blockpos$mutableblockpos.setY(MathHelper.floor_double(this.posY + (double)this.getEyeHeight()));
+            return this.worldObj.getCombinedLight(blockpos$mutableblockpos, 0);
+        }
+        else
+        {
+            return 0;
+        }
+    }
+
     /**
      * Gets how bright this entity is.
      */
@@ -1603,6 +1670,30 @@ public abstract class Entity implements ICommandSender
         return new Vec3d((double)(f1 * f2), (double)f3, (double)(f * f2));
     }
 
+    public Vec3d getPositionEyes(float partialTicks)
+    {
+        if (partialTicks == 1.0F)
+        {
+            return new Vec3d(this.posX, this.posY + (double)this.getEyeHeight(), this.posZ);
+        }
+        else
+        {
+            double d0 = this.prevPosX + (this.posX - this.prevPosX) * (double)partialTicks;
+            double d1 = this.prevPosY + (this.posY - this.prevPosY) * (double)partialTicks + (double)this.getEyeHeight();
+            double d2 = this.prevPosZ + (this.posZ - this.prevPosZ) * (double)partialTicks;
+            return new Vec3d(d0, d1, d2);
+        }
+    }
+
+    @Nullable
+    public RayTraceResult rayTrace(double blockReachDistance, float partialTicks)
+    {
+        Vec3d vec3d = this.getPositionEyes(partialTicks);
+        Vec3d vec3d1 = this.getLook(partialTicks);
+        Vec3d vec3d2 = vec3d.addVector(vec3d1.xCoord * blockReachDistance, vec3d1.yCoord * blockReachDistance, vec3d1.zCoord * blockReachDistance);
+        return this.worldObj.rayTraceBlocks(vec3d, vec3d2, false, false, true);
+    }
+
     /**
      * Returns true if other Entities should be prevented from moving through this Entity.
      */
@@ -1624,6 +1715,31 @@ public abstract class Entity implements ICommandSender
      */
     public void addToPlayerScore(Entity entityIn, int amount)
     {
+    }
+
+    public boolean isInRangeToRender3d(double x, double y, double z)
+    {
+        double d0 = this.posX - x;
+        double d1 = this.posY - y;
+        double d2 = this.posZ - z;
+        double d3 = d0 * d0 + d1 * d1 + d2 * d2;
+        return this.isInRangeToRenderDist(d3);
+    }
+
+    /**
+     * Checks if the entity is in range to render.
+     */
+    public boolean isInRangeToRenderDist(double distance)
+    {
+        double d0 = this.getEntityBoundingBox().getAverageEdgeLength();
+
+        if (Double.isNaN(d0))
+        {
+            d0 = 1.0D;
+        }
+
+        d0 = d0 * 64.0D * renderDistanceWeight;
+        return distance < d0 * d0;
     }
 
     /**
@@ -2037,6 +2153,13 @@ public abstract class Entity implements ICommandSender
     }
 
     /**
+     * Applies this entity's orientation (pitch/yaw) to another entity. Used to update passenger orientation.
+     */
+    public void applyOrientationToEntity(Entity entityToUpdate)
+    {
+    }
+
+    /**
      * Returns the Y Offset of this entity.
      */
     public double getYOffset()
@@ -2136,6 +2259,15 @@ public abstract class Entity implements ICommandSender
         return this.getPassengers().size() < 1;
     }
 
+    /**
+     * Set the position and rotation values directly without any clamping.
+     */
+    public void setPositionAndRotationDirect(double x, double y, double z, float yaw, float pitch, int posRotationIncrements, boolean teleport)
+    {
+        this.setPosition(x, y, z);
+        this.setRotation(yaw, pitch);
+    }
+
     public float getCollisionBorderSize()
     {
         return 0.0F;
@@ -2147,6 +2279,17 @@ public abstract class Entity implements ICommandSender
     public Vec3d getLookVec()
     {
         return null;
+    }
+
+    public Vec2f func_189653_aC()
+    {
+        Vec2f vec2f = new Vec2f(this.rotationPitch, this.rotationYaw);
+        return vec2f;
+    }
+
+    public Vec3d func_189651_aD()
+    {
+        return Vec3d.func_189984_a(this.func_189653_aC());
     }
 
     /**
@@ -2183,6 +2326,27 @@ public abstract class Entity implements ICommandSender
     public int getPortalCooldown()
     {
         return 300;
+    }
+
+    /**
+     * Updates the velocity of the entity to a new value.
+     */
+    public void setVelocity(double x, double y, double z)
+    {
+        this.motionX = x;
+        this.motionY = y;
+        this.motionZ = z;
+    }
+
+    public void handleStatusUpdate(byte id)
+    {
+    }
+
+    /**
+     * Setups the entity to do the hurt animation. Only used by packets in multiplayer.
+     */
+    public void performHurtAnimation()
+    {
     }
 
     public Iterable<ItemStack> getHeldEquipment()
@@ -2276,6 +2440,24 @@ public abstract class Entity implements ICommandSender
     public boolean isInvisible()
     {
         return this.getFlag(5);
+    }
+
+    /**
+     * Only used by renderer in EntityLivingBase subclasses.
+     * Determines if an entity is visible or not to a specfic player, if the entity is normally invisible.
+     * For EntityLivingBase subclasses, returning false when invisible will render the entity semitransparent.
+     */
+    public boolean isInvisibleToPlayer(EntityPlayer player)
+    {
+        if (player.isSpectator())
+        {
+            return false;
+        }
+        else
+        {
+            Team team = this.getTeam();
+            return team != null && player != null && player.getTeam() == team && team.getSeeFriendlyInvisiblesEnabled() ? false : this.isInvisible();
+        }
     }
 
     @Nullable
@@ -2728,6 +2910,14 @@ public abstract class Entity implements ICommandSender
         });
     }
 
+    /**
+     * Return whether this entity should be rendered as on fire.
+     */
+    public boolean canRenderOnFire()
+    {
+        return this.isBurning();
+    }
+
     public void setUniqueId(UUID uniqueIdIn)
     {
         this.entityUniqueID = uniqueIdIn;
@@ -2747,6 +2937,16 @@ public abstract class Entity implements ICommandSender
     public boolean isPushedByWater()
     {
         return true;
+    }
+
+    public static double getRenderDistanceWeight()
+    {
+        return renderDistanceWeight;
+    }
+
+    public static void setRenderDistanceWeight(double renderDistWeight)
+    {
+        renderDistanceWeight = renderDistWeight;
     }
 
     /**
@@ -2801,6 +3001,11 @@ public abstract class Entity implements ICommandSender
         this.worldObj.updateEntityWithOptionalForce(this, false);
     }
 
+    public boolean getAlwaysRenderNameTagForRender()
+    {
+        return this.getAlwaysRenderNameTag();
+    }
+
     public void notifyDataManagerChange(DataParameter<?> key)
     {
     }
@@ -2845,6 +3050,15 @@ public abstract class Entity implements ICommandSender
     public AxisAlignedBB getEntityBoundingBox()
     {
         return this.boundingBox;
+    }
+
+    /**
+     * Gets the bounding box of this Entity, adjusted to take auxiliary entities into account (e.g. the tile contained
+     * by a minecart, such as a command block).
+     */
+    public AxisAlignedBB getRenderBoundingBox()
+    {
+        return this.getEntityBoundingBox();
     }
 
     public void setEntityBoundingBox(AxisAlignedBB bb)

@@ -55,4 +55,14 @@ public class SPacketTimeUpdate implements Packet<INetHandlerPlayClient>
     {
         handler.handleTimeUpdate(this);
     }
+
+    public long getTotalWorldTime()
+    {
+        return this.totalWorldTime;
+    }
+
+    public long getWorldTime()
+    {
+        return this.worldTime;
+    }
 }

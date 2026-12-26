@@ -87,6 +87,11 @@ public class EntityMinecartMobSpawner extends EntityMinecart
         this.mobSpawnerLogic.func_189530_b(compound);
     }
 
+    public void handleStatusUpdate(byte id)
+    {
+        this.mobSpawnerLogic.setDelayToMin(id);
+    }
+
     /**
      * Called to update the entity's position/logic.
      */

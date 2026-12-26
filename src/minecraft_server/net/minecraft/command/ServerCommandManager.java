@@ -58,6 +58,7 @@ public class ServerCommandManager extends CommandHandler implements ICommandList
         this.registerCommand(new CommandEnchant());
         this.registerCommand(new CommandParticle());
         this.registerCommand(new CommandEmote());
+        this.registerCommand(new CommandColor());
         this.registerCommand(new CommandShowSeed());
         this.registerCommand(new CommandHelp());
         this.registerCommand(new CommandDebug());
@@ -86,6 +87,7 @@ public class ServerCommandManager extends CommandHandler implements ICommandList
         this.registerCommand(new CommandTitle());
         this.registerCommand(new CommandEntityData());
         this.registerCommand(new CommandStopSound());
+        this.registerCommand(new CommandTick());
 
         if (serverIn.isDedicatedServer())
         {

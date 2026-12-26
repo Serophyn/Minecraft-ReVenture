@@ -619,6 +619,11 @@ public class EntityWither extends EntityMob implements IRangedAttackMob
         this.entityAge = 0;
     }
 
+    public int getBrightnessForRender(float partialTicks)
+    {
+        return 15728880;
+    }
+
     public void fall(float distance, float damageMultiplier)
     {
     }
@@ -637,6 +642,16 @@ public class EntityWither extends EntityMob implements IRangedAttackMob
         this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.6000000238418579D);
         this.getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(40.0D);
         this.getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(4.0D);
+    }
+
+    public float getHeadYRotation(int p_82207_1_)
+    {
+        return this.yRotationHeads[p_82207_1_];
+    }
+
+    public float getHeadXRotation(int p_82210_1_)
+    {
+        return this.xRotationHeads[p_82210_1_];
     }
 
     public int getInvulTime()

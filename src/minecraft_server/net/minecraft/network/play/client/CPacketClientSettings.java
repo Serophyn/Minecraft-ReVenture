@@ -16,6 +16,20 @@ public class CPacketClientSettings implements Packet<INetHandlerPlayServer>
     private int modelPartFlags;
     private EnumHandSide mainHand;
 
+    public CPacketClientSettings()
+    {
+    }
+
+    public CPacketClientSettings(String langIn, int renderDistanceIn, EntityPlayer.EnumChatVisibility chatVisibilityIn, boolean chatColorsIn, int modelPartsIn, EnumHandSide mainHandIn)
+    {
+        this.lang = langIn;
+        this.view = renderDistanceIn;
+        this.chatVisibility = chatVisibilityIn;
+        this.enableColors = chatColorsIn;
+        this.modelPartFlags = modelPartsIn;
+        this.mainHand = mainHandIn;
+    }
+
     /**
      * Reads the raw packet data from the data stream.
      */

@@ -93,6 +93,19 @@ public class BlockStateContainer implements IBlockStatePaletteResizer
         return iblockstate == null ? AIR_BLOCK_STATE : iblockstate;
     }
 
+    public void read(PacketBuffer buf)
+    {
+        int i = buf.readByte();
+
+        if (this.bits != i)
+        {
+            this.setBits(i);
+        }
+
+        this.palette.read(buf);
+        buf.readLongArray(this.storage.getBackingLongArray());
+    }
+
     public void write(PacketBuffer buf)
     {
         buf.writeByte(this.bits);

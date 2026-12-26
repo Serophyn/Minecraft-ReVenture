@@ -1,10 +1,13 @@
 package net.minecraft.block;
 
-import com.google.common.collect.Sets;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+
 import javax.annotation.Nullable;
+
+import com.google.common.collect.Sets;
+
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
@@ -24,6 +27,7 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.stats.StatList;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -178,6 +182,16 @@ public class Block
     public int getLightOpacity(IBlockState state)
     {
         return this.lightOpacity;
+    }
+
+    @Deprecated
+
+    /**
+     * Used in the renderer to apply ambient occlusion
+     */
+    public boolean isTranslucent(IBlockState state)
+    {
+        return this.translucent;
     }
 
     @Deprecated
@@ -441,12 +455,92 @@ public class Block
         return FULL_BLOCK_AABB;
     }
 
+    @Deprecated
+    public int getPackedLightmapCoords(IBlockState state, IBlockAccess source, BlockPos pos)
+    {
+        int i = source.getCombinedLight(pos, state.getLightValue());
+
+        if (i == 0 && state.getBlock() instanceof BlockSlab)
+        {
+            pos = pos.down();
+            state = source.getBlockState(pos);
+            return source.getCombinedLight(pos, state.getLightValue());
+        }
+        else
+        {
+            return i;
+        }
+    }
+
+    @Deprecated
+    public boolean shouldSideBeRendered(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side)
+    {
+        AxisAlignedBB axisalignedbb = blockState.getBoundingBox(blockAccess, pos);
+
+        switch (side)
+        {
+            case DOWN:
+                if (axisalignedbb.minY > 0.0D)
+                {
+                    return true;
+                }
+
+                break;
+
+            case UP:
+                if (axisalignedbb.maxY < 1.0D)
+                {
+                    return true;
+                }
+
+                break;
+
+            case NORTH:
+                if (axisalignedbb.minZ > 0.0D)
+                {
+                    return true;
+                }
+
+                break;
+
+            case SOUTH:
+                if (axisalignedbb.maxZ < 1.0D)
+                {
+                    return true;
+                }
+
+                break;
+
+            case WEST:
+                if (axisalignedbb.minX > 0.0D)
+                {
+                    return true;
+                }
+
+                break;
+
+            case EAST:
+                if (axisalignedbb.maxX < 1.0D)
+                {
+                    return true;
+                }
+        }
+
+        return !blockAccess.getBlockState(pos.offset(side)).isOpaqueCube();
+    }
+
     /**
      * Whether this Block is solid on the given Side
      */
     public boolean isBlockSolid(IBlockAccess worldIn, BlockPos pos, EnumFacing side)
     {
         return worldIn.getBlockState(pos).getMaterial().isSolid();
+    }
+
+    @Deprecated
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World worldIn, BlockPos pos)
+    {
+        return state.getBoundingBox(worldIn, pos).offset(pos);
     }
 
     @Deprecated
@@ -508,6 +602,10 @@ public class Block
     }
 
     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand)
+    {
+    }
+
+    public void randomDisplayTick(IBlockState stateIn, World worldIn, BlockPos pos, Random rand)
     {
     }
 
@@ -675,6 +773,11 @@ public class Block
      */
     public void onBlockDestroyedByExplosion(World worldIn, BlockPos pos, Explosion explosionIn)
     {
+    }
+
+    public BlockRenderLayer getBlockLayer()
+    {
+        return BlockRenderLayer.SOLID;
     }
 
     public boolean canReplace(World worldIn, BlockPos pos, EnumFacing side, @Nullable ItemStack stack)
@@ -873,6 +976,12 @@ public class Block
         return this.blockMaterial.getMobilityFlag();
     }
 
+    @Deprecated
+    public float getAmbientOcclusionLightValue(IBlockState state)
+    {
+        return state.isBlockNormalCube() ? 0.2F : 1.0F;
+    }
+
     /**
      * Block's chance to react to a living entity falling on it.
      */
@@ -894,6 +1003,22 @@ public class Block
     public ItemStack getItem(World worldIn, BlockPos pos, IBlockState state)
     {
         return new ItemStack(Item.getItemFromBlock(this), 1, this.damageDropped(state));
+    }
+
+    /**
+     * returns a list of blocks with the same ID, but different meta (eg: wood returns 4 blocks)
+     */
+    public void getSubBlocks(Item itemIn, CreativeTabs tab, List<ItemStack> list)
+    {
+        list.add(new ItemStack(itemIn));
+    }
+
+    /**
+     * Returns the CreativeTab to display the given block on.
+     */
+    public CreativeTabs getCreativeTabToDisplayOn()
+    {
+        return this.displayOnCreativeTab;
     }
 
     public Block setCreativeTab(CreativeTabs tab)
@@ -966,6 +1091,14 @@ public class Block
     public final IBlockState getDefaultState()
     {
         return this.defaultBlockState;
+    }
+
+    /**
+     * Get the OffsetType for this Block. Determines if the model is rendered slightly offset.
+     */
+    public Block.EnumOffsetType getOffsetType()
+    {
+        return Block.EnumOffsetType.NONE;
     }
 
     public SoundType getSoundType()
@@ -1075,6 +1208,8 @@ public class Block
         registerBlock(85, "fence", (new BlockFence(Material.WOOD, BlockPlanks.EnumType.OAK.getMapColor())).setHardness(2.0F).setResistance(5.0F).setSoundType(SoundType.WOOD).setUnlocalizedName("fence"));
         Block block7 = (new BlockPumpkin()).setHardness(1.0F).setSoundType(SoundType.WOOD).setUnlocalizedName("pumpkin");
         registerBlock(86, "pumpkin", block7);
+        Block wholePumpkin = (new BlockWholePumpkin()).setHardness(1.0F).setSoundType(SoundType.WOOD).setUnlocalizedName("wholePumpkin");
+        registerBlock(228, "whole_pumpkin", wholePumpkin);
         registerBlock(87, "netherrack", (new BlockNetherrack()).setHardness(0.4F).setSoundType(SoundType.STONE).setUnlocalizedName("hellrock"));
         registerBlock(88, "soul_sand", (new BlockSoulSand()).setHardness(0.5F).setSoundType(SoundType.SAND).setUnlocalizedName("hellsand"));
         registerBlock(89, "glowstone", (new BlockGlowstone(Material.GLASS)).setHardness(0.3F).setSoundType(SoundType.GLASS).setLightLevel(1.0F).setUnlocalizedName("lightgem"));
@@ -1094,7 +1229,7 @@ public class Block
         registerBlock(102, "glass_pane", (new BlockPane(Material.GLASS, false)).setHardness(0.3F).setSoundType(SoundType.GLASS).setUnlocalizedName("thinGlass"));
         Block block9 = (new BlockMelon()).setHardness(1.0F).setSoundType(SoundType.WOOD).setUnlocalizedName("melon");
         registerBlock(103, "melon_block", block9);
-        registerBlock(104, "pumpkin_stem", (new BlockStem(block7)).setHardness(0.0F).setSoundType(SoundType.WOOD).setUnlocalizedName("pumpkinStem"));
+        registerBlock(104, "pumpkin_stem", (new BlockStem(wholePumpkin)).setHardness(0.0F).setSoundType(SoundType.WOOD).setUnlocalizedName("pumpkinStem"));
         registerBlock(105, "melon_stem", (new BlockStem(block9)).setHardness(0.0F).setSoundType(SoundType.WOOD).setUnlocalizedName("pumpkinStem"));
         registerBlock(106, "vine", (new BlockVine()).setHardness(0.2F).setSoundType(SoundType.PLANT).setUnlocalizedName("vine"));
         registerBlock(107, "fence_gate", (new BlockFenceGate(BlockPlanks.EnumType.OAK)).setHardness(2.0F).setResistance(5.0F).setSoundType(SoundType.WOOD).setUnlocalizedName("fenceGate"));
@@ -1214,6 +1349,16 @@ public class Block
         registerBlock(216, "bone_block", (new BlockBone()).setUnlocalizedName("boneBlock"));
         registerBlock(217, "structure_void", (new BlockStructureVoid()).setUnlocalizedName("structureVoid"));
         registerBlock(255, "structure_block", (new BlockStructure()).setBlockUnbreakable().setResistance(6000000.0F).setUnlocalizedName("structureBlock"));
+        registerBlock(218, "berry_bush", (new BlockBerryBush(true)).setUnlocalizedName("berryBush"));
+        registerBlock(219, "berry_bush_bare", (new BlockBerryBush(false)).setUnlocalizedName("berryBushBare"));
+        registerBlock(220, "bush", (new BlockSimpleBush()).setUnlocalizedName("bush"));
+        registerBlock(221, "copper_ore", (new BlockModOre(false)).setUnlocalizedName("oreCopper"));
+        registerBlock(222, "ruby_ore", (new BlockModOre(true)).setUnlocalizedName("oreRuby"));
+        registerBlock(224, "copper_rail", (new BlockRailPowered()).setHardness(0.7F).setSoundType(SoundType.METAL).setUnlocalizedName("copperRail"));
+        registerBlock(225, "color_redstone_lamp", (new BlockColoredLamp(false)).setHardness(0.3F).setSoundType(SoundType.GLASS).setUnlocalizedName("coloredLamp").setCreativeTab(CreativeTabs.REDSTONE));
+        registerBlock(226, "lit_color_redstone_lamp", (new BlockColoredLamp(true)).setHardness(0.3F).setSoundType(SoundType.GLASS).setUnlocalizedName("coloredLamp"));
+        registerBlock(223, "lantern", (new BlockLantern()).setUnlocalizedName("lantern").setCreativeTab(CreativeTabs.DECORATIONS));
+        registerBlock(227, "campfire", (new BlockCampfire()).setUnlocalizedName("campfire"));
         REGISTRY.validateKey();
 
         for (Block block15 : REGISTRY)
@@ -1271,5 +1416,12 @@ public class Block
     private static void registerBlock(int id, String textualID, Block block_)
     {
         registerBlock(id, new ResourceLocation(textualID), block_);
+    }
+
+    public static enum EnumOffsetType
+    {
+        NONE,
+        XZ,
+        XYZ;
     }
 }

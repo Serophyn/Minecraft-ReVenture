@@ -13,6 +13,10 @@ public class GuiVideoSettings extends GuiScreen
     protected String screenTitle = "Video Settings";
     private final GameSettings guiGameSettings;
     private GuiListExtended optionsRowList;
+    public GuiOptionsRowList getOptionsRowList()
+    {
+        return (GuiOptionsRowList)this.optionsRowList;
+    }
     private int tab = 0;
 
     /** One name per tab. Add a name here and a row in TAB_OPTIONS to add a tab. */

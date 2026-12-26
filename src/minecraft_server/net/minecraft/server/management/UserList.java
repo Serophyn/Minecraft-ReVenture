@@ -1,5 +1,8 @@
 package net.minecraft.server.management;
 
+import java.io.BufferedReader;
+import java.io.FileNotFoundException;
+import java.io.Reader;
 import com.google.common.base.Charsets;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
@@ -13,12 +16,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
-import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.Reader;
 import java.io.Writer;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -70,11 +70,6 @@ public class UserList<K, V extends UserListEntry<K>>
         this.lanServer = state;
     }
 
-    public File getSaveFile()
-    {
-        return this.saveFile;
-    }
-
     /**
      * Adds an entry to the list
      */
@@ -117,11 +112,6 @@ public class UserList<K, V extends UserListEntry<K>>
         return (String[])this.values.keySet().toArray(new String[this.values.size()]);
     }
 
-    public boolean isEmpty()
-    {
-        return this.values.size() < 1;
-    }
-
     /**
      * Gets the key value for the given object
      */
@@ -158,7 +148,7 @@ public class UserList<K, V extends UserListEntry<K>>
 
     protected UserListEntry<K> createEntry(JsonObject entryData)
     {
-        return new UserListEntry((Object)null, entryData);
+        return new UserListEntry(null, entryData);
     }
 
     protected Map<String, V> getValues()
@@ -181,6 +171,43 @@ public class UserList<K, V extends UserListEntry<K>>
         {
             IOUtils.closeQuietly((Writer)bufferedwriter);
         }
+    }
+
+    class Serializer implements JsonDeserializer<UserListEntry<K>>, JsonSerializer<UserListEntry<K>>
+    {
+        private Serializer()
+        {
+        }
+
+        public JsonElement serialize(UserListEntry<K> p_serialize_1_, Type p_serialize_2_, JsonSerializationContext p_serialize_3_)
+        {
+            JsonObject jsonobject = new JsonObject();
+            p_serialize_1_.onSerialization(jsonobject);
+            return jsonobject;
+        }
+
+        public UserListEntry<K> deserialize(JsonElement p_deserialize_1_, Type p_deserialize_2_, JsonDeserializationContext p_deserialize_3_) throws JsonParseException
+        {
+            if (p_deserialize_1_.isJsonObject())
+            {
+                JsonObject jsonobject = p_deserialize_1_.getAsJsonObject();
+                return UserList.this.createEntry(jsonobject);
+            }
+            else
+            {
+                return null;
+            }
+        }
+    }
+
+    public File getSaveFile()
+    {
+        return this.saveFile;
+    }
+
+    public boolean isEmpty()
+    {
+        return this.values.size() < 1;
     }
 
     public void readSavedFile() throws IOException, FileNotFoundException
@@ -208,33 +235,6 @@ public class UserList<K, V extends UserListEntry<K>>
                 {
                     this.values.put(this.getObjectKey(userlistentry.getValue()), (V)userlistentry);
                 }
-            }
-        }
-    }
-
-    class Serializer implements JsonDeserializer<UserListEntry<K>>, JsonSerializer<UserListEntry<K>>
-    {
-        private Serializer()
-        {
-        }
-
-        public JsonElement serialize(UserListEntry<K> p_serialize_1_, Type p_serialize_2_, JsonSerializationContext p_serialize_3_)
-        {
-            JsonObject jsonobject = new JsonObject();
-            p_serialize_1_.onSerialization(jsonobject);
-            return jsonobject;
-        }
-
-        public UserListEntry<K> deserialize(JsonElement p_deserialize_1_, Type p_deserialize_2_, JsonDeserializationContext p_deserialize_3_) throws JsonParseException
-        {
-            if (p_deserialize_1_.isJsonObject())
-            {
-                JsonObject jsonobject = p_deserialize_1_.getAsJsonObject();
-                return UserList.this.createEntry(jsonobject);
-            }
-            else
-            {
-                return null;
             }
         }
     }

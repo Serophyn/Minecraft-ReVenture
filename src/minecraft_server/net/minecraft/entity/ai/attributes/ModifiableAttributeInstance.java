@@ -1,5 +1,6 @@
 package net.minecraft.entity.ai.attributes;
 
+import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import java.util.Collection;
@@ -148,6 +149,19 @@ public class ModifiableAttributeInstance implements IAttributeInstance
         if (attributemodifier != null)
         {
             this.removeModifier(attributemodifier);
+        }
+    }
+
+    public void removeAllModifiers()
+    {
+        Collection<AttributeModifier> collection = this.getModifiers();
+
+        if (collection != null)
+        {
+            for (AttributeModifier attributemodifier : Lists.newArrayList(collection))
+            {
+                this.removeModifier(attributemodifier);
+            }
         }
     }
 

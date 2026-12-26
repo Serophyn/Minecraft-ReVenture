@@ -261,7 +261,7 @@ public class GuiStats extends GuiScreen implements IProgressMeter
 
         protected void drawListHeader(int insideLeft, int insideTop, Tessellator tessellatorIn)
         {
-            if (!Mouse.isButtonDown(0))
+            if (!net.minecraft.client.controller.ControllerSupport.isButtonDown(0))
             {
                 this.headerPressed = -1;
             }

@@ -21,32 +21,42 @@ import net.minecraft.world.World;
 public class ContainerEnchantment extends Container
 {
     /** SlotEnchantmentTable object with ItemStack to be enchanted */
-    public IInventory tableInventory = new InventoryBasic("Enchant", true, 2)
-    {
-        public int getInventoryStackLimit()
-        {
-            return 64;
-        }
-        public void markDirty()
-        {
-            super.markDirty();
-            ContainerEnchantment.this.onCraftMatrixChanged(this);
-        }
-    };
+    public IInventory tableInventory;
 
     /** current world (for bookshelf counting) */
     private final World worldPointer;
     private final BlockPos position;
-    private final Random rand = new Random();
+    private final Random rand;
     public int xpSeed;
 
     /** 3-member array storing the enchantment levels of each slot */
-    public int[] enchantLevels = new int[3];
-    public int[] enchantClue = new int[] { -1, -1, -1};
-    public int[] worldClue = new int[] { -1, -1, -1};
+    public int[] enchantLevels;
+    public int[] enchantClue;
+    public int[] worldClue;
+
+    public ContainerEnchantment(InventoryPlayer playerInv, World worldIn)
+    {
+        this(playerInv, worldIn, BlockPos.ORIGIN);
+    }
 
     public ContainerEnchantment(InventoryPlayer playerInv, World worldIn, BlockPos pos)
     {
+        this.tableInventory = new InventoryBasic("Enchant", true, 2)
+        {
+            public int getInventoryStackLimit()
+            {
+                return 64;
+            }
+            public void markDirty()
+            {
+                super.markDirty();
+                ContainerEnchantment.this.onCraftMatrixChanged(this);
+            }
+        };
+        this.rand = new Random();
+        this.enchantLevels = new int[3];
+        this.enchantClue = new int[] { -1, -1, -1};
+        this.worldClue = new int[] { -1, -1, -1};
         this.worldPointer = worldIn;
         this.position = pos;
         this.xpSeed = playerInv.player.getXPSeed();
@@ -114,6 +124,30 @@ public class ContainerEnchantment extends Container
         {
             IContainerListener icontainerlistener = (IContainerListener)this.listeners.get(i);
             this.broadcastData(icontainerlistener);
+        }
+    }
+
+    public void updateProgressBar(int id, int data)
+    {
+        if (id >= 0 && id <= 2)
+        {
+            this.enchantLevels[id] = data;
+        }
+        else if (id == 3)
+        {
+            this.xpSeed = data;
+        }
+        else if (id >= 4 && id <= 6)
+        {
+            this.enchantClue[id - 4] = data;
+        }
+        else if (id >= 7 && id <= 9)
+        {
+            this.worldClue[id - 7] = data;
+        }
+        else
+        {
+            super.updateProgressBar(id, data);
         }
     }
 
@@ -241,6 +275,7 @@ public class ContainerEnchantment extends Container
                 if (list != null)
                 {
                     playerIn.removeExperienceLevel(i);
+                    playerIn.addStat(net.minecraft.stats.AchievementList.ENCHANTMENTS);
 
                     if (flag)
                     {
@@ -298,6 +333,12 @@ public class ContainerEnchantment extends Container
         }
 
         return list;
+    }
+
+    public int getLapisAmount()
+    {
+        ItemStack itemstack = this.tableInventory.getStackInSlot(1);
+        return itemstack == null ? 0 : itemstack.stackSize;
     }
 
     /**

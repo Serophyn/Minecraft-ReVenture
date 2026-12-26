@@ -179,6 +179,12 @@ public class ScorePlayerTeam extends Team
         return i;
     }
 
+    public void setFriendlyFlags(int flags)
+    {
+        this.setAllowFriendlyFire((flags & 1) > 0);
+        this.setSeeFriendlyInvisiblesEnabled((flags & 2) > 0);
+    }
+
     public void setChatFormat(TextFormatting format)
     {
         this.chatFormat = format;

@@ -22,6 +22,9 @@ public class PotionEffect implements Comparable<PotionEffect>
 
     /** Whether the potion effect came from a beacon */
     private boolean isAmbient;
+
+    /** True if potion effect duration is at maximum, false otherwise. */
+    private boolean isPotionDurationMax;
     private boolean showParticles;
 
     public PotionEffect(Potion potionIn)
@@ -241,6 +244,19 @@ public class PotionEffect implements Comparable<PotionEffect>
 
             return new PotionEffect(potion, k, j, flag, flag1);
         }
+    }
+
+    /**
+     * Toggle the isPotionDurationMax field.
+     */
+    public void setPotionDurationMax(boolean maxDuration)
+    {
+        this.isPotionDurationMax = maxDuration;
+    }
+
+    public boolean getIsPotionDurationMax()
+    {
+        return this.isPotionDurationMax;
     }
 
     public int compareTo(PotionEffect p_compareTo_1_)

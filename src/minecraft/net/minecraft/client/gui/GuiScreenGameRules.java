@@ -110,6 +110,22 @@ public class GuiScreenGameRules extends GuiScreen
         int pages = (this.ruleNames.length + this.perPage - 1) / this.perPage;
         this.page = Math.max(0, Math.min(this.page, pages - 1));
 
+        /* The bottom buttons go in first so their place in buttonList never changes. GuiScreen keeps looping
+           over the list after a click rebuilds it, so a button that moved later in the list got pressed twice. */
+        int a = this.height - 76;
+        int b = this.height - 52;
+        int c = this.height - 28;
+        this.presetName = new GuiTextField(300, this.fontRendererObj, this.width / 2 - 155, a, 150, 20);
+        this.presetName.setMaxStringLength(32);
+        this.buttonList.add(new GuiButton(1, this.width / 2 + 5, a, 48, 20, "Save"));
+        this.buttonList.add(new GuiButton(2, this.width / 2 + 56, a, 48, 20, "Load"));
+        this.buttonList.add(new GuiButton(3, this.width / 2 + 107, a, 48, 20, "Delete"));
+        this.buttonList.add(new GuiButton(4, this.width / 2 - 155, b, 50, 20, "< Page"));
+        this.buttonList.add(new GuiButton(5, this.width / 2 - 100, b, 200, 20, "Presets: " + (this.presets.isEmpty() ? "none saved" : "click to cycle")));
+        this.buttonList.add(new GuiButton(6, this.width / 2 + 105, b, 50, 20, "Page >"));
+        this.buttonList.add(new GuiButton(7, this.width / 2 - 155, c, 150, 20, "Reset to Defaults"));
+        this.buttonList.add(new GuiButton(0, this.width / 2 + 5, c, 150, 20, "Done"));
+
         for (int i = 0; i < this.perPage; ++i)
         {
             int index = this.page * this.perPage + i;
@@ -136,20 +152,6 @@ public class GuiScreenGameRules extends GuiScreen
                 this.fieldRules.add(rule);
             }
         }
-
-        int a = this.height - 76;
-        int b = this.height - 52;
-        int c = this.height - 28;
-        this.presetName = new GuiTextField(300, this.fontRendererObj, this.width / 2 - 155, a, 150, 20);
-        this.presetName.setMaxStringLength(32);
-        this.buttonList.add(new GuiButton(1, this.width / 2 + 5, a, 48, 20, "Save"));
-        this.buttonList.add(new GuiButton(2, this.width / 2 + 56, a, 48, 20, "Load"));
-        this.buttonList.add(new GuiButton(3, this.width / 2 + 107, a, 48, 20, "Delete"));
-        this.buttonList.add(new GuiButton(4, this.width / 2 - 155, b, 50, 20, "< Page"));
-        this.buttonList.add(new GuiButton(5, this.width / 2 - 100, b, 200, 20, "Presets: " + (this.presets.isEmpty() ? "none saved" : "click to cycle")));
-        this.buttonList.add(new GuiButton(6, this.width / 2 + 105, b, 50, 20, "Page >"));
-        this.buttonList.add(new GuiButton(7, this.width / 2 - 155, c, 150, 20, "Reset to Defaults"));
-        this.buttonList.add(new GuiButton(0, this.width / 2 + 5, c, 150, 20, "Done"));
     }
 
     protected void actionPerformed(GuiButton button) throws IOException

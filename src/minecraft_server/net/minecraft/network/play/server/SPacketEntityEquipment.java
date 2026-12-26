@@ -52,4 +52,19 @@ public class SPacketEntityEquipment implements Packet<INetHandlerPlayClient>
     {
         handler.handleEntityEquipment(this);
     }
+
+    public ItemStack getItemStack()
+    {
+        return this.itemStack;
+    }
+
+    public int getEntityID()
+    {
+        return this.entityID;
+    }
+
+    public EntityEquipmentSlot getEquipmentSlot()
+    {
+        return this.equipmentSlot;
+    }
 }

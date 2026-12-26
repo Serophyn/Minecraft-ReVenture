@@ -1,12 +1,14 @@
 package net.minecraft.world;
 
 import javax.annotation.Nullable;
+
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 
 public class ChunkCache implements IBlockAccess
@@ -53,6 +55,14 @@ public class ChunkCache implements IBlockAccess
         }
     }
 
+    /**
+     * set by !chunk.getAreLevelsEmpty
+     */
+    public boolean extendedLevelsInChunkCache()
+    {
+        return this.hasExtendedLevels;
+    }
+
     @Nullable
     public TileEntity getTileEntity(BlockPos pos)
     {
@@ -65,6 +75,20 @@ public class ChunkCache implements IBlockAccess
         int i = (p_a_1_.getX() >> 4) - this.chunkX;
         int j = (p_a_1_.getZ() >> 4) - this.chunkZ;
         return this.chunkArray[i][j].getTileEntity(p_a_1_, p_a_2_);
+    }
+
+    public int getCombinedLight(BlockPos pos, int lightValue)
+    {
+        int i = this.getLightForExt(EnumSkyBlock.SKY, pos);
+        int j = this.getLightForExt(EnumSkyBlock.BLOCK, pos);
+        
+
+        if (j < lightValue)
+        {
+            j = lightValue;
+        }
+
+        return i << 20 | j << 4;
     }
 
     public IBlockState getBlockState(BlockPos pos)
@@ -88,6 +112,55 @@ public class ChunkCache implements IBlockAccess
         return Blocks.AIR.getDefaultState();
     }
 
+    public Biome getBiomeGenForCoords(BlockPos pos)
+    {
+        int i = (pos.getX() >> 4) - this.chunkX;
+        int j = (pos.getZ() >> 4) - this.chunkZ;
+        return this.chunkArray[i][j].getBiome(pos, this.worldObj.getBiomeProvider());
+    }
+
+    public int getLightForExt(EnumSkyBlock type, BlockPos pos)
+    {
+        if (type == EnumSkyBlock.SKY && this.worldObj.provider.getHasNoSky())
+        {
+            return 0;
+        }
+        else if (pos.getY() >= 0 && pos.getY() < 256)
+        {
+            if (this.getBlockState(pos).useNeighborBrightness())
+            {
+                int l = 0;
+
+                for (EnumFacing enumfacing : EnumFacing.values())
+                {
+                    int k = this.getLightFor(type, pos.offset(enumfacing));
+
+                    if (k > l)
+                    {
+                        l = k;
+                    }
+
+                    if (l >= 15)
+                    {
+                        return l;
+                    }
+                }
+
+                return l;
+            }
+            else
+            {
+                int i = (pos.getX() >> 4) - this.chunkX;
+                int j = (pos.getZ() >> 4) - this.chunkZ;
+                return this.chunkArray[i][j].getLightFor(type, pos);
+            }
+        }
+        else
+        {
+            return type.defaultLightValue;
+        }
+    }
+
     /**
      * Checks to see if an air block exists at the provided location. Note that this only checks to see if the blocks
      * material is set to air, meaning it is possible for non-vanilla blocks to still pass this check.
@@ -97,8 +170,32 @@ public class ChunkCache implements IBlockAccess
         return this.getBlockState(pos).getMaterial() == Material.AIR;
     }
 
+    public int getLightFor(EnumSkyBlock p_175628_1_, BlockPos pos)
+    {
+        if (pos.getY() >= 0 && pos.getY() < 256)
+        {
+            int i = (pos.getX() >> 4) - this.chunkX;
+            int j = (pos.getZ() >> 4) - this.chunkZ;
+            return this.chunkArray[i][j].getLightFor(p_175628_1_, pos);
+        }
+        else
+        {
+            return p_175628_1_.defaultLightValue;
+        }
+    }
+
     public int getStrongPower(BlockPos pos, EnumFacing direction)
     {
         return this.getBlockState(pos).getStrongPower(this, pos, direction);
+    }
+
+    public WorldType getWorldType()
+    {
+        return this.worldObj.getWorldType();
+    }
+
+    public int getSnow(net.minecraft.util.math.BlockPos pos)
+    {
+        return this.worldObj.getChunkFromBlockCoords(pos).getSnow(pos);
     }
 }

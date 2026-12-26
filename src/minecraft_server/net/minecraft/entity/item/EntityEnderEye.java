@@ -32,6 +32,22 @@ public class EntityEnderEye extends Entity
     {
     }
 
+    /**
+     * Checks if the entity is in range to render.
+     */
+    public boolean isInRangeToRenderDist(double distance)
+    {
+        double d0 = this.getEntityBoundingBox().getAverageEdgeLength() * 4.0D;
+
+        if (Double.isNaN(d0))
+        {
+            d0 = 4.0D;
+        }
+
+        d0 = d0 * 64.0D;
+        return distance < d0 * d0;
+    }
+
     public EntityEnderEye(World worldIn, double x, double y, double z)
     {
         super(worldIn);
@@ -64,6 +80,25 @@ public class EntityEnderEye extends Entity
 
         this.despawnTimer = 0;
         this.shatterOrDrop = this.rand.nextInt(5) > 0;
+    }
+
+    /**
+     * Updates the velocity of the entity to a new value.
+     */
+    public void setVelocity(double x, double y, double z)
+    {
+        this.motionX = x;
+        this.motionY = y;
+        this.motionZ = z;
+
+        if (this.prevRotationPitch == 0.0F && this.prevRotationYaw == 0.0F)
+        {
+            float f = MathHelper.sqrt_double(x * x + z * z);
+            this.rotationYaw = (float)(MathHelper.atan2(x, z) * (180D / Math.PI));
+            this.rotationPitch = (float)(MathHelper.atan2(y, (double)f) * (180D / Math.PI));
+            this.prevRotationYaw = this.rotationYaw;
+            this.prevRotationPitch = this.rotationPitch;
+        }
     }
 
     /**
@@ -186,6 +221,11 @@ public class EntityEnderEye extends Entity
     public float getBrightness(float partialTicks)
     {
         return 1.0F;
+    }
+
+    public int getBrightnessForRender(float partialTicks)
+    {
+        return 15728880;
     }
 
     /**

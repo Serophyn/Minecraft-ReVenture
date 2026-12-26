@@ -136,6 +136,36 @@ public class PacketBuffer extends ByteBuf
         return this;
     }
 
+    /**
+     * Reads a length-prefixed array of longs from the buffer.
+     */
+    public long[] readLongArray(@Nullable long[] array)
+    {
+        return this.func_189423_a(array, this.readableBytes() / 8);
+    }
+
+    public long[] func_189423_a(@Nullable long[] p_189423_1_, int p_189423_2_)
+    {
+        int i = this.readVarIntFromBuffer();
+
+        if (p_189423_1_ == null || p_189423_1_.length != i)
+        {
+            if (i > p_189423_2_)
+            {
+                throw new DecoderException("LongArray with size " + i + " is bigger than allowed " + p_189423_2_);
+            }
+
+            p_189423_1_ = new long[i];
+        }
+
+        for (int j = 0; j < p_189423_1_.length; ++j)
+        {
+            p_189423_1_[j] = this.readLong();
+        }
+
+        return p_189423_1_;
+    }
+
     public BlockPos readBlockPos()
     {
         return BlockPos.fromLong(this.readLong());

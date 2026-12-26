@@ -16,6 +16,15 @@ public class CPacketPlayer implements Packet<INetHandlerPlayServer>
     protected boolean moving;
     protected boolean rotating;
 
+    public CPacketPlayer()
+    {
+    }
+
+    public CPacketPlayer(boolean onGroundIn)
+    {
+        this.onGround = onGroundIn;
+    }
+
     /**
      * Passes this Packet on to the NetHandler for processing.
      */
@@ -77,6 +86,15 @@ public class CPacketPlayer implements Packet<INetHandlerPlayServer>
             this.moving = true;
         }
 
+        public Position(double xIn, double yIn, double zIn, boolean onGroundIn)
+        {
+            this.x = xIn;
+            this.y = yIn;
+            this.z = zIn;
+            this.onGround = onGroundIn;
+            this.moving = true;
+        }
+
         public void readPacketData(PacketBuffer buf) throws IOException
         {
             this.x = buf.readDouble();
@@ -100,6 +118,18 @@ public class CPacketPlayer implements Packet<INetHandlerPlayServer>
         {
             this.moving = true;
             this.rotating = true;
+        }
+
+        public PositionRotation(double xIn, double yIn, double zIn, float yawIn, float pitchIn, boolean onGroundIn)
+        {
+            this.x = xIn;
+            this.y = yIn;
+            this.z = zIn;
+            this.yaw = yawIn;
+            this.pitch = pitchIn;
+            this.onGround = onGroundIn;
+            this.rotating = true;
+            this.moving = true;
         }
 
         public void readPacketData(PacketBuffer buf) throws IOException
@@ -127,6 +157,14 @@ public class CPacketPlayer implements Packet<INetHandlerPlayServer>
     {
         public Rotation()
         {
+            this.rotating = true;
+        }
+
+        public Rotation(float yawIn, float pitchIn, boolean onGroundIn)
+        {
+            this.yaw = yawIn;
+            this.pitch = pitchIn;
+            this.onGround = onGroundIn;
             this.rotating = true;
         }
 

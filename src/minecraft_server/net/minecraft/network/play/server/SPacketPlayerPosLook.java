@@ -68,6 +68,41 @@ public class SPacketPlayerPosLook implements Packet<INetHandlerPlayClient>
         handler.handlePlayerPosLook(this);
     }
 
+    public double getX()
+    {
+        return this.x;
+    }
+
+    public double getY()
+    {
+        return this.y;
+    }
+
+    public double getZ()
+    {
+        return this.z;
+    }
+
+    public float getYaw()
+    {
+        return this.yaw;
+    }
+
+    public float getPitch()
+    {
+        return this.pitch;
+    }
+
+    public int getTeleportId()
+    {
+        return this.teleportId;
+    }
+
+    public Set<SPacketPlayerPosLook.EnumFlags> getFlags()
+    {
+        return this.flags;
+    }
+
     public static enum EnumFlags
     {
         X(0),

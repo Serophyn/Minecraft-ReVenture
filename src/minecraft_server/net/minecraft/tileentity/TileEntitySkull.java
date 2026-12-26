@@ -97,6 +97,11 @@ public class TileEntitySkull extends TileEntity implements ITickable
         }
     }
 
+    public float getAnimationProgress(float p_184295_1_)
+    {
+        return this.dragonAnimated ? (float)this.dragonAnimatedTicks + p_184295_1_ : (float)this.dragonAnimatedTicks;
+    }
+
     @Nullable
     public GameProfile getPlayerProfile()
     {
@@ -175,6 +180,11 @@ public class TileEntitySkull extends TileEntity implements ITickable
     public int getSkullType()
     {
         return this.skullType;
+    }
+
+    public int getSkullRotation()
+    {
+        return this.skullRotation;
     }
 
     public void setSkullRotation(int rotation)

@@ -1,5 +1,8 @@
 package net.minecraft.server;
 
+import net.minecraft.init.Bootstrap;
+import net.minecraft.server.dedicated.DedicatedServer;
+import net.minecraft.util.datafix.DataFixesManager;
 import com.google.common.base.Charsets;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Queues;
@@ -43,14 +46,12 @@ import net.minecraft.crash.ICrashReportDetail;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.Bootstrap;
 import net.minecraft.network.NetworkSystem;
 import net.minecraft.network.ServerStatusResponse;
 import net.minecraft.network.play.server.SPacketTimeUpdate;
 import net.minecraft.profiler.ISnooperInfo;
 import net.minecraft.profiler.Profiler;
 import net.minecraft.profiler.Snooper;
-import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.management.PlayerList;
 import net.minecraft.server.management.PlayerProfileCache;
 import net.minecraft.util.IProgressUpdate;
@@ -59,7 +60,6 @@ import net.minecraft.util.ITickable;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.Util;
 import net.minecraft.util.datafix.DataFixer;
-import net.minecraft.util.datafix.DataFixesManager;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -99,9 +99,6 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     private final ServerStatusResponse statusResponse = new ServerStatusResponse();
     private final Random random = new Random();
     private final DataFixer dataFixer;
-
-    /** The server's hostname. */
-    private String hostname;
 
     /** The server's port. */
     private int serverPort = -1;
@@ -160,6 +157,7 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     /** Username of the server owner (for integrated servers) */
     private String serverOwner;
     private String folderName;
+    private String worldName;
     private boolean isDemo;
     private boolean enableBonusChest;
 
@@ -180,9 +178,10 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     private final GameProfileRepository profileRepo;
     private final PlayerProfileCache profileCache;
     private long nanoTimeSinceStatusRefresh;
-    protected final Queue < FutureTask<? >> futureTaskQueue = Queues. < FutureTask<? >> newArrayDeque();
+    public final Queue < FutureTask<? >> futureTaskQueue = Queues. < FutureTask<? >> newArrayDeque();
     private Thread serverThread;
     private long currentTime = getCurrentTimeMillis();
+    private boolean worldIconSet;
 
     public MinecraftServer(File anvilFileIn, Proxy proxyIn, DataFixer dataFixerIn, YggdrasilAuthenticationService authServiceIn, MinecraftSessionService sessionServiceIn, GameProfileRepository profileRepoIn, PlayerProfileCache profileCacheIn)
     {
@@ -198,7 +197,7 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
         this.dataFixer = dataFixerIn;
     }
 
-    protected ServerCommandManager createNewCommandManager()
+    public ServerCommandManager createNewCommandManager()
     {
         return new ServerCommandManager(this);
     }
@@ -208,7 +207,7 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
      */
     public abstract boolean startServer() throws IOException;
 
-    protected void convertMapIfNeeded(String worldNameIn)
+    public void convertMapIfNeeded(String worldNameIn)
     {
         if (this.getActiveAnvilConverter().isOldMapFormat(worldNameIn))
         {
@@ -220,6 +219,9 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
                 public void displaySavingString(String message)
                 {
                 }
+                public void resetProgressAndMessage(String message)
+                {
+                }
                 public void setLoadingProgress(int progress)
                 {
                     if (System.currentTimeMillis() - this.startTime >= 1000L)
@@ -227,6 +229,9 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
                         this.startTime = System.currentTimeMillis();
                         MinecraftServer.LOG.info("Converting... {}%", new Object[] {Integer.valueOf(progress)});
                     }
+                }
+                public void setDoneWorking()
+                {
                 }
                 public void displayLoadingString(String message)
                 {
@@ -241,6 +246,11 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     protected synchronized void setUserMessage(String message)
     {
         this.userMessage = message;
+    }
+
+    public synchronized String getUserMessage()
+    {
+        return this.userMessage;
     }
 
     public void loadAllWorlds(String saveName, String worldNameIn, long seed, WorldType type, String generatorOptions)
@@ -324,7 +334,7 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
         this.initialWorldChunkLoad();
     }
 
-    protected void initialWorldChunkLoad()
+    public void initialWorldChunkLoad()
     {
         int i = 16;
         int j = 4;
@@ -358,7 +368,7 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
         this.clearCurrentTask();
     }
 
-    protected void setResourcePackFromWorld(String worldNameIn, ISaveHandler saveHandlerIn)
+    public void setResourcePackFromWorld(String worldNameIn, ISaveHandler saveHandlerIn)
     {
         File file1 = new File(saveHandlerIn.getWorldDirectory(), "resources.zip");
 
@@ -416,7 +426,7 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     /**
      * par1 indicates if a log message should be output.
      */
-    protected void saveAllWorlds(boolean dontLog)
+    public void saveAllWorlds(boolean dontLog)
     {
         for (WorldServer worldserver : this.worldServers)
         {
@@ -442,7 +452,7 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     /**
      * Saves all necessary data as preparation for stopping the server.
      */
-    protected void stopServer()
+    public void stopServer()
     {
         LOG.info("Stopping server");
 
@@ -485,19 +495,6 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
         {
             this.usageSnooper.stopSnooper();
         }
-    }
-
-    /**
-     * "getHostname" is already taken, but both return the hostname.
-     */
-    public String getServerHostname()
-    {
-        return this.hostname;
-    }
-
-    public void setHostname(String host)
-    {
-        this.hostname = host;
     }
 
     public boolean isServerRunning()
@@ -546,21 +543,26 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
                     i += j;
                     this.currentTime = k;
 
-                    if (this.worldServers[0].areAllPlayersAsleep())
+                    long msPerTick = TickControl.millisPerTick(this.worldServers[0].areAllPlayersAsleep());
+
+                    if (TickControl.frozen)
                     {
-                        this.tick();
+                        // Frozen: the server still runs (so you can move and chat), but the world only advances on /tick step.
                         i = 0L;
+                        TickControl.stepping = TickControl.consumeStep();
+                        this.tick();
+                        TickControl.stepping = false;
                     }
                     else
                     {
-                        while (i > 50L)
+                        while (i > msPerTick)
                         {
-                            i -= 50L;
+                            i -= msPerTick;
                             this.tick();
                         }
                     }
 
-                    Thread.sleep(Math.max(1L, 50L - i));
+                    Thread.sleep(Math.max(1L, msPerTick - i));
                     this.serverIsRunning = true;
                 }
             }
@@ -647,6 +649,17 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
         }
     }
 
+    public boolean isWorldIconSet()
+    {
+        this.worldIconSet = this.worldIconSet || this.getWorldIconFile().isFile();
+        return this.worldIconSet;
+    }
+
+    public File getWorldIconFile()
+    {
+        return this.getActiveAnvilConverter().getFile(this.getFolderName(), "icon.png");
+    }
+
     public File getDataDirectory()
     {
         return new File(".");
@@ -669,7 +682,7 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     /**
      * Main function called by run() every loop.
      */
-    protected void tick()
+    public void tick()
     {
         long i = System.nanoTime();
         ++this.tickCounter;
@@ -765,6 +778,10 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
                 }
                 catch (Throwable throwable1)
                 {
+                	if (TickControl.shouldTickWorld())
+                	{
+                	    worldserver.tick();
+                	}
                     CrashReport crashreport = CrashReport.makeCrashReport(throwable1, "Exception ticking world");
                     worldserver.addWorldInfoToCrashReport(crashreport);
                     throw new ReportedException(crashreport);
@@ -776,6 +793,10 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
                 }
                 catch (Throwable throwable)
                 {
+                	if (TickControl.shouldTickWorld())
+                	{
+                	    worldserver.updateEntities();
+                	}
                     CrashReport crashreport1 = CrashReport.makeCrashReport(throwable, "Exception ticking world entities");
                     worldserver.addWorldInfoToCrashReport(crashreport1);
                     throw new ReportedException(crashreport1);
@@ -810,132 +831,6 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
         return true;
     }
 
-    public void registerTickable(ITickable tickable)
-    {
-        this.tickables.add(tickable);
-    }
-
-    public static void main(String[] p_main_0_)
-    {
-        Bootstrap.register();
-
-        try
-        {
-            boolean flag = true;
-            String s = null;
-            String s1 = ".";
-            String s2 = null;
-            boolean flag1 = false;
-            boolean flag2 = false;
-            int i = -1;
-
-            for (int j = 0; j < p_main_0_.length; ++j)
-            {
-                String s3 = p_main_0_[j];
-                String s4 = j == p_main_0_.length - 1 ? null : p_main_0_[j + 1];
-                boolean flag3 = false;
-
-                if (!"nogui".equals(s3) && !"--nogui".equals(s3))
-                {
-                    if ("--port".equals(s3) && s4 != null)
-                    {
-                        flag3 = true;
-
-                        try
-                        {
-                            i = Integer.parseInt(s4);
-                        }
-                        catch (NumberFormatException var13)
-                        {
-                            ;
-                        }
-                    }
-                    else if ("--singleplayer".equals(s3) && s4 != null)
-                    {
-                        flag3 = true;
-                        s = s4;
-                    }
-                    else if ("--universe".equals(s3) && s4 != null)
-                    {
-                        flag3 = true;
-                        s1 = s4;
-                    }
-                    else if ("--world".equals(s3) && s4 != null)
-                    {
-                        flag3 = true;
-                        s2 = s4;
-                    }
-                    else if ("--demo".equals(s3))
-                    {
-                        flag1 = true;
-                    }
-                    else if ("--bonusChest".equals(s3))
-                    {
-                        flag2 = true;
-                    }
-                }
-                else
-                {
-                    flag = false;
-                }
-
-                if (flag3)
-                {
-                    ++j;
-                }
-            }
-
-            YggdrasilAuthenticationService yggdrasilauthenticationservice = new YggdrasilAuthenticationService(Proxy.NO_PROXY, UUID.randomUUID().toString());
-            MinecraftSessionService minecraftsessionservice = yggdrasilauthenticationservice.createMinecraftSessionService();
-            GameProfileRepository gameprofilerepository = yggdrasilauthenticationservice.createProfileRepository();
-            PlayerProfileCache playerprofilecache = new PlayerProfileCache(gameprofilerepository, new File(s1, USER_CACHE_FILE.getName()));
-            final DedicatedServer dedicatedserver = new DedicatedServer(new File(s1), DataFixesManager.createFixer(), yggdrasilauthenticationservice, minecraftsessionservice, gameprofilerepository, playerprofilecache);
-
-            if (s != null)
-            {
-                dedicatedserver.setServerOwner(s);
-            }
-
-            if (s2 != null)
-            {
-                dedicatedserver.setFolderName(s2);
-            }
-
-            if (i >= 0)
-            {
-                dedicatedserver.setServerPort(i);
-            }
-
-            if (flag1)
-            {
-                dedicatedserver.setDemo(true);
-            }
-
-            if (flag2)
-            {
-                dedicatedserver.canCreateBonusChest(true);
-            }
-
-            if (flag && !GraphicsEnvironment.isHeadless())
-            {
-                dedicatedserver.setGuiEnabled();
-            }
-
-            dedicatedserver.startServerThread();
-            Runtime.getRuntime().addShutdownHook(new Thread("Server Shutdown Thread")
-            {
-                public void run()
-                {
-                    dedicatedserver.stopServer();
-                }
-            });
-        }
-        catch (Exception exception)
-        {
-            LOG.fatal((String)"Failed to start the minecraft server", (Throwable)exception);
-        }
-    }
-
     public void startServerThread()
     {
         this.serverThread = new Thread(this, "Server thread");
@@ -948,14 +843,6 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     public File getFile(String fileName)
     {
         return new File(this.getDataDirectory(), fileName);
-    }
-
-    /**
-     * Logs the message with a level of INFO.
-     */
-    public void logInfo(String msg)
-    {
-        LOG.info(msg);
     }
 
     /**
@@ -1012,33 +899,6 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     public GameProfile[] getGameProfiles()
     {
         return this.playerList.getAllProfiles();
-    }
-
-    /**
-     * Returns true if debugging is enabled, false otherwise.
-     */
-    public boolean isDebuggingEnabled()
-    {
-        return false;
-    }
-
-    /**
-     * Logs the error message with a level of SEVERE.
-     */
-    public void logSevere(String msg)
-    {
-        LOG.error(msg);
-    }
-
-    /**
-     * If isDebuggingEnabled(), logs the message with a level of INFO.
-     */
-    public void logDebug(String msg)
-    {
-        if (this.isDebuggingEnabled())
-        {
-            LOG.info(msg);
-        }
     }
 
     public String getServerModName()
@@ -1165,19 +1025,6 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     }
 
     /**
-     * Gets serverPort.
-     */
-    public int getServerPort()
-    {
-        return this.serverPort;
-    }
-
-    public void setServerPort(int port)
-    {
-        this.serverPort = port;
-    }
-
-    /**
      * Returns the username of the server owner (for integrated servers)
      */
     public String getServerOwner()
@@ -1206,6 +1053,16 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     public void setFolderName(String name)
     {
         this.folderName = name;
+    }
+
+    public void setWorldName(String worldNameIn)
+    {
+        this.worldName = worldNameIn;
+    }
+
+    public String getWorldName()
+    {
+        return this.worldName;
     }
 
     public void setKeyPair(KeyPair keyPair)
@@ -1456,6 +1313,11 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
         return this.networkSystem;
     }
 
+    public boolean serverIsInRunLoop()
+    {
+        return this.serverIsRunning;
+    }
+
     public boolean getGuiEnabled()
     {
         return false;
@@ -1474,6 +1336,11 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     public void enableProfiling()
     {
         this.startProfiling = true;
+    }
+
+    public Snooper getPlayerUsageSnooper()
+    {
+        return this.usageSnooper;
     }
 
     /**
@@ -1511,22 +1378,9 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
         return null;
     }
 
-    /**
-     * Return the spawn protection area's size.
-     */
-    public int getSpawnProtectionSize()
-    {
-        return 16;
-    }
-
     public boolean isBlockProtected(World worldIn, BlockPos pos, EntityPlayer playerIn)
     {
         return false;
-    }
-
-    public void setForceGamemode(boolean force)
-    {
-        this.isGamemodeForced = force;
     }
 
     public boolean getForceGamemode()
@@ -1682,16 +1536,6 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
         return 256;
     }
 
-    public long getCurrentTime()
-    {
-        return this.currentTime;
-    }
-
-    public Thread getServerThread()
-    {
-        return this.serverThread;
-    }
-
     public DataFixer getDataFixer()
     {
         return this.dataFixer;
@@ -1700,5 +1544,218 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
     public int getSpawnRadius(@Nullable WorldServer worldIn)
     {
         return worldIn != null ? worldIn.getGameRules().getInt("spawnRadius") : 10;
+    }
+
+    /** The server's hostname. */
+    private String hostname;
+
+    /**
+     * "getHostname" is already taken, but both return the hostname.
+     */
+    public String getServerHostname()
+    {
+        return this.hostname;
+    }
+
+    public void setHostname(String host)
+    {
+        this.hostname = host;
+    }
+
+    public void registerTickable(ITickable tickable)
+    {
+        this.tickables.add(tickable);
+    }
+
+    public static void main(String[] p_main_0_)
+    {
+        Bootstrap.register();
+
+        try
+        {
+            boolean flag = true;
+            String s = null;
+            String s1 = ".";
+            String s2 = null;
+            boolean flag1 = false;
+            boolean flag2 = false;
+            int i = -1;
+
+            for (int j = 0; j < p_main_0_.length; ++j)
+            {
+                String s3 = p_main_0_[j];
+                String s4 = j == p_main_0_.length - 1 ? null : p_main_0_[j + 1];
+                boolean flag3 = false;
+
+                if (!"nogui".equals(s3) && !"--nogui".equals(s3))
+                {
+                    if ("--port".equals(s3) && s4 != null)
+                    {
+                        flag3 = true;
+
+                        try
+                        {
+                            i = Integer.parseInt(s4);
+                        }
+                        catch (NumberFormatException var13)
+                        {
+                            ;
+                        }
+                    }
+                    else if ("--singleplayer".equals(s3) && s4 != null)
+                    {
+                        flag3 = true;
+                        s = s4;
+                    }
+                    else if ("--universe".equals(s3) && s4 != null)
+                    {
+                        flag3 = true;
+                        s1 = s4;
+                    }
+                    else if ("--world".equals(s3) && s4 != null)
+                    {
+                        flag3 = true;
+                        s2 = s4;
+                    }
+                    else if ("--demo".equals(s3))
+                    {
+                        flag1 = true;
+                    }
+                    else if ("--bonusChest".equals(s3))
+                    {
+                        flag2 = true;
+                    }
+                }
+                else
+                {
+                    flag = false;
+                }
+
+                if (flag3)
+                {
+                    ++j;
+                }
+            }
+
+            YggdrasilAuthenticationService yggdrasilauthenticationservice = new YggdrasilAuthenticationService(Proxy.NO_PROXY, UUID.randomUUID().toString());
+            MinecraftSessionService minecraftsessionservice = yggdrasilauthenticationservice.createMinecraftSessionService();
+            GameProfileRepository gameprofilerepository = yggdrasilauthenticationservice.createProfileRepository();
+            PlayerProfileCache playerprofilecache = new PlayerProfileCache(gameprofilerepository, new File(s1, USER_CACHE_FILE.getName()));
+            final DedicatedServer dedicatedserver = new DedicatedServer(new File(s1), DataFixesManager.createFixer(), yggdrasilauthenticationservice, minecraftsessionservice, gameprofilerepository, playerprofilecache);
+
+            if (s != null)
+            {
+                dedicatedserver.setServerOwner(s);
+            }
+
+            if (s2 != null)
+            {
+                dedicatedserver.setFolderName(s2);
+            }
+
+            if (i >= 0)
+            {
+                dedicatedserver.setServerPort(i);
+            }
+
+            if (flag1)
+            {
+                dedicatedserver.setDemo(true);
+            }
+
+            if (flag2)
+            {
+                dedicatedserver.canCreateBonusChest(true);
+            }
+
+            if (flag && !GraphicsEnvironment.isHeadless())
+            {
+                dedicatedserver.setGuiEnabled();
+            }
+
+            dedicatedserver.startServerThread();
+            Runtime.getRuntime().addShutdownHook(new Thread("Server Shutdown Thread")
+            {
+                public void run()
+                {
+                    dedicatedserver.stopServer();
+                }
+            });
+        }
+        catch (Exception exception)
+        {
+            LOG.fatal((String)"Failed to start the minecraft server", (Throwable)exception);
+        }
+    }
+
+    /**
+     * Logs the message with a level of INFO.
+     */
+    public void logInfo(String msg)
+    {
+        LOG.info(msg);
+    }
+
+    /**
+     * Returns true if debugging is enabled, false otherwise.
+     */
+    public boolean isDebuggingEnabled()
+    {
+        return false;
+    }
+
+    /**
+     * Logs the error message with a level of SEVERE.
+     */
+    public void logSevere(String msg)
+    {
+        LOG.error(msg);
+    }
+
+    /**
+     * If isDebuggingEnabled(), logs the message with a level of INFO.
+     */
+    public void logDebug(String msg)
+    {
+        if (this.isDebuggingEnabled())
+        {
+            LOG.info(msg);
+        }
+    }
+
+    /**
+     * Gets serverPort.
+     */
+    public int getServerPort()
+    {
+        return this.serverPort;
+    }
+
+    public void setServerPort(int port)
+    {
+        this.serverPort = port;
+    }
+
+    /**
+     * Return the spawn protection area's size.
+     */
+    public int getSpawnProtectionSize()
+    {
+        return 16;
+    }
+
+    public void setForceGamemode(boolean force)
+    {
+        this.isGamemodeForced = force;
+    }
+
+    public long getCurrentTime()
+    {
+        return this.currentTime;
+    }
+
+    public Thread getServerThread()
+    {
+        return this.serverThread;
     }
 }

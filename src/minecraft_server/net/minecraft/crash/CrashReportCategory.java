@@ -19,6 +19,11 @@ public class CrashReportCategory
         this.name = name;
     }
 
+    public static String getCoordinateInfo(double x, double y, double z)
+    {
+        return String.format("%.2f,%.2f,%.2f - %s", new Object[] {Double.valueOf(x), Double.valueOf(y), Double.valueOf(z), getCoordinateInfo(new BlockPos(x, y, z))});
+    }
+
     public static String getCoordinateInfo(BlockPos pos)
     {
         return getCoordinateInfo(pos.getX(), pos.getY(), pos.getZ());

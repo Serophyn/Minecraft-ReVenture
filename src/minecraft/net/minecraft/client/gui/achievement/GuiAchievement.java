@@ -36,6 +36,7 @@ public class GuiAchievement extends Gui
         this.notificationTime = Minecraft.getSystemTime();
         this.theAchievement = ach;
         this.permanentNotification = false;
+        this.mc.getSoundHandler().playSound(net.minecraft.client.audio.PositionedSoundRecord.getMasterRecord(net.minecraft.init.SoundEvents.ENTITY_PLAYER_LEVELUP, 1.3F));
     }
 
     public void displayUnformattedAchievement(Achievement achievementIn)

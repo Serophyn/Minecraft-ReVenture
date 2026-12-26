@@ -53,4 +53,14 @@ public class SPacketSetPassengers implements Packet<INetHandlerPlayClient>
     {
         handler.handleSetPassengers(this);
     }
+
+    public int[] getPassengerIds()
+    {
+        return this.passengerIds;
+    }
+
+    public int getEntityId()
+    {
+        return this.entityId;
+    }
 }

@@ -8,7 +8,7 @@ import net.minecraft.client.settings.GameSettings;
 /** Options > Controls: the control settings, with the key binds one page further in. */
 public class GuiControlOptions extends GuiScreen
 {
-    private static final GameSettings.Options[] OPTIONS = new GameSettings.Options[] {GameSettings.Options.INVERT_MOUSE, GameSettings.Options.SENSITIVITY, GameSettings.Options.TOUCHSCREEN, GameSettings.Options.AUTO_JUMP};
+    private static final GameSettings.Options[] OPTIONS = new GameSettings.Options[] {GameSettings.Options.INVERT_MOUSE, GameSettings.Options.TOUCHSCREEN, GameSettings.Options.AUTO_JUMP};
     private static final int DONE = 200;
     private static final int BINDS = 201;
     private static final int OFFHAND_MODE = 202;
@@ -45,14 +45,14 @@ public class GuiControlOptions extends GuiScreen
             ++i;
         }
 
-        this.buttonList.add(new GuiButton(OFFHAND_MODE, this.width / 2 - 155, top + 48, 310, 20, this.offhandLabel()));
+        this.buttonList.add(new GuiButton(OFFHAND_MODE, this.width / 2 + 5, top + 24, 150, 20, this.offhandLabel()));
         this.buttonList.add(new GuiButton(BINDS, this.width / 2 - 155, top + 72, 310, 20, "Key Binds..."));
         this.buttonList.add(new GuiButton(DONE, this.width / 2 - 100, this.height / 6 + 168, I18n.format("gui.done", new Object[0])));
     }
 
     private String offhandLabel()
     {
-        return "Offhand Button: " + (this.settings.offhandDirect ? "Uses Offhand" : "Hold to Prioritize");
+        return "Offhand: " + (this.settings.offhandDirect ? "Uses Offhand" : "Hold to Prioritize");
     }
 
     protected void actionPerformed(GuiButton button) throws IOException

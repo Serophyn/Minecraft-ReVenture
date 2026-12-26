@@ -50,6 +50,15 @@ public final class WorldSettings
         return this;
     }
 
+    /**
+     * Enables Commands (cheats).
+     */
+    public WorldSettings enableCommands()
+    {
+        this.commandsAllowed = true;
+        return this;
+    }
+
     public WorldSettings setGeneratorOptions(String options)
     {
         this.generatorOptions = options;

@@ -133,6 +133,11 @@ public class EntityRabbit extends EntityAnimal
         }
     }
 
+    public float setJumpCompletion(float p_175521_1_)
+    {
+        return this.jumpDuration == 0 ? 0.0F : ((float)this.jumpTicks + p_175521_1_) / (float)this.jumpDuration;
+    }
+
     public void setMovementSpeed(double newSpeed)
     {
         this.getNavigator().setSpeed(newSpeed);
@@ -483,6 +488,20 @@ public class EntityRabbit extends EntityAnimal
         IBlockState iblockstate = blockcarrot.withAge(blockcarrot.getMaxAge());
         this.worldObj.spawnParticle(EnumParticleTypes.BLOCK_DUST, this.posX + (double)(this.rand.nextFloat() * this.width * 2.0F) - (double)this.width, this.posY + 0.5D + (double)(this.rand.nextFloat() * this.height), this.posZ + (double)(this.rand.nextFloat() * this.width * 2.0F) - (double)this.width, 0.0D, 0.0D, 0.0D, new int[] {Block.getStateId(iblockstate)});
         this.carrotTicks = 40;
+    }
+
+    public void handleStatusUpdate(byte id)
+    {
+        if (id == 1)
+        {
+            this.createRunningParticles();
+            this.jumpDuration = 10;
+            this.jumpTicks = 0;
+        }
+        else
+        {
+            super.handleStatusUpdate(id);
+        }
     }
 
     public void notifyDataManagerChange(DataParameter<?> key)

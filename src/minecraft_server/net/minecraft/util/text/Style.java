@@ -122,6 +122,10 @@ public class Style
         {
             return this;
         }
+        public String getFormattingCode()
+        {
+            return "";
+        }
     };
 
     @Nullable
@@ -307,6 +311,53 @@ public class Style
     {
         this.parentStyle = parent;
         return this;
+    }
+
+    /**
+     * Gets the equivalent text formatting code for this style, without the initial section sign (U+00A7) character.
+     */
+    public String getFormattingCode()
+    {
+        if (this.isEmpty())
+        {
+            return this.parentStyle != null ? this.parentStyle.getFormattingCode() : "";
+        }
+        else
+        {
+            StringBuilder stringbuilder = new StringBuilder();
+
+            if (this.getColor() != null)
+            {
+                stringbuilder.append(this.getColor());
+            }
+
+            if (this.getBold())
+            {
+                stringbuilder.append(TextFormatting.BOLD);
+            }
+
+            if (this.getItalic())
+            {
+                stringbuilder.append(TextFormatting.ITALIC);
+            }
+
+            if (this.getUnderlined())
+            {
+                stringbuilder.append(TextFormatting.UNDERLINE);
+            }
+
+            if (this.getObfuscated())
+            {
+                stringbuilder.append(TextFormatting.OBFUSCATED);
+            }
+
+            if (this.getStrikethrough())
+            {
+                stringbuilder.append(TextFormatting.STRIKETHROUGH);
+            }
+
+            return stringbuilder.toString();
+        }
     }
 
     /**

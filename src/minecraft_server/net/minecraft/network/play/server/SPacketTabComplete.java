@@ -51,4 +51,9 @@ public class SPacketTabComplete implements Packet<INetHandlerPlayClient>
     {
         handler.handleTabComplete(this);
     }
+
+    public String[] getMatches()
+    {
+        return this.matches;
+    }
 }

@@ -5,7 +5,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.util.math.MathHelper;
 
-public class GuiOptionSlider extends GuiButton
+public class GuiOptionSlider extends GuiButton implements net.minecraft.client.controller.ControllerSlider
 {
     private float sliderValue;
     public boolean dragging;
@@ -71,6 +71,11 @@ public class GuiOptionSlider extends GuiButton
     {
         if (super.mousePressed(mc, mouseX, mouseY))
         {
+            if (net.minecraft.client.controller.ControllerSupport.grabSlider(this))
+            {
+                return true;
+            }
+
             this.sliderValue = (float)(mouseX - (this.xPosition + 4)) / (float)(this.width - 8);
             this.sliderValue = MathHelper.clamp_float(this.sliderValue, 0.0F, 1.0F);
             mc.gameSettings.setOptionFloatValue(this.options, this.options.denormalizeValue(this.sliderValue));
@@ -82,6 +87,26 @@ public class GuiOptionSlider extends GuiButton
         {
             return false;
         }
+    }
+
+    public void controllerStep(Minecraft mc, int notches)
+    {
+        float value;
+
+        if (this.options.getValueStep() > 0.0F)
+        {
+            value = this.options.snapToStepClamp(mc.gameSettings.getOptionFloatValue(this.options) + (float)notches * this.options.getValueStep());
+        }
+        else
+        {
+            // smooth options move 2% at a time
+            float position = Math.round(this.sliderValue * 50.0F) + notches;
+            value = this.options.denormalizeValue(position / 50.0F);
+        }
+
+        mc.gameSettings.setOptionFloatValue(this.options, value);
+        this.sliderValue = this.options.normalizeValue(value);
+        this.displayString = mc.gameSettings.getKeyBinding(this.options);
     }
 
     /**

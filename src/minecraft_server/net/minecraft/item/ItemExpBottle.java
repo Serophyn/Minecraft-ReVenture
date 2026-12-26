@@ -18,6 +18,11 @@ public class ItemExpBottle extends Item
         this.setCreativeTab(CreativeTabs.MISC);
     }
 
+    public boolean hasEffect(ItemStack stack)
+    {
+        return true;
+    }
+
     public ActionResult<ItemStack> onItemRightClick(ItemStack itemStackIn, World worldIn, EntityPlayer playerIn, EnumHand hand)
     {
         if (!playerIn.capabilities.isCreativeMode)

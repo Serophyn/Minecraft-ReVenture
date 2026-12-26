@@ -1,5 +1,6 @@
 package net.minecraft.entity.item;
 
+import io.netty.buffer.ByteBuf;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
@@ -33,6 +34,14 @@ public class EntityMinecartCommandBlock extends EntityMinecart
         {
             EntityMinecartCommandBlock.this.getDataManager().set(EntityMinecartCommandBlock.COMMAND, this.getCommand());
             EntityMinecartCommandBlock.this.getDataManager().set(EntityMinecartCommandBlock.LAST_OUTPUT, this.getLastOutput());
+        }
+        public int getCommandBlockType()
+        {
+            return 1;
+        }
+        public void fillInInfo(ByteBuf buf)
+        {
+            buf.writeInt(EntityMinecartCommandBlock.this.getEntityId());
         }
         public BlockPos getPosition()
         {

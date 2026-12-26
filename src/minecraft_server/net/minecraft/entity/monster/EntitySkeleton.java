@@ -457,6 +457,11 @@ public class EntitySkeleton extends EntityMob implements IRangedAttackMob
         return -0.35D;
     }
 
+    public boolean isSwingingArms()
+    {
+        return ((Boolean)this.dataManager.get(SWINGING_ARMS)).booleanValue();
+    }
+
     public void setSwingingArms(boolean swingingArms)
     {
         this.dataManager.set(SWINGING_ARMS, Boolean.valueOf(swingingArms));

@@ -1001,6 +1001,10 @@ public class EntityRenderer implements IResourceManagerReloadListener
                     if (this.mc.thePlayer.isPotionActive(MobEffects.NIGHT_VISION))
                     {
                         float f15 = this.getNightVisionBrightness(this.mc.thePlayer, partialTicks);
+                        /* Beta lighting goes all the way to 0, and 0 / 0 here would leave unlit places black */
+                        f8 = Math.max(f8, 0.001F);
+                        f9 = Math.max(f9, 0.001F);
+                        f10 = Math.max(f10, 0.001F);
                         float f12 = 1.0F / f8;
 
                         if (f12 > 1.0F / f9)
@@ -1332,6 +1336,8 @@ public class EntityRenderer implements IResourceManagerReloadListener
                     throw new ReportedException(crashreport);
                 }
             }
+
+            net.minecraft.client.controller.ControllerSupport.drawOverlay(this.mc);
         }
     }
 

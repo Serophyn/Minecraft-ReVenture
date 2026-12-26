@@ -42,6 +42,11 @@ public class ContainerBeacon extends Container
         listener.sendAllWindowProperties(this, this.tileBeacon);
     }
 
+    public void updateProgressBar(int id, int data)
+    {
+        this.tileBeacon.setField(id, data);
+    }
+
     public IInventory getTileEntity()
     {
         return this.tileBeacon;

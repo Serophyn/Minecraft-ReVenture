@@ -49,4 +49,19 @@ public class SPacketConfirmTransaction implements Packet<INetHandlerPlayClient>
         buf.writeShort(this.actionNumber);
         buf.writeBoolean(this.accepted);
     }
+
+    public int getWindowId()
+    {
+        return this.windowId;
+    }
+
+    public short getActionNumber()
+    {
+        return this.actionNumber;
+    }
+
+    public boolean wasAccepted()
+    {
+        return this.accepted;
+    }
 }

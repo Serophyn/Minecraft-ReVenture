@@ -1,14 +1,17 @@
 package net.minecraft.entity;
 
-import com.google.common.base.Objects;
-import com.google.common.collect.Maps;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+
 import javax.annotation.Nullable;
+
+import com.google.common.base.Objects;
+import com.google.common.collect.Maps;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLadder;
 import net.minecraft.block.BlockTrapDoor;
@@ -49,6 +52,7 @@ import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.network.play.server.SPacketAnimation;
 import net.minecraft.network.play.server.SPacketCollectItem;
 import net.minecraft.network.play.server.SPacketEntityEquipment;
+import net.minecraft.potion.BerryEffects;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.potion.PotionUtils;
@@ -122,6 +126,7 @@ public abstract class EntityLivingBase extends Entity
     public float randomUnused1;
     public float renderYawOffset;
     public float prevRenderYawOffset;
+    public float numbnessStoredDamage;
 
     /** Entity head rotation yaw */
     public float rotationYawHead;
@@ -602,6 +607,7 @@ public abstract class EntityLivingBase extends Entity
         compound.setInteger("HurtByTimestamp", this.revengeTimer);
         compound.setShort("DeathTime", (short)this.deathTime);
         compound.setFloat("AbsorptionAmount", this.getAbsorptionAmount());
+        compound.setFloat("NumbnessDamage", this.numbnessStoredDamage);
 
         for (EntityEquipmentSlot entityequipmentslot : EntityEquipmentSlot.values())
         {
@@ -651,7 +657,8 @@ public abstract class EntityLivingBase extends Entity
         {
             SharedMonsterAttributes.setAttributeModifiers(this.getAttributeMap(), compound.getTagList("Attributes", 10));
         }
-
+        this.numbnessStoredDamage = compound.getFloat("NumbnessDamage");
+        
         if (compound.hasKey("ActiveEffects", 9))
         {
             NBTTagList nbttaglist = compound.getTagList("ActiveEffects", 10);
@@ -700,10 +707,13 @@ public abstract class EntityLivingBase extends Entity
 
             if (!potioneffect.onUpdate(this))
             {
-                if (!this.worldObj.isRemote)
-                {
-                    iterator.remove();
-                    this.onFinishedPotionEffect(potioneffect);
+            	if (!potioneffect.onUpdate(this))
+            	{
+            	    if (!this.worldObj.isRemote)
+            	    {
+            	        iterator.remove();
+            	        this.onFinishedPotionEffect(potioneffect);
+            	    }
                 }
             }
             else if (potioneffect.getDuration() % 600 == 0)
@@ -931,6 +941,11 @@ public abstract class EntityLivingBase extends Entity
         {
             effect.getPotion().removeAttributesModifiersFromEntity(this, this.getAttributeMap(), effect.getAmplifier());
         }
+
+        if (effect.getPotion() == MobEffects.NUMBNESS)
+        {
+            BerryEffects.releaseNumbness(this);
+        }
     }
 
     /**
@@ -938,6 +953,7 @@ public abstract class EntityLivingBase extends Entity
      */
     public void heal(float healAmount)
     {
+    	healAmount = BerryEffects.payDownNumbness(this, healAmount);
         float f = this.getHealth();
 
         if (f > 0.0F)
@@ -994,6 +1010,13 @@ public abstract class EntityLivingBase extends Entity
                 if (amount > 0.0F && this.canBlockDamageSource(source))
                 {
                     this.damageShield(amount);
+
+                    if ((Object)this instanceof net.minecraft.entity.player.EntityPlayer)
+                    {
+                        net.minecraft.entity.player.EntityPlayer blocker = (net.minecraft.entity.player.EntityPlayer)(Object)this;
+                        boolean sword = blocker.getActiveItemStack() != null && blocker.getActiveItemStack().getItem() instanceof net.minecraft.item.ItemSword;
+                        blocker.addStat(sword ? net.minecraft.stats.AchievementList.CLASH : net.minecraft.stats.AchievementList.NO_THANKS);
+                    }
 
                     if (source.isProjectile())
                     {
@@ -1201,6 +1224,16 @@ public abstract class EntityLivingBase extends Entity
      */
     public void onDeath(DamageSource cause)
     {
+        if (!this.worldObj.isRemote && this.isBurning() && (Object)this instanceof net.minecraft.entity.passive.EntityAnimal)
+        {
+            net.minecraft.entity.player.EntityPlayer near = this.worldObj.getClosestPlayerToEntity(this, 16.0D);
+
+            if (near != null)
+            {
+                near.addStat(net.minecraft.stats.AchievementList.SMOKED);
+            }
+        }
+
         if (!this.dead)
         {
             Entity entity = cause.getEntity();
@@ -1376,6 +1409,16 @@ public abstract class EntityLivingBase extends Entity
     }
 
     /**
+     * Setups the entity to do the hurt animation. Only used by packets in multiplayer.
+     */
+    public void performHurtAnimation()
+    {
+        this.maxHurtTime = 10;
+        this.hurtTime = this.maxHurtTime;
+        this.attackedAtYaw = 0.0F;
+    }
+
+    /**
      * Returns the current armor value as determined by a call to InventoryPlayer.getTotalArmorValue
      */
     public int getTotalArmorValue()
@@ -1399,16 +1442,15 @@ public abstract class EntityLivingBase extends Entity
     {
         if (!source.isUnblockable())
         {
+            float unarmored = damage;
             this.damageArmor(damage);
             damage = CombatRules.func_189427_a(damage, (float)this.getTotalArmorValue(), (float)this.getEntityAttribute(SharedMonsterAttributes.field_189429_h).getAttributeValue());
+            damage = BerryEffects.scaleProtection(this, unarmored, damage);
         }
 
         return damage;
     }
 
-    /**
-     * Reduces damage, depending on potions
-     */
     protected float applyPotionDamageCalculations(DamageSource source, float damage)
     {
         if (source.isDamageAbsolute())
@@ -1435,24 +1477,28 @@ public abstract class EntityLivingBase extends Entity
 
                 if (k > 0)
                 {
+                    float unenchanted = damage;
                     damage = CombatRules.getDamageAfterMagicAbsorb(damage, (float)k);
+                    damage = BerryEffects.scaleProtection(this, unenchanted, damage);
                 }
 
-                return damage;
+                return BerryEffects.applyBrittle(this, damage);
             }
         }
     }
 
-    /**
-     * Deals damage to the entity. This will take the armor of the entity into consideration before damaging the health
-     * bar.
-     */
     protected void damageEntity(DamageSource damageSrc, float damageAmount)
     {
         if (!this.isEntityInvulnerable(damageSrc))
         {
             damageAmount = this.applyArmorCalculations(damageSrc, damageAmount);
             damageAmount = this.applyPotionDamageCalculations(damageSrc, damageAmount);
+
+            if (BerryEffects.absorbNumbness(this, damageSrc, damageAmount))
+            {
+                return;
+            }
+
             float f = damageAmount;
             damageAmount = Math.max(damageAmount - this.getAbsorptionAmount(), 0.0F);
             this.setAbsorptionAmount(this.getAbsorptionAmount() - (f - damageAmount));
@@ -1523,6 +1569,61 @@ public abstract class EntityLivingBase extends Entity
             {
                 ((WorldServer)this.worldObj).getEntityTracker().sendToAllTrackingEntity(this, new SPacketAnimation(this, hand == EnumHand.MAIN_HAND ? 0 : 3));
             }
+        }
+    }
+
+    public void handleStatusUpdate(byte id)
+    {
+        boolean flag = id == 33;
+
+        if (id != 2 && !flag)
+        {
+            if (id == 3)
+            {
+                SoundEvent soundevent1 = this.getDeathSound();
+
+                if (soundevent1 != null)
+                {
+                    this.playSound(soundevent1, this.getSoundVolume(), (this.rand.nextFloat() - this.rand.nextFloat()) * 0.2F + 1.0F);
+                }
+
+                this.setHealth(0.0F);
+                this.onDeath(DamageSource.generic);
+            }
+            else if (id == 30)
+            {
+                this.playSound(SoundEvents.ITEM_SHIELD_BREAK, 0.8F, 0.8F + this.worldObj.rand.nextFloat() * 0.4F);
+            }
+            else if (id == 29)
+            {
+                this.playSound(SoundEvents.ITEM_SHIELD_BLOCK, 1.0F, 0.8F + this.worldObj.rand.nextFloat() * 0.4F);
+            }
+            else
+            {
+                super.handleStatusUpdate(id);
+            }
+        }
+        else
+        {
+            this.limbSwingAmount = 1.5F;
+            this.hurtResistantTime = this.maxHurtResistantTime;
+            this.maxHurtTime = 10;
+            this.hurtTime = this.maxHurtTime;
+            this.attackedAtYaw = 0.0F;
+
+            if (flag)
+            {
+                this.playSound(SoundEvents.ENCHANT_THORNS_HIT, this.getSoundVolume(), (this.rand.nextFloat() - this.rand.nextFloat()) * 0.2F + 1.0F);
+            }
+
+            SoundEvent soundevent = this.getHurtSound();
+
+            if (soundevent != null)
+            {
+                this.playSound(soundevent, this.getSoundVolume(), (this.rand.nextFloat() - this.rand.nextFloat()) * 0.2F + 1.0F);
+            }
+
+            this.attackEntityFrom(DamageSource.generic, 0.0F);
         }
     }
 
@@ -1765,6 +1866,11 @@ public abstract class EntityLivingBase extends Entity
         }
     }
 
+    public boolean getAlwaysRenderNameTagForRender()
+    {
+        return this.getAlwaysRenderNameTag();
+    }
+
     protected float getJumpUpwardsMotion()
     {
         return 0.42F;
@@ -1775,6 +1881,10 @@ public abstract class EntityLivingBase extends Entity
      */
     protected void jump()
     {
+    	if (this.isPotionActive(MobEffects.ENCUMBERED))
+    	{
+    	    return;
+    	}
         this.motionY = (double)this.getJumpUpwardsMotion();
 
         if (this.isPotionActive(MobEffects.JUMP_BOOST))
@@ -2460,6 +2570,19 @@ public abstract class EntityLivingBase extends Entity
         this.fallDistance = 0.0F;
     }
 
+    /**
+     * Set the position and rotation values directly without any clamping.
+     */
+    public void setPositionAndRotationDirect(double x, double y, double z, float yaw, float pitch, int posRotationIncrements, boolean teleport)
+    {
+        this.interpTargetX = x;
+        this.interpTargetY = y;
+        this.interpTargetZ = z;
+        this.interpTargetYaw = (double)yaw;
+        this.interpTargetPitch = (double)pitch;
+        this.newPosRotationIncrements = posRotationIncrements;
+    }
+
     public void setJumping(boolean jumping)
     {
         this.isJumping = jumping;
@@ -2522,6 +2645,21 @@ public abstract class EntityLivingBase extends Entity
             float f1 = this.prevRotationYawHead + (this.rotationYawHead - this.prevRotationYawHead) * partialTicks;
             return this.getVectorForRotation(f, f1);
         }
+    }
+
+    /**
+     * Gets the progression of the swing animation, ranges from 0.0 to 1.0.
+     */
+    public float getSwingProgress(float partialTickTime)
+    {
+        float f = this.swingProgress - this.prevSwingProgress;
+
+        if (f < 0.0F)
+        {
+            ++f;
+        }
+
+        return this.prevSwingProgress + f * partialTickTime;
     }
 
     /**
@@ -2807,6 +2945,11 @@ public abstract class EntityLivingBase extends Entity
     public boolean isElytraFlying()
     {
         return this.getFlag(7);
+    }
+
+    public int getTicksElytraFlying()
+    {
+        return this.ticksElytraFlying;
     }
 
     /**

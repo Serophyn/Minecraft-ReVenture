@@ -13,6 +13,11 @@ public class SoundEvent
         this.soundName = soundNameIn;
     }
 
+    public ResourceLocation getSoundName()
+    {
+        return this.soundName;
+    }
+
     public static void registerSounds()
     {
         registerSound("ambient.cave");

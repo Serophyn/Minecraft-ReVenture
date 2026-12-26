@@ -45,4 +45,14 @@ public class SPacketPlayerListHeaderFooter implements Packet<INetHandlerPlayClie
     {
         handler.handlePlayerListHeaderFooter(this);
     }
+
+    public ITextComponent getHeader()
+    {
+        return this.header;
+    }
+
+    public ITextComponent getFooter()
+    {
+        return this.footer;
+    }
 }

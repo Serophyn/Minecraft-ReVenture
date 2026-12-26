@@ -42,4 +42,9 @@ public class SPacketSignEditorOpen implements Packet<INetHandlerPlayClient>
     {
         buf.writeBlockPos(this.signPosition);
     }
+
+    public BlockPos getSignPosition()
+    {
+        return this.signPosition;
+    }
 }

@@ -9,6 +9,15 @@ public class CPacketHeldItemChange implements Packet<INetHandlerPlayServer>
 {
     private int slotId;
 
+    public CPacketHeldItemChange()
+    {
+    }
+
+    public CPacketHeldItemChange(int slotIdIn)
+    {
+        this.slotId = slotIdIn;
+    }
+
     /**
      * Reads the raw packet data from the data stream.
      */

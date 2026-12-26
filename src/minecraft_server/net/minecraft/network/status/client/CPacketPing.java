@@ -9,6 +9,15 @@ public class CPacketPing implements Packet<INetHandlerStatusServer>
 {
     private long clientTime;
 
+    public CPacketPing()
+    {
+    }
+
+    public CPacketPing(long clientTimeIn)
+    {
+        this.clientTime = clientTimeIn;
+    }
+
     /**
      * Reads the raw packet data from the data stream.
      */

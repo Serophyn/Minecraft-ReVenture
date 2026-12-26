@@ -146,4 +146,54 @@ public class SPacketTeams implements Packet<INetHandlerPlayClient>
     {
         handler.handleTeams(this);
     }
+
+    public String getName()
+    {
+        return this.name;
+    }
+
+    public String getDisplayName()
+    {
+        return this.displayName;
+    }
+
+    public String getPrefix()
+    {
+        return this.prefix;
+    }
+
+    public String getSuffix()
+    {
+        return this.suffix;
+    }
+
+    public Collection<String> getPlayers()
+    {
+        return this.players;
+    }
+
+    public int getAction()
+    {
+        return this.action;
+    }
+
+    public int getFriendlyFlags()
+    {
+        return this.friendlyFlags;
+    }
+
+    public int getColor()
+    {
+        return this.color;
+    }
+
+    public String getNameTagVisibility()
+    {
+        return this.nameTagVisibility;
+    }
+
+    public String getCollisionRule()
+    {
+        return this.collisionRule;
+    }
 }

@@ -609,6 +609,38 @@ public class EntityArmorStand extends EntityLivingBase
         }
     }
 
+    public void handleStatusUpdate(byte id)
+    {
+        if (id == 32)
+        {
+            if (this.worldObj.isRemote)
+            {
+                this.worldObj.playSound(this.posX, this.posY, this.posZ, SoundEvents.ENTITY_ARMORSTAND_HIT, this.getSoundCategory(), 0.3F, 1.0F, false);
+                this.punchCooldown = this.worldObj.getTotalWorldTime();
+            }
+        }
+        else
+        {
+            super.handleStatusUpdate(id);
+        }
+    }
+
+    /**
+     * Checks if the entity is in range to render.
+     */
+    public boolean isInRangeToRenderDist(double distance)
+    {
+        double d0 = this.getEntityBoundingBox().getAverageEdgeLength() * 4.0D;
+
+        if (Double.isNaN(d0) || d0 == 0.0D)
+        {
+            d0 = 4.0D;
+        }
+
+        d0 = d0 * 64.0D;
+        return distance < d0 * d0;
+    }
+
     private void playParticles()
     {
         if (this.worldObj instanceof WorldServer)
@@ -929,6 +961,26 @@ public class EntityArmorStand extends EntityLivingBase
     public Rotations getBodyRotation()
     {
         return this.bodyRotation;
+    }
+
+    public Rotations getLeftArmRotation()
+    {
+        return this.leftArmRotation;
+    }
+
+    public Rotations getRightArmRotation()
+    {
+        return this.rightArmRotation;
+    }
+
+    public Rotations getLeftLegRotation()
+    {
+        return this.leftLegRotation;
+    }
+
+    public Rotations getRightLegRotation()
+    {
+        return this.rightLegRotation;
     }
 
     /**

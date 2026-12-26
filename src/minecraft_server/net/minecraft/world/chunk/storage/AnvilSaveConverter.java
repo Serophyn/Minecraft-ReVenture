@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.client.AnvilConverterException;
 import net.minecraft.init.Biomes;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
@@ -20,6 +21,8 @@ import net.minecraft.world.biome.BiomeProviderSingle;
 import net.minecraft.world.storage.ISaveHandler;
 import net.minecraft.world.storage.SaveFormatOld;
 import net.minecraft.world.storage.WorldInfo;
+import net.minecraft.world.storage.WorldSummary;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -32,9 +35,60 @@ public class AnvilSaveConverter extends SaveFormatOld
         super(dir, dataFixerIn);
     }
 
+    /**
+     * Returns the name of the save format.
+     */
+    public String getName()
+    {
+        return "Anvil";
+    }
+
+    public List<WorldSummary> getSaveList() throws AnvilConverterException
+    {
+        if (this.savesDirectory != null && this.savesDirectory.exists() && this.savesDirectory.isDirectory())
+        {
+            List<WorldSummary> list = Lists.<WorldSummary>newArrayList();
+            File[] afile = this.savesDirectory.listFiles();
+
+            for (File file1 : afile)
+            {
+                if (file1.isDirectory())
+                {
+                    String s = file1.getName();
+                    WorldInfo worldinfo = this.getWorldInfo(s);
+
+                    if (worldinfo != null && (worldinfo.getSaveVersion() == 19132 || worldinfo.getSaveVersion() == 19133))
+                    {
+                        boolean flag = worldinfo.getSaveVersion() != this.getSaveVersion();
+                        String s1 = worldinfo.getWorldName();
+
+                        if (StringUtils.isEmpty(s1))
+                        {
+                            s1 = s;
+                        }
+
+                        long i = 0L;
+                        list.add(new WorldSummary(worldinfo, s, s1, 0L, flag));
+                    }
+                }
+            }
+
+            return list;
+        }
+        else
+        {
+            throw new AnvilConverterException("Unable to read or access folder where game worlds are saved!");
+        }
+    }
+
     protected int getSaveVersion()
     {
         return 19133;
+    }
+
+    public void flushCache()
+    {
+        RegionFileCache.clearRegionFileReferences();
     }
 
     /**
@@ -43,6 +97,12 @@ public class AnvilSaveConverter extends SaveFormatOld
     public ISaveHandler getSaveLoader(String saveName, boolean storePlayerdata)
     {
         return new AnvilSaveHandler(this.savesDirectory, saveName, storePlayerdata, this.dataFixer);
+    }
+
+    public boolean isConvertible(String saveName)
+    {
+        WorldInfo worldinfo = this.getWorldInfo(saveName);
+        return worldinfo != null && worldinfo.getSaveVersion() == 19132;
     }
 
     /**

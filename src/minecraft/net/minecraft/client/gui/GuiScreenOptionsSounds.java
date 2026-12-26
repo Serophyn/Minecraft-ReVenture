@@ -108,7 +108,7 @@ public class GuiScreenOptionsSounds extends GuiScreen
         return f == 0.0F ? this.offDisplayString : (int)(f * 100.0F) + "%";
     }
 
-    class Button extends GuiButton
+    class Button extends GuiButton implements net.minecraft.client.controller.ControllerSlider
     {
         private final SoundCategory category;
         private final String categoryName;
@@ -152,6 +152,11 @@ public class GuiScreenOptionsSounds extends GuiScreen
         {
             if (super.mousePressed(mc, mouseX, mouseY))
             {
+                if (net.minecraft.client.controller.ControllerSupport.grabSlider(this))
+                {
+                    return true;
+                }
+
                 this.volume = (float)(mouseX - (this.xPosition + 4)) / (float)(this.width - 8);
                 this.volume = MathHelper.clamp_float(this.volume, 0.0F, 1.0F);
                 mc.gameSettings.setSoundLevel(this.category, this.volume);
@@ -164,6 +169,15 @@ public class GuiScreenOptionsSounds extends GuiScreen
             {
                 return false;
             }
+        }
+
+        public void controllerStep(Minecraft mc, int notches)
+        {
+            // 5% at a time
+            this.volume = MathHelper.clamp_float((Math.round(this.volume * 20.0F) + notches) / 20.0F, 0.0F, 1.0F);
+            mc.gameSettings.setSoundLevel(this.category, this.volume);
+            mc.gameSettings.saveOptions();
+            this.displayString = this.categoryName + ": " + GuiScreenOptionsSounds.this.getDisplayString(this.category);
         }
 
         public void playPressSound(SoundHandler soundHandlerIn)

@@ -1,10 +1,5 @@
 package net.minecraft.world;
 
-import com.google.common.base.Predicate;
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
-import com.google.common.util.concurrent.ListenableFuture;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -15,7 +10,18 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+
 import javax.annotation.Nullable;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import com.google.common.base.Predicate;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import com.google.common.util.concurrent.ListenableFuture;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEventData;
 import net.minecraft.block.material.Material;
@@ -47,6 +53,7 @@ import net.minecraft.profiler.Profiler;
 import net.minecraft.scoreboard.ScoreboardSaveData;
 import net.minecraft.scoreboard.ServerScoreboard;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickControl;
 import net.minecraft.server.management.PlayerChunkMap;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.IProgressUpdate;
@@ -74,8 +81,6 @@ import net.minecraft.world.storage.ISaveHandler;
 import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldInfo;
 import net.minecraft.world.storage.loot.LootTableManager;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 public class WorldServer extends World implements IThreadListener
 {
@@ -90,6 +95,31 @@ public class WorldServer extends World implements IThreadListener
     private final Set<NextTickListEntry> pendingTickListEntriesHashSet = Sets.<NextTickListEntry>newHashSet();
     private final TreeSet<NextTickListEntry> pendingTickListEntriesTreeSet = new TreeSet();
     private final Map<UUID, Entity> entitiesByUuid = Maps.<UUID, Entity>newHashMap();
+    
+    /** Everyone (spectators excluded) has been in bed for at least this many ticks. */
+    private boolean everyoneSleepingFor(int ticks)
+    {
+        if (!this.allPlayersSleeping || this.playerEntities.isEmpty())
+        {
+            return false;
+        }
+
+        for (EntityPlayer player : this.playerEntities)
+        {
+            if (!player.isSpectator() && player.getSleepTimer() < ticks)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** True while everyone is in bed and the clock is running fast. */
+    public boolean isTimeLapsing()
+    {
+        return TickControl.sleepTimeBoost > 0 && !this.isDaytime() && this.everyoneSleepingFor(30);
+    }
 
     /** Whether level saving is disabled or not */
     public boolean disableLevelSaving;
@@ -172,9 +202,46 @@ public class WorldServer extends World implements IThreadListener
     /**
      * Runs a single tick for the world
      */
+    /** The last in-game day seen, to notice when a new one starts */
+    private long endTimerDay = -1L;
+
+    private void tickEndTimer()
+    {
+        long day = this.getWorldTime() / 24000L;
+        boolean newDay = this.endTimerDay >= 0L && day > this.endTimerDay;
+        this.endTimerDay = day;
+        int days = this.getGameRules().getInt("endTimer");
+
+        if (newDay && days > 0)
+        {
+            this.getGameRules().setOrCreateGameRule("endTimer", Integer.toString(days - 1));
+
+            if (days == 1 && !this.getGameRules().getBoolean("disableEnd"))
+            {
+                this.mcServer.getPlayerList().sendChatMsg(new net.minecraft.util.text.TextComponentString("The End is now open!"));
+            }
+        }
+    }
+
     public void tick()
     {
+    	if (!TickControl.shouldTickWorld())
+    	{
+    	    return;
+    	}
         super.tick();
+
+        /* endTimer counts down the in-game days until the End opens */
+        if (this.provider.getDimensionType().getId() == 0)
+        {
+            this.tickEndTimer();
+
+            /* No world border while the Far Lands are on */
+            if (this.getGameRules().getInt("farlandsDistance") > 0 && this.getWorldBorder().getDiameter() < 6.0E7D)
+            {
+                this.getWorldBorder().setTransition(6.0E7D);
+            }
+        }
 
         if (this.getWorldInfo().isHardcoreModeEnabled() && this.getDifficulty() != EnumDifficulty.HARD)
         {
@@ -182,17 +249,6 @@ public class WorldServer extends World implements IThreadListener
         }
 
         this.provider.getBiomeProvider().cleanupCache();
-
-        if (this.areAllPlayersAsleep())
-        {
-            if (this.getGameRules().getBoolean("doDaylightCycle"))
-            {
-                long i = this.worldInfo.getWorldTime() + 24000L;
-                this.worldInfo.setWorldTime(i - i % 24000L);
-            }
-
-            this.wakeAllPlayers();
-        }
 
         this.theProfiler.startSection("mobSpawner");
 
@@ -214,7 +270,14 @@ public class WorldServer extends World implements IThreadListener
 
         if (this.getGameRules().getBoolean("doDaylightCycle"))
         {
-            this.worldInfo.setWorldTime(this.worldInfo.getWorldTime() + 1L);
+            long step = 1L;
+
+            if (this.isTimeLapsing())
+            {
+                step += (long)TickControl.sleepTimeBoost; // the clock runs fast, nothing else does
+            }
+
+            this.worldInfo.setWorldTime(this.worldInfo.getWorldTime() + step);
         }
 
         this.theProfiler.endStartSection("tickPending");
@@ -322,6 +385,36 @@ public class WorldServer extends World implements IThreadListener
         }
     }
 
+    /**
+     * Sets a new spawn location by finding an uncovered block at a random (x,z) location in the chunk.
+     */
+    public void setInitialSpawnLocation()
+    {
+        if (this.worldInfo.getSpawnY() <= 0)
+        {
+            this.worldInfo.setSpawnY(this.getSeaLevel() + 1);
+        }
+
+        int i = this.worldInfo.getSpawnX();
+        int j = this.worldInfo.getSpawnZ();
+        int k = 0;
+
+        while (this.getGroundAboveSeaLevel(new BlockPos(i, 0, j)).getMaterial() == Material.AIR)
+        {
+            i += this.rand.nextInt(8) - this.rand.nextInt(8);
+            j += this.rand.nextInt(8) - this.rand.nextInt(8);
+            ++k;
+
+            if (k == 10000)
+            {
+                break;
+            }
+        }
+
+        this.worldInfo.setSpawnX(i);
+        this.worldInfo.setSpawnZ(j);
+    }
+
     protected boolean isChunkLoaded(int x, int z, boolean allowEmpty)
     {
         return this.getChunkProvider().chunkExists(x, z);
@@ -420,6 +513,11 @@ public class WorldServer extends World implements IThreadListener
                     if (flag && this.canSnowAt(blockpos1, true))
                     {
                         this.setBlockState(blockpos1, Blocks.SNOW_LAYER.getDefaultState());
+                    }
+
+                    if (flag)
+                    {
+                        net.minecraft.block.SnowShapes.snowColumn(this, blockpos1);
                     }
 
                     if (flag && this.getBiomeGenForCoords(blockpos2).canRain())
@@ -600,6 +698,15 @@ public class WorldServer extends World implements IThreadListener
         }
 
         this.provider.onWorldUpdateEntities();
+        if (!this.isRemote && !TickControl.shouldTickWorld())
+        {
+            for (int i = 0; i < this.playerEntities.size(); ++i)
+            {
+                this.updateEntity(this.playerEntities.get(i));
+            }
+
+            return;
+        }
         super.updateEntities();
     }
 
@@ -921,7 +1028,9 @@ public class WorldServer extends World implements IThreadListener
             BiomeProvider biomeprovider = this.provider.getBiomeProvider();
             List<Biome> list = biomeprovider.getBiomesToSpawnIn();
             Random random = new Random(this.getSeed());
-            BlockPos blockpos = biomeprovider.findBiomePosition(0, 0, 256, list, random);
+            /* Continent worlds are built around 0,0, so spawn there instead of hunting for a biome */
+            boolean atOrigin = this.worldInfo.getGenPreset() != GenPreset.VANILLA;
+            BlockPos blockpos = atOrigin ? BlockPos.ORIGIN : biomeprovider.findBiomePosition(0, 0, 256, list, random);
             int i = 8;
             int j = this.provider.getAverageGroundLevel();
             int k = 8;
@@ -938,7 +1047,28 @@ public class WorldServer extends World implements IThreadListener
 
             int l = 0;
 
-            while (!this.provider.canCoordinateBeSpawn(i, k))
+            if (atOrigin)
+            {
+                /* The nearest grass to 0,0, searching outward ring by ring */
+                search:
+                for (int ring = 0; ring <= 16; ++ring)
+                {
+                    for (int x = -ring; x <= ring; ++x)
+                    {
+                        for (int z = -ring; z <= ring; ++z)
+                        {
+                            if (Math.max(Math.abs(x), Math.abs(z)) == ring && this.provider.canCoordinateBeSpawn(x * 16, z * 16))
+                            {
+                                i = x * 16;
+                                k = z * 16;
+                                break search;
+                            }
+                        }
+                    }
+                }
+            }
+
+            while (!atOrigin && !this.provider.canCoordinateBeSpawn(i, k))
             {
                 i += random.nextInt(64) - random.nextInt(64);
                 k += random.nextInt(64) - random.nextInt(64);

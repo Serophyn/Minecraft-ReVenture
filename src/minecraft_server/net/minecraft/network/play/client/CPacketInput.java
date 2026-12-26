@@ -15,6 +15,18 @@ public class CPacketInput implements Packet<INetHandlerPlayServer>
     private boolean jumping;
     private boolean sneaking;
 
+    public CPacketInput()
+    {
+    }
+
+    public CPacketInput(float strafeSpeedIn, float forwardSpeedIn, boolean jumpingIn, boolean sneakingIn)
+    {
+        this.strafeSpeed = strafeSpeedIn;
+        this.forwardSpeed = forwardSpeedIn;
+        this.jumping = jumpingIn;
+        this.sneaking = sneakingIn;
+    }
+
     /**
      * Reads the raw packet data from the data stream.
      */

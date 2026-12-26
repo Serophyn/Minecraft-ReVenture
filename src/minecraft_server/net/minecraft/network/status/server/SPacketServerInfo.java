@@ -49,4 +49,9 @@ public class SPacketServerInfo implements Packet<INetHandlerStatusClient>
     {
         handler.handleServerInfo(this);
     }
+
+    public ServerStatusResponse getResponse()
+    {
+        return this.response;
+    }
 }

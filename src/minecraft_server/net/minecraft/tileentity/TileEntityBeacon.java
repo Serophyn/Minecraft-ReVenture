@@ -38,6 +38,8 @@ public class TileEntityBeacon extends TileEntityLockable implements ITickable, I
     public static final Potion[][] EFFECTS_LIST = new Potion[][] {{MobEffects.SPEED, MobEffects.HASTE}, {MobEffects.RESISTANCE, MobEffects.JUMP_BOOST}, {MobEffects.STRENGTH}, {MobEffects.REGENERATION}};
     private static final Set<Potion> VALID_EFFECTS = Sets.<Potion>newHashSet();
     private final List<TileEntityBeacon.BeamSegment> beamSegments = Lists.<TileEntityBeacon.BeamSegment>newArrayList();
+    private long beamRenderCounter;
+    private float beamRenderScale;
     private boolean isComplete;
 
     /** Level of this beacon's pyramid. */
@@ -216,6 +218,43 @@ public class TileEntityBeacon extends TileEntityLockable implements ITickable, I
         }
     }
 
+    public List<TileEntityBeacon.BeamSegment> getBeamSegments()
+    {
+        return this.beamSegments;
+    }
+
+    public float shouldBeamRender()
+    {
+        if (!this.isComplete)
+        {
+            return 0.0F;
+        }
+        else
+        {
+            int i = (int)(this.worldObj.getTotalWorldTime() - this.beamRenderCounter);
+            this.beamRenderCounter = this.worldObj.getTotalWorldTime();
+
+            if (i > 1)
+            {
+                this.beamRenderScale -= (float)i / 40.0F;
+
+                if (this.beamRenderScale < 0.0F)
+                {
+                    this.beamRenderScale = 0.0F;
+                }
+            }
+
+            this.beamRenderScale += 0.025F;
+
+            if (this.beamRenderScale > 1.0F)
+            {
+                this.beamRenderScale = 1.0F;
+            }
+
+            return this.beamRenderScale;
+        }
+    }
+
     @Nullable
     public SPacketUpdateTileEntity func_189518_D_()
     {
@@ -225,6 +264,11 @@ public class TileEntityBeacon extends TileEntityLockable implements ITickable, I
     public NBTTagCompound func_189517_E_()
     {
         return this.func_189515_b(new NBTTagCompound());
+    }
+
+    public double getMaxRenderDistanceSquared()
+    {
+        return 65536.0D;
     }
 
     @Nullable
@@ -495,6 +539,11 @@ public class TileEntityBeacon extends TileEntityLockable implements ITickable, I
         public float[] getColors()
         {
             return this.colors;
+        }
+
+        public int getHeight()
+        {
+            return this.height;
         }
     }
 }

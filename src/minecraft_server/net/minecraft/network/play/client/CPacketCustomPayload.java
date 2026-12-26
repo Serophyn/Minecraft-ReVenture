@@ -11,6 +11,21 @@ public class CPacketCustomPayload implements Packet<INetHandlerPlayServer>
     private String channel;
     private PacketBuffer data;
 
+    public CPacketCustomPayload()
+    {
+    }
+
+    public CPacketCustomPayload(String channelIn, PacketBuffer bufIn)
+    {
+        this.channel = channelIn;
+        this.data = bufIn;
+
+        if (bufIn.writerIndex() > 32767)
+        {
+            throw new IllegalArgumentException("Payload may not be larger than 32767 bytes");
+        }
+    }
+
     /**
      * Reads the raw packet data from the data stream.
      */

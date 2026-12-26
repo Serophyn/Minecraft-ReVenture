@@ -93,6 +93,11 @@ public class EntityBlaze extends EntityMob
         return SoundEvents.ENTITY_BLAZE_DEATH;
     }
 
+    public int getBrightnessForRender(float partialTicks)
+    {
+        return 15728880;
+    }
+
     /**
      * Gets how bright this entity is.
      */

@@ -7,6 +7,7 @@ import net.minecraft.util.IJsonSerializable;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.translation.I18n;
 
 public class Achievement extends StatBase
 {
@@ -29,6 +30,12 @@ public class Achievement extends StatBase
      * Holds the description of the achievement, ready to be formatted and/or displayed.
      */
     private final String achievementDescription;
+
+    /**
+     * Holds a string formatter for the achievement, some of then needs extra dynamic info - like the key used to open
+     * the inventory.
+     */
+    private IStatStringFormat statStringFormatter;
 
     /**
      * Holds the ItemStack that will be used to draw the achievement into the GUI.
@@ -130,6 +137,23 @@ public class Achievement extends StatBase
     public Achievement setSerializableClazz(Class <? extends IJsonSerializable > clazz)
     {
         return (Achievement)super.setSerializableClazz(clazz);
+    }
+
+    /**
+     * Returns the fully description of the achievement - ready to be displayed on screen.
+     */
+    public String getDescription()
+    {
+        return this.statStringFormatter != null ? this.statStringFormatter.formatString(I18n.translateToLocal(this.achievementDescription)) : I18n.translateToLocal(this.achievementDescription);
+    }
+
+    /**
+     * Defines a string formatter for the achievement.
+     */
+    public Achievement setStatStringFormatter(IStatStringFormat statStringFormatterIn)
+    {
+        this.statStringFormatter = statStringFormatterIn;
+        return this;
     }
 
     /**

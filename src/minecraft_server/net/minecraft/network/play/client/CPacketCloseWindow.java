@@ -9,6 +9,15 @@ public class CPacketCloseWindow implements Packet<INetHandlerPlayServer>
 {
     private int windowId;
 
+    public CPacketCloseWindow()
+    {
+    }
+
+    public CPacketCloseWindow(int windowIdIn)
+    {
+        this.windowId = windowIdIn;
+    }
+
     /**
      * Passes this Packet on to the NetHandler for processing.
      */

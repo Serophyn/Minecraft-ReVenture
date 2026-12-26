@@ -118,6 +118,116 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback
         return (T)p_189646_1_;
     }
 
+    public java.util.List<GuiButton> getControllerButtons()
+    {
+        return this.buttonList;
+    }
+
+    /** Lets the controller "press" a key on this screen. */
+    public void controllerKeyTyped(char typedChar, int keyCode) throws IOException
+    {
+        this.keyTyped(typedChar, keyCode);
+    }
+
+    /**
+     * Finds the next visible GUI button in the requested controller direction.
+     * Coordinates are GUI-scaled screen coordinates.
+     */
+    public int[] getControllerNavigationPosition(int mouseX, int mouseY, int directionX, int directionY)
+    {
+        if (directionX == 0 && directionY == 0)
+        {
+            return new int[] {mouseX, mouseY};
+        }
+
+        GuiButton currentButton = null;
+        double currentDistance = Double.MAX_VALUE;
+
+        for (GuiButton button : this.buttonList)
+        {
+            if (button == null || !button.visible || !button.enabled)
+            {
+                continue;
+            }
+
+            int centerX = button.xPosition + button.getButtonWidth() / 2;
+            int centerY = button.yPosition + 10;
+
+            double dx = centerX - mouseX;
+            double dy = centerY - mouseY;
+            double distance = dx * dx + dy * dy;
+
+            if (distance < currentDistance)
+            {
+                currentDistance = distance;
+                currentButton = button;
+            }
+        }
+
+        if (currentButton == null)
+        {
+            return new int[] {mouseX, mouseY};
+        }
+
+        int currentX = currentButton.xPosition + currentButton.getButtonWidth() / 2;
+        int currentY = currentButton.yPosition + 10;
+
+        GuiButton bestButton = null;
+        double bestScore = Double.MAX_VALUE;
+
+        for (GuiButton button : this.buttonList)
+        {
+            if (button == null || button == currentButton || !button.visible || !button.enabled)
+            {
+                continue;
+            }
+
+            int x = button.xPosition + button.getButtonWidth() / 2;
+            int y = button.yPosition + 10;
+
+            int dx = x - currentX;
+            int dy = y - currentY;
+
+            int primary;
+            int secondary;
+
+            if (directionX != 0)
+            {
+                primary = dx * directionX;
+                secondary = Math.abs(dy);
+            }
+            else
+            {
+                primary = dy * directionY;
+                secondary = Math.abs(dx);
+            }
+
+            if (primary <= 0)
+            {
+                continue;
+            }
+
+            double score = primary + secondary * 2.0D;
+
+            if (score < bestScore)
+            {
+                bestScore = score;
+                bestButton = button;
+            }
+        }
+
+        if (bestButton != null)
+        {
+            return new int[]
+            {
+                bestButton.xPosition + bestButton.getButtonWidth() / 2,
+                bestButton.yPosition + 10
+            };
+        }
+
+        return new int[] {currentX, currentY};
+    }
+    
     /**
      * Returns a string stored in the system clipboard.
      */
@@ -585,11 +695,11 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback
      */
     public void handleMouseInput() throws IOException
     {
-        int i = Mouse.getEventX() * this.width / this.mc.displayWidth;
-        int j = this.height - Mouse.getEventY() * this.height / this.mc.displayHeight - 1;
-        int k = Mouse.getEventButton();
+        int i = net.minecraft.client.controller.ControllerSupport.getEventX() * this.width / this.mc.displayWidth;
+        int j = this.height - net.minecraft.client.controller.ControllerSupport.getEventY() * this.height / this.mc.displayHeight - 1;
+        int k = net.minecraft.client.controller.ControllerSupport.getEventButton();
 
-        if (Mouse.getEventButtonState())
+        if (net.minecraft.client.controller.ControllerSupport.getEventButtonState())
         {
             if (this.mc.gameSettings.touchscreen && this.touchValue++ > 0)
             {
@@ -736,7 +846,7 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback
      */
     public static boolean isShiftKeyDown()
     {
-        return Keyboard.isKeyDown(42) || Keyboard.isKeyDown(54);
+        return Keyboard.isKeyDown(42) || Keyboard.isKeyDown(54) || net.minecraft.client.controller.ControllerSupport.isShiftHeld();
     }
 
     /**

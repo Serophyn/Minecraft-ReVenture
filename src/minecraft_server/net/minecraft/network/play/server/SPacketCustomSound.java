@@ -61,6 +61,41 @@ public class SPacketCustomSound implements Packet<INetHandlerPlayClient>
         buf.writeFloat(this.pitch);
     }
 
+    public String getSoundName()
+    {
+        return this.soundName;
+    }
+
+    public SoundCategory getCategory()
+    {
+        return this.category;
+    }
+
+    public double getX()
+    {
+        return (double)((float)this.x / 8.0F);
+    }
+
+    public double getY()
+    {
+        return (double)((float)this.y / 8.0F);
+    }
+
+    public double getZ()
+    {
+        return (double)((float)this.z / 8.0F);
+    }
+
+    public float getVolume()
+    {
+        return this.volume;
+    }
+
+    public float getPitch()
+    {
+        return this.pitch;
+    }
+
     /**
      * Passes this Packet on to the NetHandler for processing.
      */

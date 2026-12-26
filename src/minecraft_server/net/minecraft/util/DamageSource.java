@@ -32,6 +32,8 @@ public class DamageSource
     public static DamageSource anvil = new DamageSource("anvil");
     public static DamageSource fallingBlock = new DamageSource("fallingBlock");
     public static DamageSource dragonBreath = (new DamageSource("dragonBreath")).setDamageBypassesArmor();
+    public static DamageSource freeze = (new DamageSource("freeze")).setDamageBypassesArmor();
+    public static DamageSource numbnessEnd = (new DamageSource("numbnessEnd")).setDamageBypassesArmor().setDamageIsAbsolute();
 
     /** This kind of damage can be blocked or not. */
     private boolean isUnblockable;

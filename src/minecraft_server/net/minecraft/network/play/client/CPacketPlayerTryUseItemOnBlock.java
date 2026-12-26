@@ -17,6 +17,20 @@ public class CPacketPlayerTryUseItemOnBlock implements Packet<INetHandlerPlaySer
     private float facingY;
     private float facingZ;
 
+    public CPacketPlayerTryUseItemOnBlock()
+    {
+    }
+
+    public CPacketPlayerTryUseItemOnBlock(BlockPos posIn, EnumFacing placedBlockDirectionIn, EnumHand handIn, float facingXIn, float facingYIn, float facingZIn)
+    {
+        this.position = posIn;
+        this.placedBlockDirection = placedBlockDirectionIn;
+        this.hand = handIn;
+        this.facingX = facingXIn;
+        this.facingY = facingYIn;
+        this.facingZ = facingZIn;
+    }
+
     /**
      * Reads the raw packet data from the data stream.
      */

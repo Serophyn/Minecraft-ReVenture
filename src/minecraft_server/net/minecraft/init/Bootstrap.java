@@ -559,6 +559,11 @@ public class Bootstrap
         System.setOut(new LoggingPrintStream("STDOUT", SYSOUT));
     }
 
+    public static void printToSYSOUT(String message)
+    {
+        SYSOUT.println(message);
+    }
+
     public static class BehaviorDispenseBoat extends BehaviorDefaultDispenseItem
     {
         private final BehaviorDefaultDispenseItem dispenseBehavior = new BehaviorDefaultDispenseItem();

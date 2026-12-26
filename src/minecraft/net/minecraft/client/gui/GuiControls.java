@@ -22,6 +22,12 @@ public class GuiControls extends GuiScreen
     public long time;
     private GuiKeyBindingList keyBindingList;
     private GuiButton buttonReset;
+    private GuiButton buttonMode;
+    private GuiButton buttonIcons;
+    private GuiButton buttonLook;
+    /** True while the list shows controller buttons instead of keys. */
+    public boolean controllerMode;
+    private boolean modeChosen;
 
     public GuiControls(GuiScreen screen, GameSettings settings)
     {
@@ -39,6 +45,38 @@ public class GuiControls extends GuiScreen
         this.buttonList.add(new GuiButton(200, this.width / 2 - 155, this.height - 29, 150, 20, I18n.format("gui.done", new Object[0])));
         this.buttonReset = this.func_189646_b(new GuiButton(201, this.width / 2 - 155 + 160, this.height - 29, 150, 20, I18n.format("controls.resetAll", new Object[0])));
         this.screenTitle = "Key Binds";
+
+        if (!this.modeChosen)
+        {
+            this.controllerMode = net.minecraft.client.controller.ControllerSupport.isUsingController();
+            this.modeChosen = true;
+        }
+
+        this.buttonIcons = this.func_189646_b(new GuiButton(203, this.width / 2 - 155, 4, 102, 20, ""));
+        this.buttonLook = this.func_189646_b(new GuiButton(204, this.width / 2 - 50, 4, 100, 20, ""));
+        this.buttonMode = this.func_189646_b(new GuiButton(202, this.width / 2 + 53, 4, 102, 20, ""));
+        this.updateControllerButtons();
+    }
+
+    private void updateControllerButtons()
+    {
+        this.buttonMode.displayString = this.controllerMode ? "Show: Controller" : "Show: Keyboard";
+        this.buttonIcons.displayString = "Icons: " + net.minecraft.client.controller.ControllerSupport.getStyleName();
+        this.buttonLook.displayString = "Look: " + net.minecraft.client.controller.ControllerSupport.getLookSpeedName();
+        this.buttonIcons.visible = this.controllerMode;
+        this.buttonLook.visible = this.controllerMode;
+    }
+
+    public boolean isWaitingForController()
+    {
+        return this.controllerMode && this.buttonId != null;
+    }
+
+    public void controllerBind(int button)
+    {
+        // Start cancels, leaving the action with no button
+        net.minecraft.client.controller.ControllerSupport.setButton(this.buttonId, button == net.minecraft.client.controller.ControllerSupport.START ? -1 : button);
+        this.buttonId = null;
     }
 
     /**
@@ -59,6 +97,26 @@ public class GuiControls extends GuiScreen
         {
             this.mc.displayGuiScreen(this.parentScreen);
         }
+        else if (button.id == 202)
+        {
+            this.controllerMode = !this.controllerMode;
+            this.buttonId = null;
+            this.updateControllerButtons();
+        }
+        else if (button.id == 203)
+        {
+            net.minecraft.client.controller.ControllerSupport.cycleStyle();
+            this.updateControllerButtons();
+        }
+        else if (button.id == 204)
+        {
+            net.minecraft.client.controller.ControllerSupport.cycleLookSpeed();
+            this.updateControllerButtons();
+        }
+        else if (button.id == 201 && this.controllerMode)
+        {
+            net.minecraft.client.controller.ControllerSupport.resetAll();
+        }
         else if (button.id == 201)
         {
             for (KeyBinding keybinding : this.mc.gameSettings.keyBindings)
@@ -75,7 +133,11 @@ public class GuiControls extends GuiScreen
      */
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
     {
-        if (this.buttonId != null)
+        if (this.isWaitingForController())
+        {
+            this.buttonId = null;
+        }
+        else if (this.buttonId != null)
         {
             this.options.setOptionKeyBinding(this.buttonId, -100 + mouseButton);
             this.buttonId = null;
@@ -104,7 +166,15 @@ public class GuiControls extends GuiScreen
      */
     protected void keyTyped(char typedChar, int keyCode) throws IOException
     {
-        if (this.buttonId != null)
+        if (this.isWaitingForController())
+        {
+            if (keyCode == 1)
+            {
+                net.minecraft.client.controller.ControllerSupport.setButton(this.buttonId, -1);
+                this.buttonId = null;
+            }
+        }
+        else if (this.buttonId != null)
         {
             if (keyCode == 1)
             {
@@ -136,7 +206,10 @@ public class GuiControls extends GuiScreen
     {
         this.drawDefaultBackground();
         this.keyBindingList.drawScreen(mouseX, mouseY, partialTicks);
-        this.drawCenteredString(this.fontRendererObj, this.screenTitle, this.width / 2, 8, 16777215);
+        if (!this.controllerMode)
+        {
+            this.drawCenteredString(this.fontRendererObj, this.screenTitle, this.width / 2 - 40, 10, 16777215);
+        }
         boolean flag = false;
 
         for (KeyBinding keybinding : this.options.keyBindings)
@@ -148,7 +221,11 @@ public class GuiControls extends GuiScreen
             }
         }
 
-        this.buttonReset.enabled = flag;
+        this.buttonReset.enabled = this.controllerMode ? !net.minecraft.client.controller.ControllerSupport.allDefault() : flag;
         super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+    public GuiKeyBindingList getKeyBindingList()
+    {
+        return this.keyBindingList;
     }
 }

@@ -104,6 +104,66 @@ public class SPacketSpawnObject implements Packet<INetHandlerPlayClient>
         handler.handleSpawnObject(this);
     }
 
+    public int getEntityID()
+    {
+        return this.entityId;
+    }
+
+    public UUID getUniqueId()
+    {
+        return this.uniqueId;
+    }
+
+    public double getX()
+    {
+        return this.x;
+    }
+
+    public double getY()
+    {
+        return this.y;
+    }
+
+    public double getZ()
+    {
+        return this.z;
+    }
+
+    public int getSpeedX()
+    {
+        return this.speedX;
+    }
+
+    public int getSpeedY()
+    {
+        return this.speedY;
+    }
+
+    public int getSpeedZ()
+    {
+        return this.speedZ;
+    }
+
+    public int getPitch()
+    {
+        return this.pitch;
+    }
+
+    public int getYaw()
+    {
+        return this.yaw;
+    }
+
+    public int getType()
+    {
+        return this.type;
+    }
+
+    public int getData()
+    {
+        return this.data;
+    }
+
     public void setSpeedX(int newSpeedX)
     {
         this.speedX = newSpeedX;
@@ -117,5 +177,10 @@ public class SPacketSpawnObject implements Packet<INetHandlerPlayClient>
     public void setSpeedZ(int newSpeedZ)
     {
         this.speedZ = newSpeedZ;
+    }
+
+    public void setData(int dataIn)
+    {
+        this.data = dataIn;
     }
 }

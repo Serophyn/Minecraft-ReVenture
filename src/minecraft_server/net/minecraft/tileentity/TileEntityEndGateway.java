@@ -9,6 +9,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTUtil;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -61,6 +62,11 @@ public class TileEntityEndGateway extends TileEntity implements ITickable
         this.exactTeleport = compound.getBoolean("ExactTeleport");
     }
 
+    public double getMaxRenderDistanceSquared()
+    {
+        return 65536.0D;
+    }
+
     /**
      * Like the old updateEntity(), except more generic.
      */
@@ -98,6 +104,16 @@ public class TileEntityEndGateway extends TileEntity implements ITickable
     public boolean isCoolingDown()
     {
         return this.teleportCooldown > 0;
+    }
+
+    public float getSpawnPercent()
+    {
+        return MathHelper.clamp_float((float)this.age / 200.0F, 0.0F, 1.0F);
+    }
+
+    public float getCooldownPercent()
+    {
+        return 1.0F - MathHelper.clamp_float((float)this.teleportCooldown / 20.0F, 0.0F, 1.0F);
     }
 
     @Nullable
@@ -275,5 +291,22 @@ public class TileEntityEndGateway extends TileEntity implements ITickable
         {
             LOG.warn("Couldn\'t save exit portal at {}", new Object[] {posIn});
         }
+    }
+
+    public boolean shouldRenderFace(EnumFacing p_184313_1_)
+    {
+        return this.getBlockType().getDefaultState().shouldSideBeRendered(this.worldObj, this.getPos(), p_184313_1_);
+    }
+
+    public int getParticleAmount()
+    {
+        int i = 0;
+
+        for (EnumFacing enumfacing : EnumFacing.values())
+        {
+            i += this.shouldRenderFace(enumfacing) ? 1 : 0;
+        }
+
+        return i;
     }
 }

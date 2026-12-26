@@ -415,6 +415,7 @@ public class EntityEnderman extends EntityMob
         CARRIABLE_BLOCKS.add(Blocks.CACTUS);
         CARRIABLE_BLOCKS.add(Blocks.CLAY);
         CARRIABLE_BLOCKS.add(Blocks.PUMPKIN);
+        CARRIABLE_BLOCKS.add(Blocks.WHOLE_PUMPKIN);
         CARRIABLE_BLOCKS.add(Blocks.MELON_BLOCK);
         CARRIABLE_BLOCKS.add(Blocks.MYCELIUM);
         CARRIABLE_BLOCKS.add(Blocks.NETHERRACK);

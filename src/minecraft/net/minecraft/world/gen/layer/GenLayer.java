@@ -48,6 +48,12 @@ public abstract class GenLayer
         GenLayerAddMushroomIsland genlayeraddmushroomisland = new GenLayerAddMushroomIsland(5L, genlayeraddisland3);
         GenLayerDeepOcean genlayerdeepocean = new GenLayerDeepOcean(4L, genlayeraddmushroomisland);
         GenLayer genlayer4 = GenLayerZoom.magnify(1000L, genlayerdeepocean, 0);
+
+        if (preset != net.minecraft.world.GenPreset.VANILLA)
+        {
+            genlayer4 = new GenLayerNoOcean(100L, genlayer4);
+        }
+
         int i = 4;
         int j = i;
 
@@ -101,6 +107,11 @@ public abstract class GenLayer
             biomeOut = new GenLayerBetaClimate(3L, seed);
         }
         GenLayer finalLayer = presetTable == null ? biomeOut : new GenLayerPreset(100L, biomeOut, presetTable);
+        if (preset != net.minecraft.world.GenPreset.VANILLA)
+        {
+            finalLayer = new GenLayerContinents(100L, finalLayer, seed);
+        }
+
         GenLayer genlayer3 = new GenLayerVoronoiZoom(10L, finalLayer);
         finalLayer.initWorldGenSeed(seed);
         genlayer3.initWorldGenSeed(seed);

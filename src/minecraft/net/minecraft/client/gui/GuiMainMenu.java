@@ -52,6 +52,9 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
 
     /** The splash message. */
     private String splashText;
+    /** Every splash line, for clicking through them */
+    private final List<String> splashes = Lists.<String>newArrayList();
+    private boolean splashClicked;
     private GuiButton buttonResetDemo;
 
     /** Timer used to rotate the panorama, increases every tick. */
@@ -134,6 +137,11 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
                 if (!s.isEmpty())
                 {
                     list.add(s);
+
+                    if (s.hashCode() != 125780783)
+                    {
+                        this.splashes.add(s);
+                    }
                 }
             }
 
@@ -175,7 +183,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
      */
     private boolean areRealmsNotificationsEnabled()
     {
-        return Minecraft.getMinecraft().gameSettings.getOptionOrdinalValue(GameSettings.Options.REALMS_NOTIFICATIONS) && this.realmsNotification != null;
+        return false; // Realms notifications removed
     }
 
     /**
@@ -218,15 +226,15 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
         Calendar calendar = Calendar.getInstance();
         calendar.setTime(new Date());
 
-        if (calendar.get(2) + 1 == 12 && calendar.get(5) == 24)
+        if (!this.splashClicked && calendar.get(2) + 1 == 12 && calendar.get(5) == 24)
         {
             this.splashText = "Merry X-mas!";
         }
-        else if (calendar.get(2) + 1 == 1 && calendar.get(5) == 1)
+        else if (!this.splashClicked && calendar.get(2) + 1 == 1 && calendar.get(5) == 1)
         {
             this.splashText = "Happy new year!";
         }
-        else if (calendar.get(2) + 1 == 10 && calendar.get(5) == 31)
+        else if (!this.splashClicked && calendar.get(2) + 1 == 10 && calendar.get(5) == 31)
         {
             this.splashText = "OOoooOOOoooo! Spooky!";
         }
@@ -260,7 +268,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
 
         this.mc.setConnectedToRealms(false);
 
-        if (Minecraft.getMinecraft().gameSettings.getOptionOrdinalValue(GameSettings.Options.REALMS_NOTIFICATIONS) && !this.hasCheckedForRealmsNotification)
+        if (false) // Realms notifications removed
         {
             RealmsBridge realmsbridge = new RealmsBridge();
             this.realmsNotification = realmsbridge.getNotificationScreen(this);
@@ -572,7 +580,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
         GlStateManager.scale(f, f, f);
         this.drawCenteredString(this.fontRendererObj, this.splashText, 0, -8, -256);
         GlStateManager.popMatrix();
-        String s = "ReVenture 1.0 (MC 1.10.2)";
+        String s = "ReVenture 1.1 (MC 1.10.2)";
 
         if (this.mc.isDemo())
         {
@@ -644,12 +652,36 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
     }
     
 
+    /** Whether the point is on the tilted splash text: undoes the move, tilt and scale used to draw it */
+    private boolean isOverSplash(int mouseX, int mouseY)
+    {
+        int textWidth = this.fontRendererObj.getStringWidth(this.splashText);
+        float scale = 1.75F * 100.0F / (float)(textWidth + 32);
+        float dx = (float)(mouseX - (this.width / 2 + 90));
+        float dy = (float)mouseY - 70.0F;
+        float cos = MathHelper.cos((float)Math.toRadians(20.0D));
+        float sin = MathHelper.sin((float)Math.toRadians(20.0D));
+        float x = (dx * cos - dy * sin) / scale;
+        float y = (dx * sin + dy * cos) / scale;
+        return Math.abs(x) <= (float)textWidth / 2.0F + 2.0F && y >= -10.0F && y <= 2.0F;
+    }
+
     /**
      * Called when the mouse is clicked. Args : mouseX, mouseY, clickedButton
      */
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
     {
         super.mouseClicked(mouseX, mouseY, mouseButton);
+
+        if (mouseButton == 0 && this.mc.currentScreen == this && !this.splashes.isEmpty() && this.isOverSplash(mouseX, mouseY))
+        {
+            /* A random one, never the one already showing */
+            int current = this.splashes.indexOf(this.splashText);
+            int next = RANDOM.nextInt(current >= 0 && this.splashes.size() > 1 ? this.splashes.size() - 1 : this.splashes.size());
+            this.splashText = (String)this.splashes.get(current >= 0 && this.splashes.size() > 1 && next >= current ? next + 1 : next);
+            this.splashClicked = true;
+            this.mc.getSoundHandler().playSound(net.minecraft.client.audio.PositionedSoundRecord.getMasterRecord(net.minecraft.init.SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8F + RANDOM.nextFloat() * 0.4F));
+        }
 
         synchronized (this.threadLock)
         {

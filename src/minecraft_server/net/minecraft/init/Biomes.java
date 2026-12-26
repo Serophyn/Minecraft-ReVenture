@@ -62,6 +62,9 @@ public abstract class Biomes
     public static final Biome MESA_CLEAR_ROCK;
     public static final Biome VOID;
     public static final Biome MUTATED_PLAINS;
+    public static final Biome SHRUBLAND;
+    public static final Biome RAINFOREST;
+    public static final Biome SEASONAL_FOREST;
     public static final Biome MUTATED_DESERT;
     public static final Biome MUTATED_EXTREME_HILLS;
     public static final Biome MUTATED_FOREST;
@@ -148,6 +151,9 @@ public abstract class Biomes
             MESA_CLEAR_ROCK = getRegisteredBiome("mesa_clear_rock");
             VOID = getRegisteredBiome("void");
             MUTATED_PLAINS = getRegisteredBiome("mutated_plains");
+            SHRUBLAND = getRegisteredBiome("shrubland");
+            RAINFOREST = getRegisteredBiome("rainforest");
+            SEASONAL_FOREST = getRegisteredBiome("seasonal_forest");
             MUTATED_DESERT = getRegisteredBiome("mutated_desert");
             MUTATED_EXTREME_HILLS = getRegisteredBiome("mutated_extreme_hills");
             MUTATED_FOREST = getRegisteredBiome("mutated_forest");

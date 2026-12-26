@@ -46,6 +46,17 @@ public class BlockStatePaletteHashMap implements IBlockStatePalette
         return (IBlockState)this.statePaletteMap.get(indexKey);
     }
 
+    public void read(PacketBuffer buf)
+    {
+        this.statePaletteMap.clear();
+        int i = buf.readVarIntFromBuffer();
+
+        for (int j = 0; j < i; ++j)
+        {
+            this.statePaletteMap.add(Block.BLOCK_STATE_IDS.getByValue(buf.readVarIntFromBuffer()));
+        }
+    }
+
     public void write(PacketBuffer buf)
     {
         int i = this.statePaletteMap.size();

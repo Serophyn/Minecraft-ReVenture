@@ -194,6 +194,13 @@ public class EntityGuardian extends EntityMob
         }
     }
 
+    public void setElder()
+    {
+        this.setElder(true);
+        this.clientSideSpikesAnimation = 1.0F;
+        this.clientSideSpikesAnimationO = this.clientSideSpikesAnimation;
+    }
+
     private void setTargetedEntity(int entityId)
     {
         this.dataManager.set(TARGET_ENTITY, Integer.valueOf(entityId));
@@ -412,6 +419,16 @@ public class EntityGuardian extends EntityMob
         }
 
         super.onLivingUpdate();
+    }
+
+    public float getTailAnimation(float p_175471_1_)
+    {
+        return this.clientSideTailAnimationO + (this.clientSideTailAnimation - this.clientSideTailAnimationO) * p_175471_1_;
+    }
+
+    public float getSpikesAnimation(float p_175469_1_)
+    {
+        return this.clientSideSpikesAnimationO + (this.clientSideSpikesAnimation - this.clientSideSpikesAnimationO) * p_175469_1_;
     }
 
     public float getAttackAnimationScale(float p_175477_1_)

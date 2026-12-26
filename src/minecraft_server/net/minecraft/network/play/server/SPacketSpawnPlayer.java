@@ -3,6 +3,7 @@ package net.minecraft.network.play.server;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.Packet;
 import net.minecraft.network.PacketBuffer;
@@ -73,5 +74,51 @@ public class SPacketSpawnPlayer implements Packet<INetHandlerPlayClient>
     public void processPacket(INetHandlerPlayClient handler)
     {
         handler.handleSpawnPlayer(this);
+    }
+
+    @Nullable
+    public List < EntityDataManager.DataEntry<? >> getDataManagerEntries()
+    {
+        if (this.dataManagerEntries == null)
+        {
+            this.dataManagerEntries = this.watcher.getAll();
+        }
+
+        return this.dataManagerEntries;
+    }
+
+    public int getEntityID()
+    {
+        return this.entityId;
+    }
+
+    public UUID getUniqueId()
+    {
+        return this.uniqueId;
+    }
+
+    public double getX()
+    {
+        return this.x;
+    }
+
+    public double getY()
+    {
+        return this.y;
+    }
+
+    public double getZ()
+    {
+        return this.z;
+    }
+
+    public byte getYaw()
+    {
+        return this.yaw;
+    }
+
+    public byte getPitch()
+    {
+        return this.pitch;
     }
 }

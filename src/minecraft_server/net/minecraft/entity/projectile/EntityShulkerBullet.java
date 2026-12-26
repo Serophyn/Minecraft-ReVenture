@@ -53,6 +53,15 @@ public class EntityShulkerBullet extends Entity
         return SoundCategory.HOSTILE;
     }
 
+    public EntityShulkerBullet(World worldIn, double x, double y, double z, double motionXIn, double motionYIn, double motionZIn)
+    {
+        this(worldIn);
+        this.setLocationAndAngles(x, y, z, this.rotationYaw, this.rotationPitch);
+        this.motionX = motionXIn;
+        this.motionY = motionYIn;
+        this.motionZ = motionZIn;
+    }
+
     public EntityShulkerBullet(World worldIn, EntityLivingBase ownerIn, Entity targetIn, EnumFacing.Axis p_i46772_4_)
     {
         this(worldIn);
@@ -364,11 +373,24 @@ public class EntityShulkerBullet extends Entity
     }
 
     /**
+     * Checks if the entity is in range to render.
+     */
+    public boolean isInRangeToRenderDist(double distance)
+    {
+        return distance < 16384.0D;
+    }
+
+    /**
      * Gets how bright this entity is.
      */
     public float getBrightness(float partialTicks)
     {
         return 1.0F;
+    }
+
+    public int getBrightnessForRender(float partialTicks)
+    {
+        return 15728880;
     }
 
     protected void bulletHit(RayTraceResult result)

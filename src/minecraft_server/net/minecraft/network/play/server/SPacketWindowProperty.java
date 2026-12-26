@@ -49,4 +49,19 @@ public class SPacketWindowProperty implements Packet<INetHandlerPlayClient>
         buf.writeShort(this.property);
         buf.writeShort(this.value);
     }
+
+    public int getWindowId()
+    {
+        return this.windowId;
+    }
+
+    public int getProperty()
+    {
+        return this.property;
+    }
+
+    public int getValue()
+    {
+        return this.value;
+    }
 }

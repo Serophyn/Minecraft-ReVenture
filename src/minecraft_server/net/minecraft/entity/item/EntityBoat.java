@@ -232,11 +232,34 @@ public class EntityBoat extends Entity
     }
 
     /**
+     * Setups the entity to do the hurt animation. Only used by packets in multiplayer.
+     */
+    public void performHurtAnimation()
+    {
+        this.setForwardDirection(-this.getForwardDirection());
+        this.setTimeSinceHit(10);
+        this.setDamageTaken(this.getDamageTaken() * 11.0F);
+    }
+
+    /**
      * Returns true if other Entities should be prevented from moving through this Entity.
      */
     public boolean canBeCollidedWith()
     {
         return !this.isDead;
+    }
+
+    /**
+     * Set the position and rotation values directly without any clamping.
+     */
+    public void setPositionAndRotationDirect(double x, double y, double z, float yaw, float pitch, int posRotationIncrements, boolean teleport)
+    {
+        this.boatPitch = x;
+        this.lerpY = y;
+        this.lerpZ = z;
+        this.boatYaw = (double)yaw;
+        this.lerpXRot = (double)pitch;
+        this.lerpSteps = 10;
     }
 
     /**
@@ -368,6 +391,11 @@ public class EntityBoat extends Entity
     {
         this.dataManager.set(DATA_ID_PADDLE[0], Boolean.valueOf(p_184445_1_));
         this.dataManager.set(DATA_ID_PADDLE[1], Boolean.valueOf(p_184445_2_));
+    }
+
+    public float getRowingTime(int p_184448_1_, float limbSwing)
+    {
+        return this.getPaddleState(p_184448_1_) ? (float)MathHelper.denormalizeClamp((double)this.paddlePositions[p_184448_1_] - 0.01D, (double)this.paddlePositions[p_184448_1_], (double)limbSwing) : 0.0F;
     }
 
     /**
@@ -783,6 +811,14 @@ public class EntityBoat extends Entity
     }
 
     /**
+     * Applies this entity's orientation (pitch/yaw) to another entity. Used to update passenger orientation.
+     */
+    public void applyOrientationToEntity(Entity entityToUpdate)
+    {
+        this.applyYawToEntity(entityToUpdate);
+    }
+
+    /**
      * (abstract) Protected helper method to write subclass entity data to NBT.
      */
     protected void writeEntityToNBT(NBTTagCompound compound)
@@ -935,6 +971,14 @@ public class EntityBoat extends Entity
     {
         List<Entity> list = this.getPassengers();
         return list.isEmpty() ? null : (Entity)list.get(0);
+    }
+
+    public void updateInputs(boolean p_184442_1_, boolean p_184442_2_, boolean p_184442_3_, boolean p_184442_4_)
+    {
+        this.leftInputDown = p_184442_1_;
+        this.rightInputDown = p_184442_2_;
+        this.forwardInputDown = p_184442_3_;
+        this.backInputDown = p_184442_4_;
     }
 
     public static enum Status

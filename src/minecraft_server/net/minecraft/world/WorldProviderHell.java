@@ -1,6 +1,7 @@
 package net.minecraft.world;
 
 import net.minecraft.init.Biomes;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.biome.BiomeProviderSingle;
 import net.minecraft.world.border.WorldBorder;
 import net.minecraft.world.chunk.IChunkGenerator;
@@ -16,6 +17,14 @@ public class WorldProviderHell extends WorldProvider
         this.biomeProvider = new BiomeProviderSingle(Biomes.HELL);
         this.isHellWorld = true;
         this.hasNoSky = true;
+    }
+
+    /**
+     * Return Vec3D with biome specific fog color
+     */
+    public Vec3d getFogColor(float p_76562_1_, float p_76562_2_)
+    {
+        return new Vec3d(0.20000000298023224D, 0.029999999329447746D, 0.029999999329447746D);
     }
 
     /**
@@ -67,6 +76,14 @@ public class WorldProviderHell extends WorldProvider
     public boolean canRespawnHere()
     {
         return false;
+    }
+
+    /**
+     * Returns true if the given X,Z coordinate should show environmental fog.
+     */
+    public boolean doesXZShowFog(int x, int z)
+    {
+        return true;
     }
 
     public WorldBorder createWorldBorder()

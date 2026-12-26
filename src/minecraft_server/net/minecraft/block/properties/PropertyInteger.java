@@ -67,11 +67,11 @@ public class PropertyInteger extends PropertyHelper<Integer>
         return new PropertyInteger(name, min, max);
     }
 
-    public Optional<Integer> func_185929_b(String p_185929_1_)
+    public Optional<Integer> parseValue(String value)
     {
         try
         {
-            Integer integer = Integer.valueOf(p_185929_1_);
+            Integer integer = Integer.valueOf(value);
             return this.allowedValues.contains(integer) ? Optional.of(integer) : Optional.<Integer>absent();
         }
         catch (NumberFormatException var3)
@@ -86,5 +86,18 @@ public class PropertyInteger extends PropertyHelper<Integer>
     public String getName(Integer value)
     {
         return value.toString();
+    }
+
+    public Optional<Integer> func_185929_b(String p_185929_1_)
+    {
+        try
+        {
+            Integer integer = Integer.valueOf(p_185929_1_);
+            return this.allowedValues.contains(integer) ? Optional.of(integer) : Optional.<Integer>absent();
+        }
+        catch (NumberFormatException var3)
+        {
+            return Optional.<Integer>absent();
+        }
     }
 }

@@ -51,4 +51,9 @@ public class SPacketDestroyEntities implements Packet<INetHandlerPlayClient>
     {
         handler.handleDestroyEntities(this);
     }
+
+    public int[] getEntityIDs()
+    {
+        return this.entityIDs;
+    }
 }

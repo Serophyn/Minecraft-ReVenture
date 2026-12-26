@@ -1,10 +1,13 @@
 package net.minecraft.network.play.server;
 
 import java.io.IOException;
+import javax.annotation.Nullable;
+import net.minecraft.entity.Entity;
 import net.minecraft.network.Packet;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.INetHandlerPlayClient;
 import net.minecraft.potion.Potion;
+import net.minecraft.world.World;
 
 public class SPacketRemoveEntityEffect implements Packet<INetHandlerPlayClient>
 {
@@ -45,5 +48,17 @@ public class SPacketRemoveEntityEffect implements Packet<INetHandlerPlayClient>
     public void processPacket(INetHandlerPlayClient handler)
     {
         handler.handleRemoveEntityEffect(this);
+    }
+
+    @Nullable
+    public Entity getEntity(World worldIn)
+    {
+        return worldIn.getEntityByID(this.entityId);
+    }
+
+    @Nullable
+    public Potion getPotion()
+    {
+        return this.effectId;
     }
 }

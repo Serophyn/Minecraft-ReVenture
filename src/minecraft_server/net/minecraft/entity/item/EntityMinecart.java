@@ -53,6 +53,9 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
     private double minecartZ;
     private double minecartYaw;
     private double minecartPitch;
+    private double velocityX;
+    private double velocityY;
+    private double velocityZ;
 
     public EntityMinecart(World worldIn)
     {
@@ -213,6 +216,16 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
 
             this.entityDropItem(itemstack, 0.0F);
         }
+    }
+
+    /**
+     * Setups the entity to do the hurt animation. Only used by packets in multiplayer.
+     */
+    public void performHurtAnimation()
+    {
+        this.setRollingDirection(-this.getRollingDirection());
+        this.setRollingAmplitude(10);
+        this.setDamage(this.getDamage() + this.getDamage() * 10.0F);
     }
 
     /**
@@ -435,7 +448,7 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
      */
     protected double getMaximumSpeed()
     {
-        return 0.4D;
+        return 0.8D;
     }
 
     /**
@@ -481,7 +494,7 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
         boolean flag1 = false;
         BlockRailBase blockrailbase = (BlockRailBase)p_180460_2_.getBlock();
 
-        if (blockrailbase == Blocks.GOLDEN_RAIL)
+        if (blockrailbase == Blocks.GOLDEN_RAIL || blockrailbase == Blocks.COPPER_RAIL)
         {
             flag = ((Boolean)p_180460_2_.getValue(BlockRailPowered.POWERED)).booleanValue();
             flag1 = !flag;
@@ -657,8 +670,9 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
             if (d15 > 0.01D)
             {
                 double d16 = 0.06D;
-                this.motionX += this.motionX / d15 * 0.06D;
-                this.motionZ += this.motionZ / d15 * 0.06D;
+                double boost = blockrailbase == Blocks.COPPER_RAIL ? 0.06D : 0.12D;
+                this.motionX += this.motionX / d15 * boost;
+                this.motionZ += this.motionZ / d15 * boost;
             }
             else if (blockrailbase$enumraildirection == BlockRailBase.EnumRailDirection.EAST_WEST)
             {
@@ -712,6 +726,55 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
         float f = this.width / 2.0F;
         float f1 = this.height;
         this.setEntityBoundingBox(new AxisAlignedBB(x - (double)f, y, z - (double)f, x + (double)f, y + (double)f1, z + (double)f));
+    }
+
+    public Vec3d getPosOffset(double p_70495_1_, double p_70495_3_, double p_70495_5_, double p_70495_7_)
+    {
+        int i = MathHelper.floor_double(p_70495_1_);
+        int j = MathHelper.floor_double(p_70495_3_);
+        int k = MathHelper.floor_double(p_70495_5_);
+
+        if (BlockRailBase.isRailBlock(this.worldObj, new BlockPos(i, j - 1, k)))
+        {
+            --j;
+        }
+
+        IBlockState iblockstate = this.worldObj.getBlockState(new BlockPos(i, j, k));
+
+        if (BlockRailBase.isRailBlock(iblockstate))
+        {
+            BlockRailBase.EnumRailDirection blockrailbase$enumraildirection = (BlockRailBase.EnumRailDirection)iblockstate.getValue(((BlockRailBase)iblockstate.getBlock()).getShapeProperty());
+            p_70495_3_ = (double)j;
+
+            if (blockrailbase$enumraildirection.isAscending())
+            {
+                p_70495_3_ = (double)(j + 1);
+            }
+
+            int[][] aint = MATRIX[blockrailbase$enumraildirection.getMetadata()];
+            double d0 = (double)(aint[1][0] - aint[0][0]);
+            double d1 = (double)(aint[1][2] - aint[0][2]);
+            double d2 = Math.sqrt(d0 * d0 + d1 * d1);
+            d0 = d0 / d2;
+            d1 = d1 / d2;
+            p_70495_1_ = p_70495_1_ + d0 * p_70495_7_;
+            p_70495_5_ = p_70495_5_ + d1 * p_70495_7_;
+
+            if (aint[0][1] != 0 && MathHelper.floor_double(p_70495_1_) - i == aint[0][0] && MathHelper.floor_double(p_70495_5_) - k == aint[0][2])
+            {
+                p_70495_3_ += (double)aint[0][1];
+            }
+            else if (aint[1][1] != 0 && MathHelper.floor_double(p_70495_1_) - i == aint[1][0] && MathHelper.floor_double(p_70495_5_) - k == aint[1][2])
+            {
+                p_70495_3_ += (double)aint[1][1];
+            }
+
+            return this.getPos(p_70495_1_, p_70495_3_, p_70495_5_);
+        }
+        else
+        {
+            return null;
+        }
     }
 
     public Vec3d getPos(double p_70489_1_, double p_70489_3_, double p_70489_5_)
@@ -777,6 +840,16 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
         {
             return null;
         }
+    }
+
+    /**
+     * Gets the bounding box of this Entity, adjusted to take auxiliary entities into account (e.g. the tile contained
+     * by a minecart, such as a command block).
+     */
+    public AxisAlignedBB getRenderBoundingBox()
+    {
+        AxisAlignedBB axisalignedbb = this.getEntityBoundingBox();
+        return this.hasDisplayTile() ? axisalignedbb.expandXyz((double)Math.abs(this.getDisplayTileOffset()) / 16.0D) : axisalignedbb;
     }
 
     public static void func_189669_a(DataFixer p_189669_0_, String p_189669_1_)
@@ -915,6 +988,35 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
     }
 
     /**
+     * Set the position and rotation values directly without any clamping.
+     */
+    public void setPositionAndRotationDirect(double x, double y, double z, float yaw, float pitch, int posRotationIncrements, boolean teleport)
+    {
+        this.minecartX = x;
+        this.minecartY = y;
+        this.minecartZ = z;
+        this.minecartYaw = (double)yaw;
+        this.minecartPitch = (double)pitch;
+        this.turnProgress = posRotationIncrements + 2;
+        this.motionX = this.velocityX;
+        this.motionY = this.velocityY;
+        this.motionZ = this.velocityZ;
+    }
+
+    /**
+     * Updates the velocity of the entity to a new value.
+     */
+    public void setVelocity(double x, double y, double z)
+    {
+        this.motionX = x;
+        this.motionY = y;
+        this.motionZ = z;
+        this.velocityX = this.motionX;
+        this.velocityY = this.motionY;
+        this.velocityZ = this.motionZ;
+    }
+
+    /**
      * Sets the current amount of damage the minecart has taken. Decreases over time. The cart breaks when this is over
      * 40.
      */
@@ -1036,6 +1138,12 @@ public abstract class EntityMinecart extends Entity implements IWorldNameable
         public String getName()
         {
             return this.name;
+        }
+
+        public static EntityMinecart.Type getById(int idIn)
+        {
+            EntityMinecart.Type entityminecart$type = (EntityMinecart.Type)BY_ID.get(Integer.valueOf(idIn));
+            return entityminecart$type == null ? RIDEABLE : entityminecart$type;
         }
 
         static {

@@ -27,6 +27,20 @@ public class CPacketClickWindow implements Packet<INetHandlerPlayServer>
     /** Inventory operation mode */
     private ClickType mode;
 
+    public CPacketClickWindow()
+    {
+    }
+
+    public CPacketClickWindow(int windowIdIn, int slotIdIn, int usedButtonIn, ClickType modeIn, ItemStack clickedItemIn, short actionNumberIn)
+    {
+        this.windowId = windowIdIn;
+        this.slotId = slotIdIn;
+        this.usedButton = usedButtonIn;
+        this.clickedItem = clickedItemIn != null ? clickedItemIn.copy() : null;
+        this.actionNumber = actionNumberIn;
+        this.mode = modeIn;
+    }
+
     /**
      * Passes this Packet on to the NetHandler for processing.
      */

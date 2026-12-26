@@ -146,9 +146,9 @@ public class BlockStateContainer
     }
 
     @Nullable
-    public IProperty<?> func_185920_a(String p_185920_1_)
+    public IProperty<?> getProperty(String propertyName)
     {
-        return (IProperty)this.properties.get(p_185920_1_);
+        return (IProperty)this.properties.get(propertyName);
     }
 
     static class StateImplementation extends BlockStateBase
@@ -288,6 +288,11 @@ public class BlockStateContainer
             return this.block.getLightValue(this);
         }
 
+        public boolean isTranslucent()
+        {
+            return this.block.isTranslucent(this);
+        }
+
         public boolean useNeighborBrightness()
         {
             return this.block.getUseNeighborBrightness(this);
@@ -316,6 +321,16 @@ public class BlockStateContainer
         public EnumBlockRenderType getRenderType()
         {
             return this.block.getRenderType(this);
+        }
+
+        public int getPackedLightmapCoords(IBlockAccess source, BlockPos pos)
+        {
+            return this.block.getPackedLightmapCoords(this, source, pos);
+        }
+
+        public float getAmbientOcclusionLightValue()
+        {
+            return this.block.getAmbientOcclusionLightValue(this);
         }
 
         public boolean isBlockNormalCube()
@@ -373,6 +388,16 @@ public class BlockStateContainer
             return this.block.getActualState(this, blockAccess, pos);
         }
 
+        public AxisAlignedBB getSelectedBoundingBox(World worldIn, BlockPos pos)
+        {
+            return this.block.getSelectedBoundingBox(this, worldIn, pos);
+        }
+
+        public boolean shouldSideBeRendered(IBlockAccess blockAccess, BlockPos pos, EnumFacing facing)
+        {
+            return this.block.shouldSideBeRendered(this, blockAccess, pos, facing);
+        }
+
         public boolean isOpaqueCube()
         {
             return this.block.isOpaqueCube(this);
@@ -413,5 +438,11 @@ public class BlockStateContainer
         {
             this.block.func_189540_a(this, p_189546_1_, p_189546_2_, p_189546_3_);
         }
+    }
+
+    @Nullable
+    public IProperty<?> func_185920_a(String p_185920_1_)
+    {
+        return (IProperty)this.properties.get(p_185920_1_);
     }
 }

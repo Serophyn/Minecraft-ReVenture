@@ -49,4 +49,19 @@ public class SPacketSetExperience implements Packet<INetHandlerPlayClient>
     {
         handler.handleSetExperience(this);
     }
+
+    public float getExperienceBar()
+    {
+        return this.experienceBar;
+    }
+
+    public int getTotalExperience()
+    {
+        return this.totalExperience;
+    }
+
+    public int getLevel()
+    {
+        return this.level;
+    }
 }

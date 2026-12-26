@@ -53,6 +53,11 @@ public class EntityMagmaCube extends EntitySlime
         this.getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue((double)(size * 3));
     }
 
+    public int getBrightnessForRender(float partialTicks)
+    {
+        return 15728880;
+    }
+
     /**
      * Gets how bright this entity is.
      */

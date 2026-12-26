@@ -294,6 +294,30 @@ public class EntityDataManager
         return list;
     }
 
+    public void setEntryValues(List < EntityDataManager.DataEntry<? >> entriesIn)
+    {
+        this.empty.writeLock().lock();
+
+        for (EntityDataManager.DataEntry<?> dataentry : entriesIn)
+        {
+            EntityDataManager.DataEntry<?> dataentry1 = (EntityDataManager.DataEntry)this.lock.get(Integer.valueOf(dataentry.getKey().getId()));
+
+            if (dataentry1 != null)
+            {
+                this.setEntryValue(dataentry1, dataentry);
+                this.entries.notifyDataManagerChange(dataentry.getKey());
+            }
+        }
+
+        this.empty.writeLock().unlock();
+        this.g = true;
+    }
+
+    protected <T> void setEntryValue(EntityDataManager.DataEntry<T> target, EntityDataManager.DataEntry<?> source)
+    {
+        target.setValue((T)source.getValue());
+    }
+
     public boolean isEmpty()
     {
         return this.dirty;

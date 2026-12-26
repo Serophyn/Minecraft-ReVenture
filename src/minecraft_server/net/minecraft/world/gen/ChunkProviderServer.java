@@ -1,15 +1,21 @@
 package net.minecraft.world.gen;
 
-import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+
 import javax.annotation.Nullable;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import com.google.common.collect.Lists;
+import com.google.common.collect.Sets;
+
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.entity.EnumCreatureType;
@@ -24,8 +30,6 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkGenerator;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.chunk.storage.IChunkLoader;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 public class ChunkProviderServer implements IChunkProvider
 {
@@ -293,5 +297,10 @@ public class ChunkProviderServer implements IChunkProvider
     public boolean chunkExists(int x, int z)
     {
         return this.id2ChunkMap.containsKey(ChunkPos.chunkXZ2Int(x, z));
+    }
+
+    public boolean isInFortress(net.minecraft.util.math.BlockPos pos)
+    {
+        return this.chunkGenerator instanceof ChunkProviderHell && ((ChunkProviderHell)this.chunkGenerator).isInFortress(pos);
     }
 }

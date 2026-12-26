@@ -17,6 +17,7 @@ public abstract class Container
     public List<ItemStack> inventoryItemStacks = Lists.<ItemStack>newArrayList();
     public List<Slot> inventorySlots = Lists.<Slot>newArrayList();
     public int windowId;
+    private short transactionID;
 
     /**
      * The current drag mode (0 : evenly split, 1 : one item by slot, 2 : not used ?)
@@ -36,7 +37,7 @@ public abstract class Container
     {
         slotIn.slotNumber = this.inventorySlots.size();
         this.inventorySlots.add(slotIn);
-        this.inventoryItemStacks.add((Object)null);
+        this.inventoryItemStacks.add(null);
         return slotIn;
     }
 
@@ -52,6 +53,14 @@ public abstract class Container
             listener.updateCraftingInventory(this, this.getInventory());
             this.detectAndSendChanges();
         }
+    }
+
+    /**
+     * Remove the given Listener. Method name is for legacy.
+     */
+    public void removeListener(IContainerListener listener)
+    {
+        this.listeners.remove(listener);
     }
 
     public List<ItemStack> getInventory()
@@ -572,6 +581,30 @@ public abstract class Container
     }
 
     /**
+     * places itemstacks in first x slots, x being aitemstack.lenght
+     */
+    public void putStacksInSlots(ItemStack[] stack)
+    {
+        for (int i = 0; i < stack.length; ++i)
+        {
+            this.getSlot(i).putStack(stack[i]);
+        }
+    }
+
+    public void updateProgressBar(int id, int data)
+    {
+    }
+
+    /**
+     * Gets a unique transaction ID. Parameter is unused.
+     */
+    public short getNextTransactionID(InventoryPlayer invPlayer)
+    {
+        ++this.transactionID;
+        return this.transactionID;
+    }
+
+    /**
      * gets whether or not the player can craft in this inventory or not
      */
     public boolean getCanCraft(EntityPlayer player)
@@ -707,6 +740,11 @@ public abstract class Container
     public static int getDragEvent(int clickedButton)
     {
         return clickedButton & 3;
+    }
+
+    public static int getQuickcraftMask(int p_94534_0_, int p_94534_1_)
+    {
+        return p_94534_0_ & 3 | (p_94534_1_ & 3) << 2;
     }
 
     public static boolean isValidDragMode(int dragModeIn, EntityPlayer player)

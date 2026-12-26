@@ -10,6 +10,16 @@ public class CPacketEnchantItem implements Packet<INetHandlerPlayServer>
     private int windowId;
     private int button;
 
+    public CPacketEnchantItem()
+    {
+    }
+
+    public CPacketEnchantItem(int windowIdIn, int buttonIn)
+    {
+        this.windowId = windowIdIn;
+        this.button = buttonIn;
+    }
+
     /**
      * Passes this Packet on to the NetHandler for processing.
      */

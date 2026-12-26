@@ -1,13 +1,14 @@
 package net.minecraft.client.gui.achievement;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.gui.GuiOptionButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.IProgressMeter;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -22,73 +23,73 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextComponentTranslation;
 import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
 
+/** A large achievement tree: drag to move, scroll to zoom. */
 public class GuiAchievements extends GuiScreen implements IProgressMeter
 {
-    private static final int X_MIN = AchievementList.minDisplayColumn * 24 - 112;
-    private static final int Y_MIN = AchievementList.minDisplayRow * 24 - 112;
-    private static final int X_MAX = AchievementList.maxDisplayColumn * 24 - 77;
-    private static final int Y_MAX = AchievementList.maxDisplayRow * 24 - 77;
+    private static final int SPACING = 24;
     private static final ResourceLocation ACHIEVEMENT_BACKGROUND = new ResourceLocation("textures/gui/achievement/achievement_background.png");
+    private static final float[] ZOOMS = {0.5F, 0.75F, 1.0F, 1.5F, 2.0F};
     protected GuiScreen parentScreen;
-    protected int imageWidth = 256;
-    protected int imageHeight = 202;
-    protected int xLastScroll;
-    protected int yLastScroll;
-    protected float zoom = 1.0F;
-    protected double xScrollO;
-    protected double yScrollO;
-    protected double xScrollP;
-    protected double yScrollP;
-    protected double xScrollTarget;
-    protected double yScrollTarget;
-    private int scrolling;
     private final StatisticsManager statFileWriter;
     private boolean loadingAchievements = true;
+
+    /* Panel and the tree area inside it */
+    private int panelLeft;
+    private int panelTop;
+    private int panelRight;
+    private int panelBottom;
+    private int areaLeft;
+    private int areaTop;
+    private int areaRight;
+    private int areaBottom;
+
+    /* The point of the tree shown in the middle of the area */
+    private double camX;
+    private double camY;
+    private int zoomStep = 2;
+    private boolean centered;
+    private boolean dragging;
+    private int lastMouseX;
+    private int lastMouseY;
 
     public GuiAchievements(GuiScreen parentScreenIn, StatisticsManager statFileWriterIn)
     {
         this.parentScreen = parentScreenIn;
         this.statFileWriter = statFileWriterIn;
-        int i = 141;
-        int j = 141;
-        this.xScrollTarget = (double)(AchievementList.OPEN_INVENTORY.displayColumn * 24 - 70 - 12);
-        this.xScrollO = this.xScrollTarget;
-        this.xScrollP = this.xScrollTarget;
-        this.yScrollTarget = (double)(AchievementList.OPEN_INVENTORY.displayRow * 24 - 70);
-        this.yScrollO = this.yScrollTarget;
-        this.yScrollP = this.yScrollTarget;
     }
 
-    /**
-     * Adds the buttons (and other controls) to the screen in question. Called when the GUI is displayed and when the
-     * window resizes, the buttonList is cleared beforehand.
-     */
     public void initGui()
     {
         this.mc.getConnection().sendPacket(new CPacketClientStatus(CPacketClientStatus.State.REQUEST_STATS));
+        int w = Math.min(this.width - 24, 440);
+        int h = Math.min(this.height - 16, 270);
+        this.panelLeft = (this.width - w) / 2;
+        this.panelTop = (this.height - h) / 2;
+        this.panelRight = this.panelLeft + w;
+        this.panelBottom = this.panelTop + h;
+        this.areaLeft = this.panelLeft + 16;
+        this.areaTop = this.panelTop + 17;
+        this.areaRight = this.panelRight - 16;
+        this.areaBottom = this.panelBottom - 30;
         this.buttonList.clear();
-        this.buttonList.add(new GuiOptionButton(1, this.width / 2 + 24, this.height / 2 + 74, 80, 20, I18n.format("gui.done", new Object[0])));
+        this.buttonList.add(new GuiButton(1, this.panelRight - 96, this.panelBottom - 27, 80, 20, I18n.format("gui.done", new Object[0])));
+        this.buttonList.add(new GuiButton(2, this.panelRight - 180, this.panelBottom - 27, 80, 20, "Recenter"));
     }
 
-    /**
-     * Called by the controls from the buttonList when activated. (Mouse pressed for buttons)
-     */
     protected void actionPerformed(GuiButton button) throws IOException
     {
-        if (!this.loadingAchievements)
+        if (button.id == 1)
         {
-            if (button.id == 1)
-            {
-                this.mc.displayGuiScreen(this.parentScreen);
-            }
+            this.mc.displayGuiScreen(this.parentScreen);
+        }
+        else if (button.id == 2)
+        {
+            this.centered = false;
         }
     }
 
-    /**
-     * Fired when a key is typed (except F11 which toggles full screen). This is the equivalent of
-     * KeyListener.keyTyped(KeyEvent e). Args : character (character on the key), keyCode (lwjgl Keyboard key code)
-     */
     protected void keyTyped(char typedChar, int keyCode) throws IOException
     {
         if (keyCode == this.mc.gameSettings.keyBindInventory.getKeyCode())
@@ -102,480 +103,374 @@ public class GuiAchievements extends GuiScreen implements IProgressMeter
         }
     }
 
-    /**
-     * Draws the screen and all the components in it.
-     */
-    public void drawScreen(int mouseX, int mouseY, float partialTicks)
-    {
-        if (this.loadingAchievements)
-        {
-            this.drawDefaultBackground();
-            this.drawCenteredString(this.fontRendererObj, I18n.format("multiplayer.downloadingStats", new Object[0]), this.width / 2, this.height / 2, 16777215);
-            this.drawCenteredString(this.fontRendererObj, LOADING_STRINGS[(int)(Minecraft.getSystemTime() / 150L % (long)LOADING_STRINGS.length)], this.width / 2, this.height / 2 + this.fontRendererObj.FONT_HEIGHT * 2, 16777215);
-        }
-        else
-        {
-            if (Mouse.isButtonDown(0))
-            {
-                int i = (this.width - this.imageWidth) / 2;
-                int j = (this.height - this.imageHeight) / 2;
-                int k = i + 8;
-                int l = j + 17;
-
-                if ((this.scrolling == 0 || this.scrolling == 1) && mouseX >= k && mouseX < k + 224 && mouseY >= l && mouseY < l + 155)
-                {
-                    if (this.scrolling == 0)
-                    {
-                        this.scrolling = 1;
-                    }
-                    else
-                    {
-                        this.xScrollP -= (double)((float)(mouseX - this.xLastScroll) * this.zoom);
-                        this.yScrollP -= (double)((float)(mouseY - this.yLastScroll) * this.zoom);
-                        this.xScrollO = this.xScrollP;
-                        this.yScrollO = this.yScrollP;
-                        this.xScrollTarget = this.xScrollP;
-                        this.yScrollTarget = this.yScrollP;
-                    }
-
-                    this.xLastScroll = mouseX;
-                    this.yLastScroll = mouseY;
-                }
-            }
-            else
-            {
-                this.scrolling = 0;
-            }
-
-            int i1 = Mouse.getDWheel();
-            float f2 = this.zoom;
-
-            if (i1 < 0)
-            {
-                this.zoom += 0.25F;
-            }
-            else if (i1 > 0)
-            {
-                this.zoom -= 0.25F;
-            }
-
-            this.zoom = MathHelper.clamp_float(this.zoom, 1.0F, 2.0F);
-
-            if (this.zoom != f2)
-            {
-                float f3 = f2 * (float)this.imageWidth;
-                float f4 = f2 * (float)this.imageHeight;
-                float f = this.zoom * (float)this.imageWidth;
-                float f1 = this.zoom * (float)this.imageHeight;
-                this.xScrollP -= (double)((f - f3) * 0.5F);
-                this.yScrollP -= (double)((f1 - f4) * 0.5F);
-                this.xScrollO = this.xScrollP;
-                this.yScrollO = this.yScrollP;
-                this.xScrollTarget = this.xScrollP;
-                this.yScrollTarget = this.yScrollP;
-            }
-
-            if (this.xScrollTarget < (double)X_MIN)
-            {
-                this.xScrollTarget = (double)X_MIN;
-            }
-
-            if (this.yScrollTarget < (double)Y_MIN)
-            {
-                this.yScrollTarget = (double)Y_MIN;
-            }
-
-            if (this.xScrollTarget >= (double)X_MAX)
-            {
-                this.xScrollTarget = (double)(X_MAX - 1);
-            }
-
-            if (this.yScrollTarget >= (double)Y_MAX)
-            {
-                this.yScrollTarget = (double)(Y_MAX - 1);
-            }
-
-            this.drawDefaultBackground();
-            this.drawAchievementScreen(mouseX, mouseY, partialTicks);
-            GlStateManager.disableLighting();
-            GlStateManager.disableDepth();
-            this.drawTitle();
-            GlStateManager.enableLighting();
-            GlStateManager.enableDepth();
-        }
-    }
-
     public void doneLoading()
     {
+        this.loadingAchievements = false;
+    }
+
+    public boolean doesGuiPauseGame()
+    {
+        return !this.loadingAchievements;
+    }
+
+    private boolean isHidden(Achievement achievement)
+    {
+        return achievement == AchievementList.CLASH && !net.minecraft.world.OldCombat.swordBlocking(this.mc.theWorld) && !this.statFileWriter.hasAchievementUnlocked(achievement);
+    }
+
+    /** Only what has been earned, what can be earned now and the step after it */
+    private boolean isShown(Achievement achievement)
+    {
+        return !this.isHidden(achievement) && (this.mc.gameSettings.showAllAchievements || this.statFileWriter.countRequirementsUntilAvailable(achievement) <= 1);
+    }
+
+    /** Puts everything that is shown in the middle, zoomed to fit */
+    private void center()
+    {
+        int minX = Integer.MAX_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int maxY = Integer.MIN_VALUE;
+
+        for (Achievement achievement : AchievementList.ACHIEVEMENTS)
+        {
+            if (this.isShown(achievement))
+            {
+                minX = Math.min(minX, achievement.displayColumn * SPACING);
+                maxX = Math.max(maxX, achievement.displayColumn * SPACING);
+                minY = Math.min(minY, achievement.displayRow * SPACING);
+                maxY = Math.max(maxY, achievement.displayRow * SPACING);
+            }
+        }
+
+        if (minX > maxX)
+        {
+            minX = maxX = minY = maxY = 0;
+        }
+
+        this.camX = (minX + maxX) / 2.0D;
+        this.camY = (minY + maxY) / 2.0D;
+        this.zoomStep = 3;
+
+        while (this.zoomStep > 1 && ((maxX - minX + 48) * ZOOMS[this.zoomStep] > this.areaRight - this.areaLeft || (maxY - minY + 48) * ZOOMS[this.zoomStep] > this.areaBottom - this.areaTop))
+        {
+            --this.zoomStep;
+        }
+
+        this.centered = true;
+    }
+
+    private void clampCamera()
+    {
+        this.camX = MathHelper.clamp_double(this.camX, AchievementList.minDisplayColumn * SPACING, AchievementList.maxDisplayColumn * SPACING);
+        this.camY = MathHelper.clamp_double(this.camY, AchievementList.minDisplayRow * SPACING, AchievementList.maxDisplayRow * SPACING);
+    }
+
+    private boolean inArea(int x, int y)
+    {
+        return x >= this.areaLeft && x < this.areaRight && y >= this.areaTop && y < this.areaBottom;
+    }
+
+    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
+    {
+        super.mouseClicked(mouseX, mouseY, mouseButton);
+        this.dragging = mouseButton == 0 && this.inArea(mouseX, mouseY);
+        this.lastMouseX = mouseX;
+        this.lastMouseY = mouseY;
+    }
+
+    protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick)
+    {
+        if (this.dragging)
+        {
+            this.camX -= (mouseX - this.lastMouseX) / (double)ZOOMS[this.zoomStep];
+            this.camY -= (mouseY - this.lastMouseY) / (double)ZOOMS[this.zoomStep];
+            this.clampCamera();
+            this.lastMouseX = mouseX;
+            this.lastMouseY = mouseY;
+        }
+    }
+
+    protected void mouseReleased(int mouseX, int mouseY, int state)
+    {
+        super.mouseReleased(mouseX, mouseY, state);
+        this.dragging = false;
+    }
+
+    public void handleMouseInput() throws IOException
+    {
+        super.handleMouseInput();
+        int wheel = net.minecraft.client.controller.ControllerSupport.getEventDWheel();
+
+        if (wheel != 0 && !this.loadingAchievements)
+        {
+            this.zoomStep = MathHelper.clamp_int(this.zoomStep + (wheel > 0 ? 1 : -1), 0, ZOOMS.length - 1);
+        }
+    }
+
+    public void drawScreen(int mouseX, int mouseY, float partialTicks)
+    {
+        this.drawDefaultBackground();
+
         if (this.loadingAchievements)
         {
-            this.loadingAchievements = false;
+            this.drawCenteredString(this.fontRendererObj, I18n.format("multiplayer.downloadingStats", new Object[0]), this.width / 2, this.height / 2, 16777215);
+            this.drawCenteredString(this.fontRendererObj, LOADING_STRINGS[(int)(Minecraft.getSystemTime() / 150L % (long)LOADING_STRINGS.length)], this.width / 2, this.height / 2 + this.fontRendererObj.FONT_HEIGHT * 2, 16777215);
+            return;
+        }
+
+        if (!this.centered)
+        {
+            this.center();
+        }
+
+        this.drawPanel();
+        Achievement hovered = this.drawTree(mouseX, mouseY);
+        super.drawScreen(mouseX, mouseY, partialTicks);
+
+        if (hovered != null)
+        {
+            this.drawInfo(hovered, mouseX, mouseY);
         }
     }
 
-    /**
-     * Called from the main game loop to update the screen.
-     */
-    public void updateScreen()
+    /** The vanilla achievement window, stretched to the panel's size */
+    private void drawPanel()
     {
-        if (!this.loadingAchievements)
-        {
-            this.xScrollO = this.xScrollP;
-            this.yScrollO = this.yScrollP;
-            double d0 = this.xScrollTarget - this.xScrollP;
-            double d1 = this.yScrollTarget - this.yScrollP;
-
-            if (d0 * d0 + d1 * d1 < 4.0D)
-            {
-                this.xScrollP += d0;
-                this.yScrollP += d1;
-            }
-            else
-            {
-                this.xScrollP += d0 * 0.85D;
-                this.yScrollP += d1 * 0.85D;
-            }
-        }
-    }
-
-    private boolean isHidden(Achievement achievementIn)
-    {
-        return achievementIn == AchievementList.CLASH && !net.minecraft.world.OldCombat.swordBlocking(this.mc.theWorld) && !this.statFileWriter.hasAchievementUnlocked(achievementIn);
-    }
-
-    protected void drawTitle()
-    {
-        int i = (this.width - this.imageWidth) / 2;
-        int j = (this.height - this.imageHeight) / 2;
-        this.fontRendererObj.drawString(I18n.format("gui.achievements", new Object[0]), i + 15, j + 5, 4210752);
-    }
-
-    protected void drawAchievementScreen(int p_146552_1_, int p_146552_2_, float p_146552_3_)
-    {
-        int i = MathHelper.floor_double(this.xScrollO + (this.xScrollP - this.xScrollO) * (double)p_146552_3_);
-        int j = MathHelper.floor_double(this.yScrollO + (this.yScrollP - this.yScrollO) * (double)p_146552_3_);
-
-        if (i < X_MIN)
-        {
-            i = X_MIN;
-        }
-
-        if (j < Y_MIN)
-        {
-            j = Y_MIN;
-        }
-
-        if (i >= X_MAX)
-        {
-            i = X_MAX - 1;
-        }
-
-        if (j >= Y_MAX)
-        {
-            j = Y_MAX - 1;
-        }
-
-        int k = (this.width - this.imageWidth) / 2;
-        int l = (this.height - this.imageHeight) / 2;
-        int i1 = k + 16;
-        int j1 = l + 17;
-        this.zLevel = 0.0F;
-        GlStateManager.depthFunc(518);
-        GlStateManager.pushMatrix();
-        GlStateManager.translate((float)i1, (float)j1, -200.0F);
-        GlStateManager.scale(1.0F / this.zoom, 1.0F / this.zoom, 0.0F);
-        GlStateManager.enableTexture2D();
-        GlStateManager.disableLighting();
-        GlStateManager.enableRescaleNormal();
-        GlStateManager.enableColorMaterial();
-        int k1 = i + 288 >> 4;
-        int l1 = j + 288 >> 4;
-        int i2 = (i + 288) % 16;
-        int j2 = (j + 288) % 16;
-        int k2 = 4;
-        int l2 = 8;
-        int i3 = 10;
-        int j3 = 22;
-        int k3 = 37;
-        Random random = new Random();
-        float f = 16.0F / this.zoom;
-        float f1 = 16.0F / this.zoom;
-
-        for (int l3 = 0; (float)l3 * f - (float)j2 < 155.0F; ++l3)
-        {
-            int depth = (l1 + l3) * 2 / 3;
-            float f2 = 0.6F - (float)depth / 25.0F * 0.3F;
-            GlStateManager.color(f2, f2, f2, 1.0F);
-
-            for (int i4 = 0; (float)i4 * f1 - (float)i2 < 224.0F; ++i4)
-            {
-                random.setSeed((long)(this.mc.getSession().getPlayerID().hashCode() + k1 + i4 + (l1 + l3) * 16));
-                int j4 = random.nextInt(1 + depth) + depth / 2;
-                TextureAtlasSprite textureatlassprite = this.getTexture(Blocks.SAND);
-
-                if (j4 <= 37 && depth != 35)
-                {
-                    if (j4 == 22)
-                    {
-                        if (random.nextInt(2) == 0)
-                        {
-                            textureatlassprite = this.getTexture(Blocks.DIAMOND_ORE);
-                        }
-                        else
-                        {
-                            textureatlassprite = this.getTexture(Blocks.REDSTONE_ORE);
-                        }
-                    }
-                    else if (j4 == 10)
-                    {
-                        textureatlassprite = this.getTexture(Blocks.IRON_ORE);
-                    }
-                    else if (j4 == 8)
-                    {
-                        textureatlassprite = this.getTexture(Blocks.COAL_ORE);
-                    }
-                    else if (j4 > 4)
-                    {
-                        textureatlassprite = this.getTexture(Blocks.STONE);
-                    }
-                    else if (j4 > 0)
-                    {
-                        textureatlassprite = this.getTexture(Blocks.DIRT);
-                    }
-                }
-                else
-                {
-                    Block block = Blocks.BEDROCK;
-                    textureatlassprite = this.getTexture(block);
-                }
-
-                this.mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-                this.drawTexturedModalRect(i4 * 16 - i2, l3 * 16 - j2, textureatlassprite, 16, 16);
-            }
-        }
-
-        GlStateManager.enableDepth();
-        GlStateManager.depthFunc(515);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         this.mc.getTextureManager().bindTexture(ACHIEVEMENT_BACKGROUND);
+        GlStateManager.enableBlend();
+        int[] u = {0, 16, 240, 256};
+        int[] v = {0, 17, 172, 202};
+        int[] x = {this.panelLeft, this.areaLeft, this.areaRight, this.panelRight};
+        int[] y = {this.panelTop, this.areaTop, this.areaBottom, this.panelBottom};
 
-        for (int j5 = 0; j5 < AchievementList.ACHIEVEMENTS.size(); ++j5)
+        for (int i = 0; i < 3; ++i)
         {
-            Achievement achievement1 = (Achievement)AchievementList.ACHIEVEMENTS.get(j5);
-
-            if (achievement1.parentAchievement != null && !this.isHidden(achievement1))
+            for (int j = 0; j < 3; ++j)
             {
-                int k5 = achievement1.displayColumn * 24 - i + 11;
-                int l5 = achievement1.displayRow * 24 - j + 11;
-                int j6 = achievement1.parentAchievement.displayColumn * 24 - i + 11;
-                int k6 = achievement1.parentAchievement.displayRow * 24 - j + 11;
-                boolean flag = this.statFileWriter.hasAchievementUnlocked(achievement1);
-                boolean flag1 = this.statFileWriter.canUnlockAchievement(achievement1);
-                int k4 = this.statFileWriter.countRequirementsUntilAvailable(achievement1);
-
-                if (k4 <= 4 || this.mc.gameSettings.showAllAchievements)
+                if (i != 1 || j != 1)
                 {
-                    int l4 = -16777216;
-
-                    if (flag)
-                    {
-                        l4 = -6250336;
-                    }
-                    else if (flag1)
-                    {
-                        l4 = -16711936;
-                    }
-
-                    this.drawHorizontalLine(k5, j6, l5, l4);
-                    this.drawVerticalLine(j6, l5, k6, l4);
-
-                    if (k5 > j6)
-                    {
-                        this.drawTexturedModalRect(k5 - 11 - 7, l5 - 5, 114, 234, 7, 11);
-                    }
-                    else if (k5 < j6)
-                    {
-                        this.drawTexturedModalRect(k5 + 11, l5 - 5, 107, 234, 7, 11);
-                    }
-                    else if (l5 > k6)
-                    {
-                        this.drawTexturedModalRect(k5 - 5, l5 - 11 - 7, 96, 234, 11, 7);
-                    }
-                    else if (l5 < k6)
-                    {
-                        this.drawTexturedModalRect(k5 - 5, l5 + 11, 96, 241, 11, 7);
-                    }
+                    drawScaledCustomSizeModalRect(x[i], y[j], (float)u[i], (float)v[j], u[i + 1] - u[i], v[j + 1] - v[j], x[i + 1] - x[i], y[j + 1] - y[j], 256.0F, 256.0F);
                 }
             }
         }
 
-        Achievement achievement = null;
-        float f3 = (float)(p_146552_1_ - i1) * this.zoom;
-        float f4 = (float)(p_146552_2_ - j1) * this.zoom;
+        int total = 0;
+        int done = 0;
+
+        for (Achievement achievement : AchievementList.ACHIEVEMENTS)
+        {
+            if (!this.isHidden(achievement))
+            {
+                ++total;
+
+                if (this.statFileWriter.hasAchievementUnlocked(achievement))
+                {
+                    ++done;
+                }
+            }
+        }
+
+        this.fontRendererObj.drawString(I18n.format("gui.achievements", new Object[0]), this.panelLeft + 15, this.panelTop + 5, 4210752);
+        String count = done + " / " + total;
+        this.fontRendererObj.drawString(count, this.panelRight - 16 - this.fontRendererObj.getStringWidth(count), this.panelTop + 5, 4210752);
+    }
+
+    /** Draws the tree and returns the achievement under the mouse */
+    private Achievement drawTree(int mouseX, int mouseY)
+    {
+        float zoom = ZOOMS[this.zoomStep];
+        int scale = (new ScaledResolution(this.mc)).getScaleFactor();
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor(this.areaLeft * scale, this.mc.displayHeight - this.areaBottom * scale, (this.areaRight - this.areaLeft) * scale, (this.areaBottom - this.areaTop) * scale);
+        int centerX = (this.areaLeft + this.areaRight) / 2;
+        int centerY = (this.areaTop + this.areaBottom) / 2;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate((float)Math.floor(centerX - this.camX * zoom), (float)Math.floor(centerY - this.camY * zoom), 0.0F);
+        GlStateManager.scale(zoom, zoom, 1.0F);
+        GlStateManager.disableDepth();
+        GlStateManager.disableLighting();
+        this.drawBlocks(zoom);
+        GlStateManager.enableDepth();
+
+        for (Achievement achievement : AchievementList.ACHIEVEMENTS)
+        {
+            Achievement parent = achievement.parentAchievement;
+
+            if (parent != null && this.isShown(achievement) && this.isShown(parent))
+            {
+                int x = achievement.displayColumn * SPACING;
+                int y = achievement.displayRow * SPACING;
+                int px = parent.displayColumn * SPACING;
+                int py = parent.displayRow * SPACING;
+                int color = this.statFileWriter.hasAchievementUnlocked(achievement) ? -6250336 : (this.statFileWriter.canUnlockAchievement(achievement) ? -16711936 : -16777216);
+                this.drawHorizontalLine(x, px, y, color);
+                this.drawVerticalLine(px, y, py, color);
+                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+                this.mc.getTextureManager().bindTexture(ACHIEVEMENT_BACKGROUND);
+                GlStateManager.enableBlend();
+
+                if (x > px)
+                {
+                    this.drawTexturedModalRect(x - 11 - 7, y - 5, 114, 234, 7, 11);
+                }
+                else if (x < px)
+                {
+                    this.drawTexturedModalRect(x + 11, y - 5, 107, 234, 7, 11);
+                }
+                else if (y > py)
+                {
+                    this.drawTexturedModalRect(x - 5, y - 11 - 7, 96, 234, 11, 7);
+                }
+                else if (y < py)
+                {
+                    this.drawTexturedModalRect(x - 5, y + 11, 96, 241, 11, 7);
+                }
+            }
+        }
+
+        Achievement hovered = null;
+        double treeX = (mouseX - centerX) / (double)zoom + this.camX;
+        double treeY = (mouseY - centerY) / (double)zoom + this.camY;
         RenderHelper.enableGUIStandardItemLighting();
         GlStateManager.disableLighting();
         GlStateManager.enableRescaleNormal();
         GlStateManager.enableColorMaterial();
 
-        for (int i6 = 0; i6 < AchievementList.ACHIEVEMENTS.size(); ++i6)
+        for (Achievement achievement : AchievementList.ACHIEVEMENTS)
         {
-            Achievement achievement2 = (Achievement)AchievementList.ACHIEVEMENTS.get(i6);
-            int l6 = achievement2.displayColumn * 24 - i;
-            int j7 = achievement2.displayRow * 24 - j;
-
-            if (!this.isHidden(achievement2) && l6 >= -24 && j7 >= -24 && (float)l6 <= 224.0F * this.zoom && (float)j7 <= 155.0F * this.zoom)
+            if (!this.isShown(achievement))
             {
-                int l7 = this.statFileWriter.countRequirementsUntilAvailable(achievement2);
+                continue;
+            }
 
-                if (this.statFileWriter.hasAchievementUnlocked(achievement2))
-                {
-                    float f5 = 0.75F;
-                    GlStateManager.color(0.75F, 0.75F, 0.75F, 1.0F);
-                }
-                else if (this.statFileWriter.canUnlockAchievement(achievement2))
-                {
-                    float f6 = 1.0F;
-                    GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-                }
-                else if (l7 < 3)
-                {
-                    float f7 = 0.3F;
-                    GlStateManager.color(0.3F, 0.3F, 0.3F, 1.0F);
-                }
-                else if (l7 == 3)
-                {
-                    float f8 = 0.2F;
-                    GlStateManager.color(0.2F, 0.2F, 0.2F, 1.0F);
-                }
-                else
-                {
-                    if (l7 != 4 && !this.mc.gameSettings.showAllAchievements)
-                    {
-                        continue;
-                    }
+            int x = achievement.displayColumn * SPACING;
+            int y = achievement.displayRow * SPACING;
+            boolean unlocked = this.statFileWriter.hasAchievementUnlocked(achievement);
+            boolean available = this.statFileWriter.canUnlockAchievement(achievement);
+            float shade = unlocked ? 0.75F : (available ? 1.0F : 0.3F);
+            GlStateManager.color(shade, shade, shade, 1.0F);
+            this.mc.getTextureManager().bindTexture(ACHIEVEMENT_BACKGROUND);
+            GlStateManager.enableBlend();
+            this.drawTexturedModalRect(x - 13, y - 13, achievement.getSpecial() ? 26 : 0, 202, 26, 26);
 
-                    float f9 = 0.1F;
-                    GlStateManager.color(0.1F, 0.1F, 0.1F, 1.0F);
-                }
+            if (!available)
+            {
+                GlStateManager.color(0.1F, 0.1F, 0.1F, 1.0F);
+                this.itemRender.isNotRenderingEffectsInGUI(false);
+            }
 
-                this.mc.getTextureManager().bindTexture(ACHIEVEMENT_BACKGROUND);
+            GlStateManager.enableLighting();
+            GlStateManager.enableCull();
+            this.itemRender.renderItemAndEffectIntoGUI(achievement.theItemStack, x - 8, y - 8);
+            GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            GlStateManager.disableLighting();
 
-                if (achievement2.getSpecial())
-                {
-                    this.drawTexturedModalRect(l6 - 2, j7 - 2, 26, 202, 26, 26);
-                }
-                else
-                {
-                    this.drawTexturedModalRect(l6 - 2, j7 - 2, 0, 202, 26, 26);
-                }
+            if (!available)
+            {
+                this.itemRender.isNotRenderingEffectsInGUI(true);
+            }
 
-                if (!this.statFileWriter.canUnlockAchievement(achievement2))
-                {
-                    float f10 = 0.1F;
-                    GlStateManager.color(0.1F, 0.1F, 0.1F, 1.0F);
-                    this.itemRender.isNotRenderingEffectsInGUI(false);
-                }
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 
-                GlStateManager.enableLighting();
-                GlStateManager.enableCull();
-                this.itemRender.renderItemAndEffectIntoGUI(achievement2.theItemStack, l6 + 3, j7 + 3);
-                GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-                GlStateManager.disableLighting();
-
-                if (!this.statFileWriter.canUnlockAchievement(achievement2))
-                {
-                    this.itemRender.isNotRenderingEffectsInGUI(true);
-                }
-
-                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-
-                if (f3 >= (float)l6 && f3 <= (float)(l6 + 22) && f4 >= (float)j7 && f4 <= (float)(j7 + 22))
-                {
-                    achievement = achievement2;
-                }
+            if (this.inArea(mouseX, mouseY) && Math.abs(treeX - x) <= 11.0D && Math.abs(treeY - y) <= 11.0D)
+            {
+                hovered = achievement;
             }
         }
 
-        GlStateManager.disableDepth();
-        GlStateManager.enableBlend();
+        RenderHelper.disableStandardItemLighting();
         GlStateManager.popMatrix();
+        GL11.glDisable(GL11.GL_SCISSOR_TEST);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.getTextureManager().bindTexture(ACHIEVEMENT_BACKGROUND);
-        this.drawTexturedModalRect(k, l, 0, 0, this.imageWidth, this.imageHeight);
-        this.zLevel = 0.0F;
-        GlStateManager.depthFunc(515);
-        GlStateManager.disableDepth();
-        GlStateManager.enableTexture2D();
-        super.drawScreen(p_146552_1_, p_146552_2_, p_146552_3_);
+        return hovered;
+    }
 
-        if (achievement != null)
+    /** The vanilla underground backdrop: sand at the top, going down through dirt and ores to bedrock */
+    private void drawBlocks(float zoom)
+    {
+        double halfWidth = (this.areaRight - this.areaLeft) / 2.0D / zoom;
+        double halfHeight = (this.areaBottom - this.areaTop) / 2.0D / zoom;
+        int firstColumn = MathHelper.floor_double((this.camX - halfWidth) / 16.0D) - 1;
+        int lastColumn = MathHelper.floor_double((this.camX + halfWidth) / 16.0D) + 1;
+        int firstRow = MathHelper.floor_double((this.camY - halfHeight) / 16.0D) - 1;
+        int lastRow = MathHelper.floor_double((this.camY + halfHeight) / 16.0D) + 1;
+        int topRow = AchievementList.minDisplayRow * SPACING / 16 - 6;
+        int seed = this.mc.getSession().getPlayerID().hashCode();
+        Random random = new Random();
+        this.mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
+
+        for (int row = firstRow; row <= lastRow; ++row)
         {
-            String s = achievement.getStatName().getUnformattedText();
-            String s1 = achievement.getDescription();
-            int i7 = p_146552_1_ + 12;
-            int k7 = p_146552_2_ - 4;
-            int i8 = this.statFileWriter.countRequirementsUntilAvailable(achievement);
+            int depth = MathHelper.clamp_int((row - topRow) * 2 / 3, 0, 35);
+            float shade = 0.6F - (float)depth / 25.0F * 0.3F;
+            GlStateManager.color(shade, shade, shade, 1.0F);
 
-            if (this.statFileWriter.canUnlockAchievement(achievement))
+            for (int column = firstColumn; column <= lastColumn; ++column)
             {
-                int j8 = Math.max(this.fontRendererObj.getStringWidth(s), 120);
-                int i9 = this.fontRendererObj.splitStringWidth(s1, j8);
+                random.setSeed((long)(seed + column + row * 16));
+                int roll = random.nextInt(1 + depth) + depth / 2;
+                Block block = Blocks.SAND;
 
-                if (this.statFileWriter.hasAchievementUnlocked(achievement))
+                if (roll > 37 || depth == 35)
                 {
-                    i9 += 12;
+                    block = Blocks.BEDROCK;
+                }
+                else if (roll == 22)
+                {
+                    block = random.nextInt(2) == 0 ? Blocks.DIAMOND_ORE : Blocks.REDSTONE_ORE;
+                }
+                else if (roll == 10)
+                {
+                    block = Blocks.IRON_ORE;
+                }
+                else if (roll == 8)
+                {
+                    block = Blocks.COAL_ORE;
+                }
+                else if (roll > 4)
+                {
+                    block = Blocks.STONE;
+                }
+                else if (roll > 0)
+                {
+                    block = Blocks.DIRT;
                 }
 
-                this.drawGradientRect(i7 - 3, k7 - 3, i7 + j8 + 3, k7 + i9 + 3 + 12, -1073741824, -1073741824);
-                this.fontRendererObj.drawSplitString(s1, i7, k7 + 12, j8, -6250336);
+                TextureAtlasSprite sprite = this.mc.getBlockRendererDispatcher().getBlockModelShapes().getTexture(block.getDefaultState());
+                this.drawTexturedModalRect(column * 16, row * 16, sprite, 16, 16);
+            }
+        }
 
-                if (this.statFileWriter.hasAchievementUnlocked(achievement))
-                {
-                    this.fontRendererObj.drawStringWithShadow(I18n.format("achievement.taken", new Object[0]), (float)i7, (float)(k7 + i9 + 4), -7302913);
-                }
-            }
-            else if (i8 == 3)
-            {
-                s = I18n.format("achievement.unknown", new Object[0]);
-                int k8 = Math.max(this.fontRendererObj.getStringWidth(s), 120);
-                String s2 = (new TextComponentTranslation("achievement.requires", new Object[] {achievement.parentAchievement.getStatName()})).getUnformattedText();
-                int i5 = this.fontRendererObj.splitStringWidth(s2, k8);
-                this.drawGradientRect(i7 - 3, k7 - 3, i7 + k8 + 3, k7 + i5 + 12 + 3, -1073741824, -1073741824);
-                this.fontRendererObj.drawSplitString(s2, i7, k7 + 12, k8, -9416624);
-            }
-            else if (i8 < 3)
-            {
-                int l8 = Math.max(this.fontRendererObj.getStringWidth(s), 120);
-                String s3 = (new TextComponentTranslation("achievement.requires", new Object[] {achievement.parentAchievement.getStatName()})).getUnformattedText();
-                int j9 = this.fontRendererObj.splitStringWidth(s3, l8);
-                this.drawGradientRect(i7 - 3, k7 - 3, i7 + l8 + 3, k7 + j9 + 12 + 3, -1073741824, -1073741824);
-                this.fontRendererObj.drawSplitString(s3, i7, k7 + 12, l8, -9416624);
-            }
-            else
-            {
-                s = null;
-            }
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
 
-            if (s != null)
-            {
-                this.fontRendererObj.drawStringWithShadow(s, (float)i7, (float)k7, this.statFileWriter.canUnlockAchievement(achievement) ? (achievement.getSpecial() ? -128 : -1) : (achievement.getSpecial() ? -8355776 : -8355712));
-            }
+    private void drawInfo(Achievement achievement, int mouseX, int mouseY)
+    {
+        boolean unlocked = this.statFileWriter.hasAchievementUnlocked(achievement);
+        boolean available = this.statFileWriter.canUnlockAchievement(achievement);
+        String name = achievement.getStatName().getUnformattedText();
+        String text = available ? achievement.getDescription() : (new TextComponentTranslation("achievement.requires", new Object[] {achievement.parentAchievement.getStatName()})).getUnformattedText();
+        int width = Math.max(this.fontRendererObj.getStringWidth(name), 120);
+        List<String> lines = this.fontRendererObj.listFormattedStringToWidth(text, width);
+        int height = 12 + lines.size() * 9 + (unlocked ? 12 : 0);
+        int x = mouseX + 12 + width + 3 > this.width ? mouseX - width - 12 : mouseX + 12;
+        int y = Math.max(4, Math.min(mouseY - 4, this.height - height - 4));
+        GlStateManager.disableDepth();
+        this.drawGradientRect(x - 3, y - 3, x + width + 3, y + height + 3, -1073741824, -1073741824);
+        this.fontRendererObj.drawStringWithShadow(name, (float)x, (float)y, available ? (achievement.getSpecial() ? -128 : -1) : (achievement.getSpecial() ? -8355776 : -8355712));
+
+        for (int i = 0; i < lines.size(); ++i)
+        {
+            this.fontRendererObj.drawString(lines.get(i), x, y + 12 + i * 9, available ? -6250336 : -9416624);
+        }
+
+        if (unlocked)
+        {
+            this.fontRendererObj.drawStringWithShadow(I18n.format("achievement.taken", new Object[0]), (float)x, (float)(y + 12 + lines.size() * 9 + 3), -7302913);
         }
 
         GlStateManager.enableDepth();
-        GlStateManager.enableLighting();
-        RenderHelper.disableStandardItemLighting();
-    }
-
-    private TextureAtlasSprite getTexture(Block blockIn)
-    {
-        return Minecraft.getMinecraft().getBlockRendererDispatcher().getBlockModelShapes().getTexture(blockIn.getDefaultState());
-    }
-
-    /**
-     * Returns true if this GUI should pause the game when it is displayed in single-player
-     */
-    public boolean doesGuiPauseGame()
-    {
-        return !this.loadingAchievements;
     }
 }

@@ -53,6 +53,16 @@ public class BlockStatePaletteLinear implements IBlockStatePalette
         return indexKey >= 0 && indexKey < this.arraySize ? this.states[indexKey] : null;
     }
 
+    public void read(PacketBuffer buf)
+    {
+        this.arraySize = buf.readVarIntFromBuffer();
+
+        for (int i = 0; i < this.arraySize; ++i)
+        {
+            this.states[i] = (IBlockState)Block.BLOCK_STATE_IDS.getByValue(buf.readVarIntFromBuffer());
+        }
+    }
+
     public void write(PacketBuffer buf)
     {
         buf.writeVarIntToBuffer(this.arraySize);

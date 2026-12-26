@@ -57,6 +57,11 @@ public enum HorseType
         return this.name;
     }
 
+    public ResourceLocation getTexture()
+    {
+        return this.texture;
+    }
+
     /**
      * Can this type of horse wear chests?
      */

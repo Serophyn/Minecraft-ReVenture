@@ -25,6 +25,11 @@ public class InventoryBasic implements IInventory
         this.inventoryContents = new ItemStack[slotCount];
     }
 
+    public InventoryBasic(ITextComponent title, int slotCount)
+    {
+        this(title.getUnformattedText(), true, slotCount);
+    }
+
     /**
      * Add a listener that will be notified when any item in this inventory is modified.
      */

@@ -20,6 +20,12 @@ public class EntityDragonFireball extends EntityFireball
         this.setSize(0.3125F, 0.3125F);
     }
 
+    public EntityDragonFireball(World worldIn, double x, double y, double z, double accelX, double accelY, double accelZ)
+    {
+        super(worldIn, x, y, z, accelX, accelY, accelZ);
+        this.setSize(0.3125F, 0.3125F);
+    }
+
     public EntityDragonFireball(World worldIn, EntityLivingBase shooter, double accelX, double accelY, double accelZ)
     {
         super(worldIn, shooter, accelX, accelY, accelZ);

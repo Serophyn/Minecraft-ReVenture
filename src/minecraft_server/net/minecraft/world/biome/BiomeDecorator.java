@@ -1,13 +1,16 @@
 package net.minecraft.world.biome;
 
 import java.util.Random;
+
 import net.minecraft.block.BlockFlower;
 import net.minecraft.block.BlockStone;
 import net.minecraft.block.material.Material;
+import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.ChunkProviderSettings;
+import net.minecraft.world.gen.feature.BerrySpawns;
 import net.minecraft.world.gen.feature.WorldGenAbstractTree;
 import net.minecraft.world.gen.feature.WorldGenBigMushroom;
 import net.minecraft.world.gen.feature.WorldGenBush;
@@ -20,6 +23,7 @@ import net.minecraft.world.gen.feature.WorldGenMinable;
 import net.minecraft.world.gen.feature.WorldGenPumpkin;
 import net.minecraft.world.gen.feature.WorldGenReed;
 import net.minecraft.world.gen.feature.WorldGenSand;
+import net.minecraft.world.gen.feature.WorldGenSimpleBush;
 import net.minecraft.world.gen.feature.WorldGenWaterlily;
 import net.minecraft.world.gen.feature.WorldGenerator;
 
@@ -92,6 +96,66 @@ public class BiomeDecorator
     /** The amount of tall grass to generate per chunk. */
     protected int grassPerChunk = 1;
 
+    public void setTreesPerChunk(int treesPerChunk)
+    {
+        this.treesPerChunk = treesPerChunk;
+    }
+
+    public void setFlowersPerChunk(int flowersPerChunk)
+    {
+        this.flowersPerChunk = flowersPerChunk;
+    }
+
+    public void setGrassPerChunk(int grassPerChunk)
+    {
+        this.grassPerChunk = grassPerChunk;
+    }
+
+    public void setDeadBushPerChunk(int deadBushPerChunk)
+    {
+        this.deadBushPerChunk = deadBushPerChunk;
+    }
+
+    public void setMushroomsPerChunk(int mushroomsPerChunk)
+    {
+        this.mushroomsPerChunk = mushroomsPerChunk;
+    }
+
+    public void setReedsPerChunk(int reedsPerChunk)
+    {
+        this.reedsPerChunk = reedsPerChunk;
+    }
+
+    public void setField189870A(float value)
+    {
+        this.field_189870_A = value;
+    }
+
+    /** Grass patches for this chunk, scaled by the grassDensity game rule (percent) in the non-vanilla presets. */
+    private int scaledGrassCount(World world, Random random, Biome biome)
+    {
+        if (world.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.VANILLA)
+        {
+            return this.grassPerChunk;
+        }
+
+        float scaled = (float)this.grassPerChunk * (float)world.getGameRules().getInt("grassDensity") / 100.0F;
+
+        // everywhere except plains grows noticeably less grass
+        if (biome != Biomes.PLAINS && biome != Biomes.MUTATED_PLAINS)
+        {
+            scaled *= 0.6F;
+        }
+        int count = (int)scaled;
+
+        if (random.nextFloat() < scaled - (float)count)
+        {
+            ++count;
+        }
+
+        return count;
+    }
+
     /**
      * The number of dead bushes to generate per chunk. Used in deserts and swamps.
      */
@@ -157,6 +221,20 @@ public class BiomeDecorator
             this.diamondGen = new WorldGenMinable(Blocks.DIAMOND_ORE.getDefaultState(), this.chunkProviderSettings.diamondSize);
             this.lapisGen = new WorldGenMinable(Blocks.LAPIS_ORE.getDefaultState(), this.chunkProviderSettings.lapisSize);
             this.genDecorations(biome, worldIn, random);
+
+            if (worldIn.provider.getDimensionType() == net.minecraft.world.DimensionType.OVERWORLD)
+            {
+                BerrySpawns.generateCaves(worldIn, random, this.chunkPos);
+            }
+            else if (worldIn.provider.getDimensionType() == net.minecraft.world.DimensionType.NETHER)
+            {
+                BerrySpawns.generateNether(worldIn, random, this.chunkPos);
+            }
+            else if (worldIn.provider.getDimensionType() == net.minecraft.world.DimensionType.THE_END)
+            {
+                BerrySpawns.generateEnd(worldIn, random, this.chunkPos);
+            }
+
             this.decorating = false;
         }
     }
@@ -235,7 +313,9 @@ public class BiomeDecorator
             }
         }
 
-        for (int i3 = 0; i3 < this.grassPerChunk; ++i3)
+        int grassCount = this.scaledGrassCount(worldIn, random, biomeGenBaseIn);
+
+        for (int i3 = 0; i3 < grassCount; ++i3)
         {
             int j7 = random.nextInt(16) + 8;
             int i11 = random.nextInt(16) + 8;
@@ -245,7 +325,20 @@ public class BiomeDecorator
             {
                 int l17 = random.nextInt(k14);
                 biomeGenBaseIn.getRandomWorldGenForGrass(random).generate(worldIn, random, this.chunkPos.add(j7, l17, i11));
+                
             }
+            if (this.grassPerChunk > 0 && random.nextInt(6) == 0)
+            {
+                int patches = 1 + this.grassPerChunk / 8;
+
+                for (int p = 0; p < patches; ++p)
+                {
+                    int bushX = random.nextInt(16) + 8;
+                    int bushZ = random.nextInt(16) + 8;
+                    (new WorldGenSimpleBush()).generate(worldIn, random, this.chunkPos.add(bushX, 0, bushZ));
+                }
+            }
+            BerrySpawns.generate(worldIn, random, this.chunkPos);
         }
 
         for (int j3 = 0; j3 < this.deadBushPerChunk; ++j3)
@@ -414,6 +507,14 @@ public class BiomeDecorator
                 BlockPos blockpos3 = this.chunkPos.add(j10, j17, i14);
                 (new WorldGenLiquids(Blocks.FLOWING_LAVA)).generate(worldIn, random, blockpos3);
             }
+            // Copper: rare, small veins in the lower half of the world (about one vein per two chunks)
+            if (random.nextInt(2) == 0)
+            {
+                this.genStandardOre1(worldIn, random, 8, new WorldGenMinable(Blocks.COPPER_ORE.getDefaultState(), 8), 10, 60);
+            }
+
+            // Rubies: single blocks at every height in every biome, the same number of attempts as emeralds
+            this.genStandardOre1(worldIn, random, 3 + random.nextInt(6), new WorldGenMinable(Blocks.RUBY_ORE.getDefaultState(), 1), 1, 255);
         }
     }
 
@@ -424,9 +525,19 @@ public class BiomeDecorator
     {
         this.genStandardOre1(worldIn, random, this.chunkProviderSettings.dirtCount, this.dirtGen, this.chunkProviderSettings.dirtMinHeight, this.chunkProviderSettings.dirtMaxHeight);
         this.genStandardOre1(worldIn, random, this.chunkProviderSettings.gravelCount, this.gravelGen, this.chunkProviderSettings.gravelMinHeight, this.chunkProviderSettings.gravelMaxHeight);
-        this.genStandardOre1(worldIn, random, this.chunkProviderSettings.dioriteCount, this.dioriteGen, this.chunkProviderSettings.dioriteMinHeight, this.chunkProviderSettings.dioriteMaxHeight);
-        this.genStandardOre1(worldIn, random, this.chunkProviderSettings.graniteCount, this.graniteGen, this.chunkProviderSettings.graniteMinHeight, this.chunkProviderSettings.graniteMaxHeight);
-        this.genStandardOre1(worldIn, random, this.chunkProviderSettings.andesiteCount, this.andesiteGen, this.chunkProviderSettings.andesiteMinHeight, this.chunkProviderSettings.andesiteMaxHeight);
+        // ReVenture has no granite or diorite; Beta has none of the three
+        int preset = worldIn.getWorldInfo().getGenPreset();
+
+        if (preset != net.minecraft.world.GenPreset.REVENTURE && preset != net.minecraft.world.GenPreset.BETA)
+        {
+            this.genStandardOre1(worldIn, random, this.chunkProviderSettings.dioriteCount, this.dioriteGen, this.chunkProviderSettings.dioriteMinHeight, this.chunkProviderSettings.dioriteMaxHeight);
+            this.genStandardOre1(worldIn, random, this.chunkProviderSettings.graniteCount, this.graniteGen, this.chunkProviderSettings.graniteMinHeight, this.chunkProviderSettings.graniteMaxHeight);
+        }
+
+        if (preset != net.minecraft.world.GenPreset.BETA)
+        {
+            this.genStandardOre1(worldIn, random, this.chunkProviderSettings.andesiteCount, this.andesiteGen, this.chunkProviderSettings.andesiteMinHeight, this.chunkProviderSettings.andesiteMaxHeight);
+        }
         this.genStandardOre1(worldIn, random, this.chunkProviderSettings.coalCount, this.coalGen, this.chunkProviderSettings.coalMinHeight, this.chunkProviderSettings.coalMaxHeight);
         this.genStandardOre1(worldIn, random, this.chunkProviderSettings.ironCount, this.ironGen, this.chunkProviderSettings.ironMinHeight, this.chunkProviderSettings.ironMaxHeight);
         this.genStandardOre1(worldIn, random, this.chunkProviderSettings.goldCount, this.goldGen, this.chunkProviderSettings.goldMinHeight, this.chunkProviderSettings.goldMaxHeight);

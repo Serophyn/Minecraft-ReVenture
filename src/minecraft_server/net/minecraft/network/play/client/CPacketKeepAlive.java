@@ -9,6 +9,15 @@ public class CPacketKeepAlive implements Packet<INetHandlerPlayServer>
 {
     private int key;
 
+    public CPacketKeepAlive()
+    {
+    }
+
+    public CPacketKeepAlive(int idIn)
+    {
+        this.key = idIn;
+    }
+
     /**
      * Passes this Packet on to the NetHandler for processing.
      */

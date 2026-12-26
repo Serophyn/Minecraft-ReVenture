@@ -19,6 +19,7 @@ import net.minecraft.crash.ICrashReportDetail;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
+import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ClassInheritanceMultiMap;
 import net.minecraft.util.EnumFacing;
@@ -212,6 +213,42 @@ public class Chunk
     public ExtendedBlockStorage[] getBlockStorageArray()
     {
         return this.storageArrays;
+    }
+
+    /**
+     * Generates the height map for a chunk from scratch
+     */
+    protected void generateHeightMap()
+    {
+        int i = this.getTopFilledSegment();
+        this.heightMapMinimum = Integer.MAX_VALUE;
+
+        for (int j = 0; j < 16; ++j)
+        {
+            for (int k = 0; k < 16; ++k)
+            {
+                this.precipitationHeightMap[j + (k << 4)] = -999;
+
+                for (int l = i + 16; l > 0; --l)
+                {
+                    IBlockState iblockstate = this.getBlockState(j, l - 1, k);
+
+                    if (iblockstate.getLightOpacity() != 0)
+                    {
+                        this.heightMap[k << 4 | j] = l;
+
+                        if (l < this.heightMapMinimum)
+                        {
+                            this.heightMapMinimum = l;
+                        }
+
+                        break;
+                    }
+                }
+            }
+        }
+
+        this.isModified = true;
     }
 
     /**
@@ -568,6 +605,13 @@ public class Chunk
         {
             Block block = state.getBlock();
             Block block1 = iblockstate.getBlock();
+
+            if (block != block1)
+            {
+                /* A gate placed into a snow layer keeps one layer; anything else drops the stored snow */
+                this.setSnow(pos, block1 == Blocks.SNOW_LAYER && block instanceof net.minecraft.block.BlockFenceGate ? 1 : 0);
+            }
+
             ExtendedBlockStorage extendedblockstorage = this.storageArrays[j >> 4];
             boolean flag = false;
 
@@ -673,7 +717,7 @@ public class Chunk
         int j = pos.getY();
         int k = pos.getZ() & 15;
         ExtendedBlockStorage extendedblockstorage = this.storageArrays[j >> 4];
-        return extendedblockstorage == NULL_BLOCK_STORAGE ? (this.canSeeSky(pos) ? p_177413_1_.defaultLightValue : 0) : (p_177413_1_ == EnumSkyBlock.SKY ? (this.worldObj.provider.getHasNoSky() ? 0 : extendedblockstorage.getExtSkylightValue(i, j & 15, k)) : (p_177413_1_ == EnumSkyBlock.BLOCK ? extendedblockstorage.getExtBlocklightValue(i, j & 15, k) : p_177413_1_.defaultLightValue));
+        return extendedblockstorage == NULL_BLOCK_STORAGE ? (this.canSeeSky(pos) ? p_177413_1_.defaultLightValue : 0) : (p_177413_1_ == EnumSkyBlock.SKY ? (this.worldObj.provider.getHasNoSky() ? 0 : extendedblockstorage.getExtSkylightValue(i, j & 15, k)) : (p_177413_1_ == EnumSkyBlock.BLOCK ? extendedblockstorage.getExtBlocklightValue(i, j & 15, k) : extendedblockstorage.getExtColorLightValue(p_177413_1_.ordinal() - EnumSkyBlock.RED.ordinal(), i, j & 15, k)));
     }
 
     public void setLightFor(EnumSkyBlock p_177431_1_, BlockPos pos, int value)
@@ -702,6 +746,10 @@ public class Chunk
         else if (p_177431_1_ == EnumSkyBlock.BLOCK)
         {
             extendedblockstorage.setExtBlocklightValue(i, j & 15, k, value);
+        }
+        else
+        {
+            extendedblockstorage.setExtColorLightValue(p_177431_1_.ordinal() - EnumSkyBlock.RED.ordinal(), i, j & 15, k, value);
         }
     }
 
@@ -1173,6 +1221,67 @@ public class Chunk
         }
     }
 
+    public void fillChunk(PacketBuffer buf, int p_186033_2_, boolean p_186033_3_)
+    {
+        boolean flag = !this.worldObj.provider.getHasNoSky();
+
+        for (int i = 0; i < this.storageArrays.length; ++i)
+        {
+            ExtendedBlockStorage extendedblockstorage = this.storageArrays[i];
+
+            if ((p_186033_2_ & 1 << i) == 0)
+            {
+                if (p_186033_3_ && extendedblockstorage != NULL_BLOCK_STORAGE)
+                {
+                    this.storageArrays[i] = NULL_BLOCK_STORAGE;
+                }
+            }
+            else
+            {
+                if (extendedblockstorage == NULL_BLOCK_STORAGE)
+                {
+                    extendedblockstorage = new ExtendedBlockStorage(i << 4, flag);
+                    this.storageArrays[i] = extendedblockstorage;
+                }
+
+                extendedblockstorage.getData().read(buf);
+                buf.readBytes(extendedblockstorage.getBlocklightArray().getData());
+
+                for (int cl = 0; cl < 3; ++cl)
+                {
+                    buf.readBytes(extendedblockstorage.getColorLightArray(cl).getData());
+                }
+
+                if (flag)
+                {
+                    buf.readBytes(extendedblockstorage.getSkylightArray().getData());
+                }
+            }
+        }
+
+        if (p_186033_3_)
+        {
+            buf.readBytes(this.blockBiomeArray);
+        }
+
+        for (int j = 0; j < this.storageArrays.length; ++j)
+        {
+            if (this.storageArrays[j] != NULL_BLOCK_STORAGE && (p_186033_2_ & 1 << j) != 0)
+            {
+                this.storageArrays[j].removeInvalidBlocks();
+            }
+        }
+
+        this.isLightPopulated = true;
+        this.isTerrainPopulated = true;
+        this.generateHeightMap();
+
+        for (TileEntity tileentity : this.chunkTileEntityMap.values())
+        {
+            tileentity.updateContainingBlockInfo();
+        }
+    }
+
     public Biome getBiome(BlockPos pos, BiomeProvider provider)
     {
         int i = pos.getX() & 15;
@@ -1401,6 +1510,11 @@ public class Chunk
         return this.isChunkLoaded;
     }
 
+    public void setChunkLoaded(boolean loaded)
+    {
+        this.isChunkLoaded = loaded;
+    }
+
     public World getWorld()
     {
         return this.worldObj;
@@ -1488,5 +1602,36 @@ public class Chunk
         IMMEDIATE,
         QUEUED,
         CHECK;
+    }
+
+    private final java.util.Map<net.minecraft.util.math.BlockPos, Integer> snowInside = new java.util.concurrent.ConcurrentHashMap<net.minecraft.util.math.BlockPos, Integer>();
+
+    public int getSnow(net.minecraft.util.math.BlockPos pos)
+    {
+        if (this.snowInside.isEmpty())
+        {
+            return 0;
+        }
+
+        Integer layers = this.snowInside.get(pos);
+        return layers == null ? 0 : layers.intValue();
+    }
+
+    public void setSnow(net.minecraft.util.math.BlockPos pos, int layers)
+    {
+        if (layers > 0)
+        {
+            this.snowInside.put(pos.toImmutable(), Integer.valueOf(layers));
+            this.isModified = true;
+        }
+        else if (!this.snowInside.isEmpty() && this.snowInside.remove(pos) != null)
+        {
+            this.isModified = true;
+        }
+    }
+
+    public java.util.Map<net.minecraft.util.math.BlockPos, Integer> getSnowMap()
+    {
+        return this.snowInside;
     }
 }

@@ -81,7 +81,7 @@ public class CommandGameRule extends CommandBase
             net.minecraft.world.OldCombat.syncAll(server);
         }
 
-        if ("reducedDebugInfo".equals(p_184898_1_))
+        if ("hideCoords".equals(p_184898_1_))
         {
             byte b0 = (byte)(rules.getBoolean(p_184898_1_) ? 22 : 23);
 

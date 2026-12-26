@@ -72,6 +72,14 @@ public class EntityLeashKnot extends EntityHanging
     }
 
     /**
+     * Checks if the entity is in range to render.
+     */
+    public boolean isInRangeToRenderDist(double distance)
+    {
+        return distance < 1024.0D;
+    }
+
+    /**
      * Called when this entity is broken. Entity parameter may be null.
      */
     public void onBroken(@Nullable Entity brokenEntity)

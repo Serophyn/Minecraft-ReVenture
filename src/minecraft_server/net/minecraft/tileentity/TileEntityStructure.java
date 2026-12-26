@@ -3,6 +3,7 @@ package net.minecraft.tileentity;
 import com.google.common.base.Predicate;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
+import io.netty.buffer.ByteBuf;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -199,9 +200,19 @@ public class TileEntityStructure extends TileEntity
         }
     }
 
+    public BlockPos func_189711_e()
+    {
+        return this.position;
+    }
+
     public void setPosition(BlockPos posIn)
     {
         this.position = posIn;
+    }
+
+    public BlockPos func_189717_g()
+    {
+        return this.size;
     }
 
     public void setSize(BlockPos sizeIn)
@@ -209,14 +220,29 @@ public class TileEntityStructure extends TileEntity
         this.size = sizeIn;
     }
 
+    public Mirror func_189716_h()
+    {
+        return this.mirror;
+    }
+
     public void setMirror(Mirror mirrorIn)
     {
         this.mirror = mirrorIn;
     }
 
+    public Rotation func_189726_i()
+    {
+        return this.rotation;
+    }
+
     public void setRotation(Rotation rotationIn)
     {
         this.rotation = rotationIn;
+    }
+
+    public String func_189708_j()
+    {
+        return this.metadata;
     }
 
     public void setMetadata(String metadataIn)
@@ -240,14 +266,50 @@ public class TileEntityStructure extends TileEntity
         }
     }
 
+    public void func_189724_l()
+    {
+        switch (this.func_189700_k())
+        {
+            case SAVE:
+                this.setMode(TileEntityStructure.Mode.LOAD);
+                break;
+
+            case LOAD:
+                this.setMode(TileEntityStructure.Mode.CORNER);
+                break;
+
+            case CORNER:
+                this.setMode(TileEntityStructure.Mode.DATA);
+                break;
+
+            case DATA:
+                this.setMode(TileEntityStructure.Mode.SAVE);
+        }
+    }
+
+    public boolean func_189713_m()
+    {
+        return this.ignoreEntities;
+    }
+
     public void setIgnoresEntities(boolean ignoreEntitiesIn)
     {
         this.ignoreEntities = ignoreEntitiesIn;
     }
 
+    public float func_189702_n()
+    {
+        return this.field_189730_q;
+    }
+
     public void func_189718_a(float p_189718_1_)
     {
         this.field_189730_q = p_189718_1_;
+    }
+
+    public long func_189719_o()
+    {
+        return this.field_189731_r;
     }
 
     public void func_189725_a(long p_189725_1_)
@@ -378,6 +440,13 @@ public class TileEntityStructure extends TileEntity
         return structureboundingbox;
     }
 
+    public void func_189705_a(ByteBuf p_189705_1_)
+    {
+        p_189705_1_.writeInt(this.pos.getX());
+        p_189705_1_.writeInt(this.pos.getY());
+        p_189705_1_.writeInt(this.pos.getZ());
+    }
+
     public boolean save()
     {
         return this.func_189712_b(true);
@@ -496,9 +565,19 @@ public class TileEntityStructure extends TileEntity
         this.field_189727_n = p_189723_1_;
     }
 
+    public boolean func_189707_H()
+    {
+        return this.field_189728_o;
+    }
+
     public void func_189703_e(boolean p_189703_1_)
     {
         this.field_189728_o = p_189703_1_;
+    }
+
+    public boolean func_189721_I()
+    {
+        return this.field_189729_p;
     }
 
     public void func_189710_f(boolean p_189710_1_)

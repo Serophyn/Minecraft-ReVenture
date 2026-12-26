@@ -1,6 +1,8 @@
+
 package net.minecraft.world.biome;
 
 import java.util.Random;
+
 import net.minecraft.entity.monster.EntityPolarBear;
 import net.minecraft.entity.passive.EntityRabbit;
 import net.minecraft.init.Blocks;
@@ -20,6 +22,7 @@ public class BiomeSnow extends Biome
     public BiomeSnow(boolean superIcyIn, Biome.BiomeProperties properties)
     {
         super(properties);
+
         this.superIcy = superIcyIn;
 
         if (superIcyIn)
@@ -30,8 +33,8 @@ public class BiomeSnow extends Biome
         if (!superIcyIn)
         {
             /* Some grass and flowers poking out of the snow */
-            this.theBiomeDecorator.grassPerChunk = 3;
-            this.theBiomeDecorator.flowersPerChunk = 3;
+            this.theBiomeDecorator.setGrassPerChunk(3);
+            this.theBiomeDecorator.setFlowersPerChunk(3);
         }
 
         this.spawnableCreatureList.clear();
@@ -40,7 +43,7 @@ public class BiomeSnow extends Biome
     }
 
     /**
-     * returns the chance a creature has to spawn.
+     * Returns the chance a creature has to spawn.
      */
     public float getSpawningChance()
     {

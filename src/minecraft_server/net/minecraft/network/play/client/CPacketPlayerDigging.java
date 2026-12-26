@@ -15,6 +15,17 @@ public class CPacketPlayerDigging implements Packet<INetHandlerPlayServer>
     /** Status of the digging (started, ongoing, broken). */
     private CPacketPlayerDigging.Action action;
 
+    public CPacketPlayerDigging()
+    {
+    }
+
+    public CPacketPlayerDigging(CPacketPlayerDigging.Action actionIn, BlockPos posIn, EnumFacing facingIn)
+    {
+        this.action = actionIn;
+        this.position = posIn;
+        this.facing = facingIn;
+    }
+
     /**
      * Reads the raw packet data from the data stream.
      */

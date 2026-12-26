@@ -96,6 +96,41 @@ public class BiomeDecorator
     /** The amount of tall grass to generate per chunk. */
     protected int grassPerChunk = 1;
 
+    public void setTreesPerChunk(int treesPerChunk)
+    {
+        this.treesPerChunk = treesPerChunk;
+    }
+
+    public void setFlowersPerChunk(int flowersPerChunk)
+    {
+        this.flowersPerChunk = flowersPerChunk;
+    }
+
+    public void setGrassPerChunk(int grassPerChunk)
+    {
+        this.grassPerChunk = grassPerChunk;
+    }
+
+    public void setDeadBushPerChunk(int deadBushPerChunk)
+    {
+        this.deadBushPerChunk = deadBushPerChunk;
+    }
+
+    public void setMushroomsPerChunk(int mushroomsPerChunk)
+    {
+        this.mushroomsPerChunk = mushroomsPerChunk;
+    }
+
+    public void setReedsPerChunk(int reedsPerChunk)
+    {
+        this.reedsPerChunk = reedsPerChunk;
+    }
+
+    public void setField189870A(float value)
+    {
+        this.field_189870_A = value;
+    }
+
     /** Grass patches for this chunk, scaled by the grassDensity game rule (percent) in the non-vanilla presets. */
     private int scaledGrassCount(World world, Random random, Biome biome)
     {
@@ -472,7 +507,7 @@ public class BiomeDecorator
                 BlockPos blockpos3 = this.chunkPos.add(j10, j17, i14);
                 (new WorldGenLiquids(Blocks.FLOWING_LAVA)).generate(worldIn, random, blockpos3);
             }
-         // Copper: rare, small veins in the lower half of the world (about one vein per two chunks)
+            // Copper: rare, small veins in the lower half of the world (about one vein per two chunks)
             if (random.nextInt(2) == 0)
             {
                 this.genStandardOre1(worldIn, random, 8, new WorldGenMinable(Blocks.COPPER_ORE.getDefaultState(), 8), 10, 60);

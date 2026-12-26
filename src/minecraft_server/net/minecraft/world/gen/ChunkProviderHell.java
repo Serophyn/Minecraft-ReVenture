@@ -2,7 +2,9 @@ package net.minecraft.world.gen;
 
 import java.util.List;
 import java.util.Random;
+
 import javax.annotation.Nullable;
+
 import net.minecraft.block.BlockFalling;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -460,5 +462,10 @@ public class ChunkProviderHell implements IChunkGenerator
     public void recreateStructures(Chunk chunkIn, int x, int z)
     {
         this.genNetherBridge.generate(this.world, x, z, (ChunkPrimer)null);
+    }
+
+    public boolean isInFortress(BlockPos pos)
+    {
+        return this.genNetherBridge.isInsideStructure(pos);
     }
 }

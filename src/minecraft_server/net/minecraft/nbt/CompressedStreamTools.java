@@ -6,6 +6,9 @@ import java.io.DataInput;
 import java.io.DataInputStream;
 import java.io.DataOutput;
 import java.io.DataOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -51,6 +54,70 @@ public class CompressedStreamTools
         finally
         {
             dataoutputstream.close();
+        }
+    }
+
+    public static void safeWrite(NBTTagCompound compound, File fileIn) throws IOException
+    {
+        File file1 = new File(fileIn.getAbsolutePath() + "_tmp");
+
+        if (file1.exists())
+        {
+            file1.delete();
+        }
+
+        write(compound, file1);
+
+        if (fileIn.exists())
+        {
+            fileIn.delete();
+        }
+
+        if (fileIn.exists())
+        {
+            throw new IOException("Failed to delete " + fileIn);
+        }
+        else
+        {
+            file1.renameTo(fileIn);
+        }
+    }
+
+    public static void write(NBTTagCompound compound, File fileIn) throws IOException
+    {
+        DataOutputStream dataoutputstream = new DataOutputStream(new FileOutputStream(fileIn));
+
+        try
+        {
+            write(compound, dataoutputstream);
+        }
+        finally
+        {
+            dataoutputstream.close();
+        }
+    }
+
+    public static NBTTagCompound read(File fileIn) throws IOException
+    {
+        if (!fileIn.exists())
+        {
+            return null;
+        }
+        else
+        {
+            DataInputStream datainputstream = new DataInputStream(new FileInputStream(fileIn));
+            NBTTagCompound nbttagcompound;
+
+            try
+            {
+                nbttagcompound = read(datainputstream, NBTSizeTracker.INFINITE);
+            }
+            finally
+            {
+                datainputstream.close();
+            }
+
+            return nbttagcompound;
         }
     }
 

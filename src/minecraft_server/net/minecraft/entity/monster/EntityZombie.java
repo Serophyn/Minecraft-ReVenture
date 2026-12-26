@@ -32,6 +32,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -129,6 +130,11 @@ public class EntityZombie extends EntityMob
     public void setArmsRaised(boolean armsRaised)
     {
         this.getDataManager().set(ARMS_RAISED, Boolean.valueOf(armsRaised));
+    }
+
+    public boolean isArmsRaised()
+    {
+        return ((Boolean)this.getDataManager().get(ARMS_RAISED)).booleanValue();
     }
 
     public boolean isBreakDoorsTaskSet()
@@ -664,6 +670,21 @@ public class EntityZombie extends EntityMob
         this.removePotionEffect(MobEffects.WEAKNESS);
         this.addPotionEffect(new PotionEffect(MobEffects.STRENGTH, ticks, Math.min(this.worldObj.getDifficulty().getDifficultyId() - 1, 0)));
         this.worldObj.setEntityState(this, (byte)16);
+    }
+
+    public void handleStatusUpdate(byte id)
+    {
+        if (id == 16)
+        {
+            if (!this.isSilent())
+            {
+                this.worldObj.playSound(this.posX + 0.5D, this.posY + 0.5D, this.posZ + 0.5D, SoundEvents.ENTITY_ZOMBIE_VILLAGER_CURE, this.getSoundCategory(), 1.0F + this.rand.nextFloat(), this.rand.nextFloat() * 0.7F + 0.3F, false);
+            }
+        }
+        else
+        {
+            super.handleStatusUpdate(id);
+        }
     }
 
     /**

@@ -41,6 +41,14 @@ public class EntityFireworkRocket extends Entity
         this.dataManager.register(FIREWORK_ITEM, Optional.<ItemStack>absent());
     }
 
+    /**
+     * Checks if the entity is in range to render.
+     */
+    public boolean isInRangeToRenderDist(double distance)
+    {
+        return distance < 4096.0D;
+    }
+
     public EntityFireworkRocket(World worldIn, double x, double y, double z, @Nullable ItemStack givenItem)
     {
         super(worldIn);
@@ -61,6 +69,25 @@ public class EntityFireworkRocket extends Entity
         this.motionZ = this.rand.nextGaussian() * 0.001D;
         this.motionY = 0.05D;
         this.lifetime = 10 * i + this.rand.nextInt(6) + this.rand.nextInt(7);
+    }
+
+    /**
+     * Updates the velocity of the entity to a new value.
+     */
+    public void setVelocity(double x, double y, double z)
+    {
+        this.motionX = x;
+        this.motionY = y;
+        this.motionZ = z;
+
+        if (this.prevRotationPitch == 0.0F && this.prevRotationYaw == 0.0F)
+        {
+            float f = MathHelper.sqrt_double(x * x + z * z);
+            this.rotationYaw = (float)(MathHelper.atan2(x, z) * (180D / Math.PI));
+            this.rotationPitch = (float)(MathHelper.atan2(y, (double)f) * (180D / Math.PI));
+            this.prevRotationYaw = this.rotationYaw;
+            this.prevRotationPitch = this.rotationPitch;
+        }
     }
 
     /**
@@ -121,6 +148,24 @@ public class EntityFireworkRocket extends Entity
         }
     }
 
+    public void handleStatusUpdate(byte id)
+    {
+        if (id == 17 && this.worldObj.isRemote)
+        {
+            ItemStack itemstack = (ItemStack)((Optional)this.dataManager.get(FIREWORK_ITEM)).orNull();
+            NBTTagCompound nbttagcompound = null;
+
+            if (itemstack != null && itemstack.hasTagCompound())
+            {
+                nbttagcompound = itemstack.getTagCompound().getCompoundTag("Fireworks");
+            }
+
+            this.worldObj.makeFireworks(this.posX, this.posY, this.posZ, this.motionX, this.motionY, this.motionZ, nbttagcompound);
+        }
+
+        super.handleStatusUpdate(id);
+    }
+
     public static void func_189656_a(DataFixer p_189656_0_)
     {
         p_189656_0_.registerWalker(FixTypes.ENTITY, new ItemStackData("FireworksRocketEntity", new String[] {"FireworksItem"}));
@@ -167,6 +212,11 @@ public class EntityFireworkRocket extends Entity
     public float getBrightness(float partialTicks)
     {
         return super.getBrightness(partialTicks);
+    }
+
+    public int getBrightnessForRender(float partialTicks)
+    {
+        return super.getBrightnessForRender(partialTicks);
     }
 
     /**

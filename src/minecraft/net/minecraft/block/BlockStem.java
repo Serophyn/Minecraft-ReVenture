@@ -143,7 +143,7 @@ public class BlockStem extends BlockBush implements IGrowable
     @Nullable
     protected Item getSeedItem()
     {
-        return this.crop == Blocks.PUMPKIN ? Items.PUMPKIN_SEEDS : (this.crop == Blocks.MELON_BLOCK ? Items.MELON_SEEDS : null);
+        return this.crop == Blocks.WHOLE_PUMPKIN ? Items.PUMPKIN_SEEDS : (this.crop == Blocks.MELON_BLOCK ? Items.MELON_SEEDS : null);
     }
 
     @Nullable

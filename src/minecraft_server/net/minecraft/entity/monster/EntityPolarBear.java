@@ -192,6 +192,11 @@ public class EntityPolarBear extends EntityAnimal
         this.dataManager.set(field_189798_bx, Boolean.valueOf(p_189794_1_));
     }
 
+    public float func_189795_r(float p_189795_1_)
+    {
+        return (this.field_189799_by + (this.field_189800_bz - this.field_189799_by) * p_189795_1_) / 6.0F;
+    }
+
     protected float func_189749_co()
     {
         return 0.98F;

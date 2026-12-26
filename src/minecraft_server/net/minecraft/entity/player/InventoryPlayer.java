@@ -97,6 +97,39 @@ public class InventoryPlayer implements IInventory
         return -1;
     }
 
+    public void setPickedItemStack(ItemStack stack)
+    {
+        int i = this.getSlotFor(stack);
+
+        if (isHotbar(i))
+        {
+            this.currentItem = i;
+        }
+        else
+        {
+            if (i == -1)
+            {
+                this.currentItem = this.getBestHotbarSlot();
+
+                if (this.mainInventory[this.currentItem] != null)
+                {
+                    int j = this.getFirstEmptyStack();
+
+                    if (j != -1)
+                    {
+                        this.mainInventory[j] = this.mainInventory[this.currentItem];
+                    }
+                }
+
+                this.mainInventory[this.currentItem] = stack;
+            }
+            else
+            {
+                this.pickItem(i);
+            }
+        }
+    }
+
     public void pickItem(int index)
     {
         this.currentItem = this.getBestHotbarSlot();
@@ -108,6 +141,22 @@ public class InventoryPlayer implements IInventory
     public static boolean isHotbar(int index)
     {
         return index >= 0 && index < 9;
+    }
+
+    /**
+     * Finds the stack or an equivalent one in the main inventory
+     */
+    public int getSlotFor(ItemStack stack)
+    {
+        for (int i = 0; i < this.mainInventory.length; ++i)
+        {
+            if (this.mainInventory[i] != null && this.stackEqualExact(stack, this.mainInventory[i]))
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     public int getBestHotbarSlot()
@@ -133,6 +182,32 @@ public class InventoryPlayer implements IInventory
         }
 
         return this.currentItem;
+    }
+
+    /**
+     * Switch the current item to the next one or the previous one
+     */
+    public void changeCurrentItem(int direction)
+    {
+        if (direction > 0)
+        {
+            direction = 1;
+        }
+
+        if (direction < 0)
+        {
+            direction = -1;
+        }
+
+        for (this.currentItem -= direction; this.currentItem < 0; this.currentItem += 9)
+        {
+            ;
+        }
+
+        while (this.currentItem >= 9)
+        {
+            this.currentItem -= 9;
+        }
     }
 
     /**
@@ -549,9 +624,9 @@ public class InventoryPlayer implements IInventory
      */
     public void readFromNBT(NBTTagList nbtTagListIn)
     {
-        Arrays.fill(this.mainInventory, (Object)null);
-        Arrays.fill(this.armorInventory, (Object)null);
-        Arrays.fill(this.offHandInventory, (Object)null);
+        Arrays.fill(this.mainInventory, null);
+        Arrays.fill(this.armorInventory, null);
+        Arrays.fill(this.offHandInventory, null);
 
         for (int i = 0; i < nbtTagListIn.tagCount(); ++i)
         {
@@ -651,6 +726,14 @@ public class InventoryPlayer implements IInventory
             ItemStack itemstack = this.getStackInSlot(this.currentItem);
             return itemstack != null ? itemstack.canHarvestBlock(state) : false;
         }
+    }
+
+    /**
+     * returns a player armor item (as itemstack) contained in specified armor slot.
+     */
+    public ItemStack armorItemInSlot(int slotIn)
+    {
+        return this.armorInventory[slotIn];
     }
 
     /**

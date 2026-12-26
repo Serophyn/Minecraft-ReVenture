@@ -32,18 +32,32 @@ public class Explosion
 
     /** whether or not this explosion spawns smoke particles */
     private final boolean isSmoking;
-    private final Random explosionRNG = new Random();
+    private final Random explosionRNG;
     private final World worldObj;
     private final double explosionX;
     private final double explosionY;
     private final double explosionZ;
     private final Entity exploder;
     private final float explosionSize;
-    private final List<BlockPos> affectedBlockPositions = Lists.<BlockPos>newArrayList();
-    private final Map<EntityPlayer, Vec3d> playerKnockbackMap = Maps.<EntityPlayer, Vec3d>newHashMap();
+    private final List<BlockPos> affectedBlockPositions;
+    private final Map<EntityPlayer, Vec3d> playerKnockbackMap;
+
+    public Explosion(World worldIn, Entity entityIn, double x, double y, double z, float size, List<BlockPos> affectedPositions)
+    {
+        this(worldIn, entityIn, x, y, z, size, false, true, affectedPositions);
+    }
+
+    public Explosion(World worldIn, Entity entityIn, double x, double y, double z, float size, boolean flaming, boolean smoking, List<BlockPos> affectedPositions)
+    {
+        this(worldIn, entityIn, x, y, z, size, flaming, smoking);
+        this.affectedBlockPositions.addAll(affectedPositions);
+    }
 
     public Explosion(World worldIn, Entity entityIn, double x, double y, double z, float size, boolean flaming, boolean smoking)
     {
+        this.explosionRNG = new Random();
+        this.affectedBlockPositions = Lists.<BlockPos>newArrayList();
+        this.playerKnockbackMap = Maps.<EntityPlayer, Vec3d>newHashMap();
         this.worldObj = worldIn;
         this.exploder = entityIn;
         this.explosionSize = size;

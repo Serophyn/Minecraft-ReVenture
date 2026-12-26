@@ -190,9 +190,13 @@ public class AnvilChunkLoader implements IChunkLoader, IThreadedFileIO
 
     private void writeChunkData(ChunkPos pos, NBTTagCompound compound) throws IOException
     {
-        DataOutputStream dataoutputstream = RegionFileCache.getChunkOutputStream(this.chunkSaveLocation, pos.chunkXPos, pos.chunkZPos);
-        CompressedStreamTools.write(compound, dataoutputstream);
-        dataoutputstream.close();
+        /* Holding the cache's lock stops another thread closing the region file halfway through this write */
+        synchronized (RegionFileCache.class)
+        {
+            DataOutputStream dataoutputstream = RegionFileCache.getChunkOutputStream(this.chunkSaveLocation, pos.chunkXPos, pos.chunkZPos);
+            CompressedStreamTools.write(compound, dataoutputstream);
+            dataoutputstream.close();
+        }
     }
 
     /**

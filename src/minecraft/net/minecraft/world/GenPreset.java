@@ -10,9 +10,9 @@ public class GenPreset
     public static final String[] NAMES = {"Vanilla", "Vanilla+", "ReVenture", "Beta"};
     public static final String[] DESCRIPTIONS = {
         "Untouched vanilla generation",
-        "Vanilla terrain with the new features and biomes (not defined yet, same as Vanilla)",
-        "No mountains, mesas, dark oak forests, normal taigas or old growth taigas",
-        "Only desert, plains, forest, beaches and their snowy variants"
+        "Vanilla terrain with the new features and biomes (continents and oceans)",
+        "Continents and oceans. No mountains, mesas, dark oak forests, normal taigas or old growth taigas",
+        "Continents and oceans with only desert, plains, forest, beaches and their snowy variants"
     };
 
     /** Preset picked on the create screen, taken by the new world's WorldInfo. */

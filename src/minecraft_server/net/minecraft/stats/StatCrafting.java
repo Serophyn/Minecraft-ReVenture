@@ -12,4 +12,9 @@ public class StatCrafting extends StatBase
         super(p_i45910_1_ + p_i45910_2_, statNameIn);
         this.item = p_i45910_4_;
     }
+
+    public Item getItem()
+    {
+        return this.item;
+    }
 }

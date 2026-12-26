@@ -16,6 +16,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.MobEffects;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.StringUtils;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.registry.RegistryNamespaced;
 
 public class Potion
@@ -84,7 +86,7 @@ public class Potion
      */
     protected Potion setIconIndex(int p_76399_1_, int p_76399_2_)
     {
-        this.statusIconIndex = p_76399_1_ + p_76399_2_ * 8;
+        this.statusIconIndex = p_76399_1_ + p_76399_2_ * 14;
         return this;
     }
 
@@ -92,7 +94,7 @@ public class Potion
     {
         if (this == MobEffects.REGENERATION)
         {
-            if (entityLivingBaseIn.getHealth() < entityLivingBaseIn.getMaxHealth())
+        	if (entityLivingBaseIn.getHealth() < entityLivingBaseIn.getMaxHealth() || BerryEffects.hasNumbnessDebt(entityLivingBaseIn))
             {
                 entityLivingBaseIn.heal(1.0F);
             }
@@ -208,6 +210,43 @@ public class Potion
         return this.name;
     }
 
+    /**
+     * Returns true if the potion has a associated status icon to display in then inventory when active.
+     */
+    public boolean hasStatusIcon()
+    {
+        return this.statusIconIndex >= 0;
+    }
+
+    /**
+     * Returns the index for the icon to display when the potion is active.
+     */
+    public int getStatusIconIndex()
+    {
+        return this.statusIconIndex;
+    }
+
+    /**
+     * This method returns true if the potion effect is bad - negative - for the entity.
+     */
+    public boolean isBadEffect()
+    {
+        return this.isBadEffect;
+    }
+
+    public static String getPotionDurationString(PotionEffect p_188410_0_, float p_188410_1_)
+    {
+        if (p_188410_0_.getIsPotionDurationMax())
+        {
+            return "**:**";
+        }
+        else
+        {
+            int i = MathHelper.floor_float((float)p_188410_0_.getDuration() * p_188410_1_);
+            return StringUtils.ticksToElapsedTime(i);
+        }
+    }
+
     protected Potion setEffectiveness(double effectivenessIn)
     {
         this.effectiveness = effectivenessIn;
@@ -230,6 +269,11 @@ public class Potion
         AttributeModifier attributemodifier = new AttributeModifier(UUID.fromString(uniqueId), this.getName(), ammount, operation);
         this.attributeModifierMap.put(attribute, attributemodifier);
         return this;
+    }
+
+    public Map<IAttribute, AttributeModifier> getAttributeModifierMap()
+    {
+        return this.attributeModifierMap;
     }
 
     public void removeAttributesModifiersFromEntity(EntityLivingBase entityLivingBaseIn, AbstractAttributeMap attributeMapIn, int amplifier)
@@ -263,6 +307,14 @@ public class Potion
     public double getAttributeModifierAmount(int amplifier, AttributeModifier modifier)
     {
         return modifier.getAmount() * (double)(amplifier + 1);
+    }
+
+    /**
+     * Get if the potion is beneficial to the player. Beneficial potions are shown on the first row of the HUD
+     */
+    public boolean isBeneficial()
+    {
+        return this.beneficial;
     }
 
     /**
@@ -303,5 +355,12 @@ public class Potion
         REGISTRY.register(25, new ResourceLocation("levitation"), (new Potion(true, 13565951)).setPotionName("effect.levitation").setIconIndex(3, 2));
         REGISTRY.register(26, new ResourceLocation("luck"), (new Potion(false, 3381504)).setPotionName("effect.luck").setIconIndex(5, 2).setBeneficial().registerPotionAttributeModifier(SharedMonsterAttributes.LUCK, "03C3C89D-7037-4B42-869F-B146BCB64D2E", 1.0D, 0));
         REGISTRY.register(27, new ResourceLocation("unluck"), (new Potion(true, 12624973)).setPotionName("effect.unluck").setIconIndex(6, 2).registerPotionAttributeModifier(SharedMonsterAttributes.LUCK, "CC5AF142-2BD2-4215-B636-2605AED11727", -1.0D, 0));
+        REGISTRY.register(28, new ResourceLocation("freezing"), (new PotionBerryEffect(true, 0x9FD8FF, true)).setPotionName("effect.freezing").setIconIndex(8, 0).registerPotionAttributeModifier(SharedMonsterAttributes.MOVEMENT_SPEED, "5C3A1F2E-8B7D-4A19-9E6C-1D2B3C4A5F60", -0.2D, 2));
+        REGISTRY.register(29, new ResourceLocation("encumbered"), (new PotionBerryEffect(true, 0x6B6B6B, false)).setPotionName("effect.encumbered").setIconIndex(8, 2));
+        REGISTRY.register(30, new ResourceLocation("thorny"), (new PotionBerryEffect(false, 0x2E8B3E, false)).setPotionName("effect.thorny").setIconIndex(9, 0).setBeneficial());
+        REGISTRY.register(31, new ResourceLocation("glass_skin"), (new PotionBerryEffect(true, 0xCFEFF5, false)).setPotionName("effect.glassSkin").setIconIndex(9, 1));
+        REGISTRY.register(32, new ResourceLocation("brittle"), (new PotionBerryEffect(true, 0xB59B7A, false)).setPotionName("effect.brittle").setIconIndex(10, 0));
+        REGISTRY.register(33, new ResourceLocation("vulnerability"), (new PotionBerryEffect(true, 0x8B2E2E, false)).setPotionName("effect.vulnerability").setIconIndex(9, 2));
+        REGISTRY.register(34, new ResourceLocation("numbness"), (new PotionBerryEffect(false, 0xD9D9D9, false)).setPotionName("effect.numbness").setIconIndex(8, 1).setBeneficial());
     }
 }

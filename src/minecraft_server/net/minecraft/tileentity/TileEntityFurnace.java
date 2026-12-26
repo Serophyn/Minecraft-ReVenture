@@ -10,6 +10,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.ContainerFurnace;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.inventory.ItemStackHelper;
 import net.minecraft.inventory.SlotFurnaceFuel;
@@ -207,6 +208,11 @@ public class TileEntityFurnace extends TileEntityLockable implements ITickable, 
     public boolean isBurning()
     {
         return this.furnaceBurnTime > 0;
+    }
+
+    public static boolean isBurning(IInventory inventory)
+    {
+        return inventory.getField(0) > 0;
     }
 
     /**

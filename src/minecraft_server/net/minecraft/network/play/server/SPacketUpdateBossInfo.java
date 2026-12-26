@@ -152,6 +152,51 @@ public class SPacketUpdateBossInfo implements Packet<INetHandlerPlayClient>
         handler.handleUpdateEntityNBT(this);
     }
 
+    public UUID getUniqueId()
+    {
+        return this.uniqueId;
+    }
+
+    public SPacketUpdateBossInfo.Operation getOperation()
+    {
+        return this.operation;
+    }
+
+    public ITextComponent getName()
+    {
+        return this.name;
+    }
+
+    public float getPercent()
+    {
+        return this.percent;
+    }
+
+    public BossInfo.Color getColor()
+    {
+        return this.color;
+    }
+
+    public BossInfo.Overlay getOverlay()
+    {
+        return this.overlay;
+    }
+
+    public boolean shouldDarkenSky()
+    {
+        return this.darkenSky;
+    }
+
+    public boolean shouldPlayEndBossMusic()
+    {
+        return this.playEndBossMusic;
+    }
+
+    public boolean shouldCreateFog()
+    {
+        return this.createFog;
+    }
+
     public static enum Operation
     {
         ADD,

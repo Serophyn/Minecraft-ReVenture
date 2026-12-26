@@ -1,5 +1,8 @@
 package net.minecraft.world.gen.feature;
 
+import net.minecraft.world.biome.BiomeRainforest;
+import net.minecraft.world.biome.BiomeSeasonalForest;
+import net.minecraft.world.biome.BiomeShrubland;
 import java.util.Random;
 
 import net.minecraft.block.material.Material;
@@ -28,18 +31,18 @@ public class BerrySpawns
     /** Global scale: 1.0 = numbers in getRarity as written, 3.0 = everything three times rarer. */
     private static final float RARITY_SCALE = 6.0F;
 
-    /** Pink berries in caves: roughly one patch per this many chunks (times RARITY_SCALE). */
-    private static final int CAVE_RARITY = 2;
-    /** Black berries in the nether: roughly one patch per this many chunks (times RARITY_SCALE). */
-    private static final int NETHER_RARITY = 2;
+    /** Pink berries in caves: roughly one patch per this many chunks (RARITY_SCALE not applied). */
+    private static final int CAVE_RARITY = 4;
+    /** Black berries in the nether: roughly one patch per this many chunks (RARITY_SCALE not applied). */
+    private static final int NETHER_RARITY = 4;
 
-    /** Purple berries in the End: roughly one patch per this many chunks (times RARITY_SCALE). */
-    private static final int END_RARITY = 3;
+    /** Purple berries in the End: roughly one patch per this many chunks (RARITY_SCALE not applied). */
+    private static final int END_RARITY = 5;
 
     /** Overworld caves: pink berries on cave floors below the surface. Called once per chunk. */
     public static void generateCaves(World world, Random rand, BlockPos chunkPos)
     {
-        int rarity = Math.round(CAVE_RARITY * RARITY_SCALE);
+        int rarity = CAVE_RARITY;
 
         if (rand.nextInt(rarity) != 0)
         {
@@ -49,6 +52,11 @@ public class BerrySpawns
         for (int attempt = 0; attempt < 16; ++attempt)
         {
             BlockPos pos = chunkPos.add(rand.nextInt(16) + 8, 8 + rand.nextInt(48), rand.nextInt(16) + 8);
+
+            while (pos.getY() > 6 && !isCaveFloor(world, pos))
+            {
+                pos = pos.down();
+            }
 
             if (isCaveFloor(world, pos))
             {
@@ -61,7 +69,7 @@ public class BerrySpawns
     /** Nether: black berries on netherrack and soul sand. Called once per chunk. */
     public static void generateNether(World world, Random rand, BlockPos chunkPos)
     {
-        int rarity = Math.round(NETHER_RARITY * RARITY_SCALE);
+        int rarity = NETHER_RARITY;
 
         if (rand.nextInt(rarity) != 0)
         {
@@ -72,8 +80,15 @@ public class BerrySpawns
         {
             BlockPos pos = chunkPos.add(rand.nextInt(16) + 8, 33 + rand.nextInt(85), rand.nextInt(16) + 8);
 
+            while (pos.getY() > 33 && !isNetherFloor(world, pos))
+            {
+                pos = pos.down();
+            }
+
             if (isNetherFloor(world, pos))
             {
+                /* One right here, so a patch is never empty */
+                world.setBlockState(pos, Blocks.BERRY_BUSH.getDefaultState().withProperty(BlockBerryBush.COLOR, EnumDyeColor.BLACK), 2);
                 placePatch(world, rand, pos, EnumDyeColor.BLACK, 4, true);
                 return;
             }
@@ -83,7 +98,7 @@ public class BerrySpawns
     /** The End: purple berries on end stone. Called once per chunk. */
     public static void generateEnd(World world, Random rand, BlockPos chunkPos)
     {
-        int rarity = Math.round(END_RARITY * RARITY_SCALE);
+        int rarity = END_RARITY;
 
         if (rand.nextInt(rarity) != 0)
         {
@@ -92,11 +107,18 @@ public class BerrySpawns
 
         for (int attempt = 0; attempt < 16; ++attempt)
         {
-            BlockPos pos = chunkPos.add(rand.nextInt(16) + 8, 20 + rand.nextInt(70), rand.nextInt(16) + 8);
+            BlockPos pos = chunkPos.add(rand.nextInt(16) + 8, 100, rand.nextInt(16) + 8);
+
+            while (pos.getY() > 1 && !(world.isAirBlock(pos) && world.getBlockState(pos.down()).getBlock() == Blocks.END_STONE))
+            {
+                pos = pos.down();
+            }
 
             if (world.isAirBlock(pos) && world.getBlockState(pos.down()).getBlock() == Blocks.END_STONE)
             {
                 IBlockState state = Blocks.BERRY_BUSH.getDefaultState().withProperty(BlockBerryBush.COLOR, EnumDyeColor.PURPLE);
+
+                world.setBlockState(pos, state, 2);
 
                 for (int i = 0; i < 3; ++i)
                 {
@@ -185,13 +207,16 @@ public class BerrySpawns
         boolean forest = biome instanceof BiomeForest;
         boolean taiga = biome instanceof BiomeTaiga;
         boolean jungle = biome instanceof BiomeJungle;
-        boolean treesy = forest || taiga || jungle;           // anything with a lot of trees
+        boolean rainforest = biome instanceof BiomeRainforest;
+        boolean seasonal = biome instanceof BiomeSeasonalForest;
+        boolean shrubland = biome instanceof BiomeShrubland;
+        boolean treesy = forest || taiga || jungle || rainforest || seasonal || shrubland;           // anything with a lot of trees
         boolean snowy = biome.isSnowyBiome();
-        boolean plains = biome instanceof BiomePlains;
+        boolean plains = biome instanceof BiomePlains || shrubland;
         boolean hills = biome instanceof BiomeHills;
         boolean beach = biome instanceof BiomeBeach || biome instanceof BiomeStoneBeach;
         boolean snowPlains = biome instanceof BiomeSnow;
-        boolean lush = jungle || forest || biome instanceof BiomeSwamp;
+        boolean lush = jungle || rainforest || seasonal || forest || biome instanceof BiomeSwamp;
 
         switch (color)
         {
@@ -204,7 +229,7 @@ public class BerrySpawns
             case LIGHT_BLUE: return hills ? 8 : 0;                // mountains
             case CYAN:       return beach ? 8 : 0;                // beaches
             case WHITE:      return snowPlains ? 8 : 0;           // snowy plains
-            case BROWN:      return jungle ? 6 : 0;               // rainforests
+            case BROWN:      return (jungle || rainforest) ? 6 : 0;               // rainforests
             case LIME:       return lush ? 8 : 0;                 // lush biomes
             case GREEN:      return lush ? 8 : 0;                 // lush biomes
             case MAGENTA:    return 80;                           // rare everywhere

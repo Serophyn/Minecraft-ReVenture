@@ -1,11 +1,13 @@
 package net.minecraft.item;
 
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.potion.PotionEffect;
+import net.minecraft.potion.PotionType;
 import net.minecraft.potion.PotionUtils;
 import net.minecraft.stats.StatList;
 import net.minecraft.util.ActionResult;
@@ -91,5 +93,29 @@ public class ItemPotion extends Item
     public String getItemStackDisplayName(ItemStack stack)
     {
         return I18n.translateToLocal(PotionUtils.getPotionFromItem(stack).getNamePrefixed("potion.effect."));
+    }
+
+    /**
+     * allows items to add custom lines of information to the mouseover description
+     */
+    public void addInformation(ItemStack stack, EntityPlayer playerIn, List<String> tooltip, boolean advanced)
+    {
+        PotionUtils.addPotionTooltip(stack, tooltip, 1.0F);
+    }
+
+    public boolean hasEffect(ItemStack stack)
+    {
+        return !PotionUtils.getEffectsFromStack(stack).isEmpty();
+    }
+
+    /**
+     * returns a list of items with the same ID, but different meta (eg: dye returns 16 items)
+     */
+    public void getSubItems(Item itemIn, CreativeTabs tab, List<ItemStack> subItems)
+    {
+        for (PotionType potiontype : PotionType.REGISTRY)
+        {
+            subItems.add(PotionUtils.addPotionToItemStack(new ItemStack(itemIn), potiontype));
+        }
     }
 }

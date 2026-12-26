@@ -228,6 +228,18 @@ public class EntitySquid extends EntityWaterMob
         return this.posY > 45.0D && this.posY < (double)this.worldObj.getSeaLevel() && super.getCanSpawnHere();
     }
 
+    public void handleStatusUpdate(byte id)
+    {
+        if (id == 19)
+        {
+            this.squidRotation = 0.0F;
+        }
+        else
+        {
+            super.handleStatusUpdate(id);
+        }
+    }
+
     public void setMovementVector(float randomMotionVecXIn, float randomMotionVecYIn, float randomMotionVecZIn)
     {
         this.randomMotionVecX = randomMotionVecXIn;

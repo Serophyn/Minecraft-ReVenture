@@ -54,4 +54,14 @@ public class SPacketDisplayObjective implements Packet<INetHandlerPlayClient>
     {
         handler.handleDisplayObjective(this);
     }
+
+    public int getPosition()
+    {
+        return this.position;
+    }
+
+    public String getName()
+    {
+        return this.scoreName;
+    }
 }

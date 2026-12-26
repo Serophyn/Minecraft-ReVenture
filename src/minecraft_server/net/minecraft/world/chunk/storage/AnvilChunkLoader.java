@@ -190,9 +190,13 @@ public class AnvilChunkLoader implements IChunkLoader, IThreadedFileIO
 
     private void writeChunkData(ChunkPos pos, NBTTagCompound compound) throws IOException
     {
-        DataOutputStream dataoutputstream = RegionFileCache.getChunkOutputStream(this.chunkSaveLocation, pos.chunkXPos, pos.chunkZPos);
-        CompressedStreamTools.write(compound, dataoutputstream);
-        dataoutputstream.close();
+        /* Holding the cache's lock stops another thread closing the region file halfway through this write */
+        synchronized (RegionFileCache.class)
+        {
+            DataOutputStream dataoutputstream = RegionFileCache.getChunkOutputStream(this.chunkSaveLocation, pos.chunkXPos, pos.chunkZPos);
+            CompressedStreamTools.write(compound, dataoutputstream);
+            dataoutputstream.close();
+        }
     }
 
     /**
@@ -270,6 +274,17 @@ public class AnvilChunkLoader implements IChunkLoader, IThreadedFileIO
      */
     private void writeChunkToNBT(Chunk chunkIn, World worldIn, NBTTagCompound compound)
     {
+        net.minecraft.nbt.NBTTagList snowList = new net.minecraft.nbt.NBTTagList();
+
+        for (java.util.Map.Entry<net.minecraft.util.math.BlockPos, Integer> snow : chunkIn.getSnowMap().entrySet())
+        {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setLong("Pos", snow.getKey().toLong());
+            tag.setInteger("Layers", snow.getValue().intValue());
+            snowList.appendTag(tag);
+        }
+
+        compound.setTag("SnowInside", snowList);
         compound.setInteger("xPos", chunkIn.xPosition);
         compound.setInteger("zPos", chunkIn.zPosition);
         compound.setLong("LastUpdate", worldIn.getTotalWorldTime());
@@ -299,6 +314,9 @@ public class AnvilChunkLoader implements IChunkLoader, IThreadedFileIO
                 }
 
                 nbttagcompound.setByteArray("BlockLight", extendedblockstorage.getBlocklightArray().getData());
+                nbttagcompound.setByteArray("ColorLight0", extendedblockstorage.getColorLightArray(0).getData());
+                nbttagcompound.setByteArray("ColorLight1", extendedblockstorage.getColorLightArray(1).getData());
+                nbttagcompound.setByteArray("ColorLight2", extendedblockstorage.getColorLightArray(2).getData());
 
                 if (flag)
                 {
@@ -395,6 +413,14 @@ public class AnvilChunkLoader implements IChunkLoader, IThreadedFileIO
             extendedblockstorage.getData().setDataFromNBT(abyte, nibblearray, nibblearray1);
             extendedblockstorage.setBlocklightArray(new NibbleArray(nbttagcompound.getByteArray("BlockLight")));
 
+            for (int cl = 0; cl < 3; ++cl)
+            {
+                if (nbttagcompound.hasKey("ColorLight" + cl, 7))
+                {
+                    extendedblockstorage.setColorLightArray(cl, new NibbleArray(nbttagcompound.getByteArray("ColorLight" + cl)));
+                }
+            }
+
             if (flag)
             {
                 extendedblockstorage.setSkylightArray(new NibbleArray(nbttagcompound.getByteArray("SkyLight")));
@@ -462,6 +488,14 @@ public class AnvilChunkLoader implements IChunkLoader, IThreadedFileIO
                     worldIn.scheduleBlockUpdate(new BlockPos(nbttagcompound3.getInteger("x"), nbttagcompound3.getInteger("y"), nbttagcompound3.getInteger("z")), block, nbttagcompound3.getInteger("t"), nbttagcompound3.getInteger("p"));
                 }
             }
+        }
+
+        net.minecraft.nbt.NBTTagList snowList = compound.getTagList("SnowInside", 10);
+
+        for (int s = 0; s < snowList.tagCount(); ++s)
+        {
+            NBTTagCompound tag = snowList.getCompoundTagAt(s);
+            chunk.setSnow(net.minecraft.util.math.BlockPos.fromLong(tag.getLong("Pos")), tag.getInteger("Layers"));
         }
 
         return chunk;

@@ -31,4 +31,9 @@ public class BlockGravel extends BlockFalling
     {
         return MapColor.STONE;
     }
+
+    public int func_189876_x(IBlockState p_189876_1_)
+    {
+        return -8356741;
+    }
 }

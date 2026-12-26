@@ -1,8 +1,10 @@
 package net.minecraft.item;
 
+import javax.annotation.Nullable;
 import net.minecraft.block.BlockDispenser;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.EntityEquipmentSlot;
@@ -21,6 +23,10 @@ public class ItemElytra extends Item
         this.setCreativeTab(CreativeTabs.TRANSPORTATION);
         this.addPropertyOverride(new ResourceLocation("broken"), new IItemPropertyGetter()
         {
+            public float apply(ItemStack stack, @Nullable World worldIn, @Nullable EntityLivingBase entityIn)
+            {
+                return ItemElytra.isBroken(stack) ? 0.0F : 1.0F;
+            }
         });
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(this, ItemArmor.DISPENSER_BEHAVIOR);
     }

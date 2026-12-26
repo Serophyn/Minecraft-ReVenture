@@ -24,10 +24,23 @@ public class GameRules
         this.addGameRule("showDeathMessages", "true", GameRules.ValueType.BOOLEAN_VALUE);
         this.addGameRule("randomTickSpeed", "3", GameRules.ValueType.NUMERICAL_VALUE);
         this.addGameRule("sendCommandFeedback", "true", GameRules.ValueType.BOOLEAN_VALUE);
-        this.addGameRule("reducedDebugInfo", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("hideCoords", "true", GameRules.ValueType.BOOLEAN_VALUE);
         this.addGameRule("spectatorsGenerateChunks", "true", GameRules.ValueType.BOOLEAN_VALUE);
-        this.addGameRule("spawnRadius", "10", GameRules.ValueType.NUMERICAL_VALUE);
+        this.addGameRule("spawnRadius", "0", GameRules.ValueType.NUMERICAL_VALUE);
         this.addGameRule("disableElytraMovementCheck", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("oldCombat", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("swordBlocking", "true", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("leafCushion", "true", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("grassDensity", "60", GameRules.ValueType.NUMERICAL_VALUE);
+        this.addGameRule("doHunger", "true", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("doSprinting", "true", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("limitedBlocks", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("hideNametags", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("farlandsDistance", "1000000", GameRules.ValueType.NUMERICAL_VALUE);
+        this.addGameRule("disableEnd", "false", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("endTimer", "0", GameRules.ValueType.NUMERICAL_VALUE);
+        this.addGameRule("disableElytra", "true", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("enchantedAppleRecipe", "true", GameRules.ValueType.BOOLEAN_VALUE);
     }
 
     public void addGameRule(String key, String value, GameRules.ValueType type)
@@ -96,7 +109,11 @@ public class GameRules
     {
         for (String s : nbt.getKeySet())
         {
-            this.setOrCreateGameRule(s, nbt.getString(s));
+            /* Renamed to hideCoords: drop the old name so it doesn't linger in the command list */
+            if (!"reducedDebugInfo".equals(s))
+            {
+                this.setOrCreateGameRule(s, nbt.getString(s));
+            }
         }
     }
 

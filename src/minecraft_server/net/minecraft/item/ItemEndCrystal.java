@@ -86,4 +86,9 @@ public class ItemEndCrystal extends Item
             }
         }
     }
+
+    public boolean hasEffect(ItemStack stack)
+    {
+        return true;
+    }
 }

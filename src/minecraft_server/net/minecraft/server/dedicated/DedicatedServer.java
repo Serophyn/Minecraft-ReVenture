@@ -218,6 +218,9 @@ public class DedicatedServer extends MinecraftServer implements IServer
                 String s = this.settings.getStringProperty("level-seed", "");
                 String s1 = this.settings.getStringProperty("level-type", "DEFAULT");
                 String s2 = this.settings.getStringProperty("generator-settings", "");
+                /* ReVenture: which preset a NEW world is made with */
+                String preset = this.settings.getStringProperty("world-preset", "reventure").toLowerCase(java.util.Locale.ROOT);
+                net.minecraft.world.GenPreset.pending = preset.equals("beta") ? net.minecraft.world.GenPreset.BETA : preset.equals("vanilla+") ? net.minecraft.world.GenPreset.VANILLA_PLUS : preset.equals("vanilla") ? net.minecraft.world.GenPreset.VANILLA : net.minecraft.world.GenPreset.REVENTURE;
                 long k = (new Random()).nextLong();
 
                 if (!s.isEmpty())
@@ -284,6 +287,7 @@ public class DedicatedServer extends MinecraftServer implements IServer
                     thread1.start();
                 }
 
+                DiscordBridge.start(this);
                 return true;
             }
         }
@@ -754,5 +758,11 @@ public class DedicatedServer extends MinecraftServer implements IServer
         this.rconConsoleSource.resetLog();
         this.commandManager.executeCommand(this.rconConsoleSource, command);
         return this.rconConsoleSource.getLogContents();
+    }
+
+    public void stopServer()
+    {
+        super.stopServer();
+        DiscordBridge.stop();
     }
 }

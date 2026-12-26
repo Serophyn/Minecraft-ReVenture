@@ -63,6 +63,7 @@ public class AchievementList
     public static final Achievement KILL_WITHER = (new Achievement("achievement.killWither", "killWither", 7, 16, Items.NETHER_STAR, SPAWN_WITHER)).registerStat();
     public static final Achievement FULL_BEACON = (new Achievement("achievement.fullBeacon", "fullBeacon", 7, 14, Blocks.BEACON, KILL_WITHER)).setSpecial().registerStat();
     public static final Achievement BUILD_SWORD = (new Achievement("achievement.buildSword", "buildSword", 4, 3, Items.WOODEN_SWORD, BUILD_WORK_BENCH)).registerStat();
+    public static final Achievement ANGRY_BIRDS = (new Achievement("achievement.angryBirds", "angryBirds", 4, 1, Items.SLINGSHOT, BUILD_SWORD)).registerStat();
     public static final Achievement KILL_ENEMY = (new Achievement("achievement.killEnemy", "killEnemy", 6, 3, Items.BONE, BUILD_SWORD)).registerStat();
     public static final Achievement SNIPE_SKELETON = (new Achievement("achievement.snipeSkeleton", "snipeSkeleton", 6, 1, Items.BOW, KILL_ENEMY)).setSpecial().registerStat();
     public static final Achievement CLASH = (new Achievement("achievement.clash", "clash", 8, 3, Items.IRON_SWORD, KILL_ENEMY)).registerStat();

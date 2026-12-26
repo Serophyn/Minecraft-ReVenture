@@ -184,4 +184,12 @@ public class EntityEnderCrystal extends Entity
     {
         return ((Boolean)this.getDataManager().get(SHOW_BOTTOM)).booleanValue();
     }
+
+    /**
+     * Checks if the entity is in range to render.
+     */
+    public boolean isInRangeToRenderDist(double distance)
+    {
+        return super.isInRangeToRenderDist(distance) || this.getBeamTarget() != null;
+    }
 }

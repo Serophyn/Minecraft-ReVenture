@@ -813,6 +813,7 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerBlock(Blocks.PACKED_ICE, "packed_ice");
         this.registerBlock(Blocks.PISTON, "piston");
         this.registerBlock(Blocks.PUMPKIN, "pumpkin");
+        this.registerBlock(Blocks.WHOLE_PUMPKIN, "whole_pumpkin");
         this.registerBlock(Blocks.QUARTZ_ORE, "quartz_ore");
         this.registerBlock(Blocks.QUARTZ_STAIRS, "quartz_stairs");
         this.registerBlock(Blocks.RAIL, "rail");

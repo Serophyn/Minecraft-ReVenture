@@ -1,5 +1,6 @@
 package net.minecraft.tileentity;
 
+import io.netty.buffer.ByteBuf;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import javax.annotation.Nullable;
@@ -235,6 +236,17 @@ public abstract class CommandBlockBaseLogic implements ICommandSender
     }
 
     public abstract void updateCommand();
+
+    /**
+     * Currently this returns 0 for the traditional command block, and 1 for the minecart command block
+     */
+    public abstract int getCommandBlockType();
+
+    /**
+     * Fills in information about the command block for the packet. X/Y/Z for the minecart version, and entityId for the
+     * traditional version
+     */
+    public abstract void fillInInfo(ByteBuf buf);
 
     public void setLastOutput(@Nullable ITextComponent lastOutputMessage)
     {

@@ -11,6 +11,17 @@ public class CPacketConfirmTransaction implements Packet<INetHandlerPlayServer>
     private short uid;
     private boolean accepted;
 
+    public CPacketConfirmTransaction()
+    {
+    }
+
+    public CPacketConfirmTransaction(int windowIdIn, short uidIn, boolean acceptedIn)
+    {
+        this.windowId = windowIdIn;
+        this.uid = uidIn;
+        this.accepted = acceptedIn;
+    }
+
     /**
      * Passes this Packet on to the NetHandler for processing.
      */

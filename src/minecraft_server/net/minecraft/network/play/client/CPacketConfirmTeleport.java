@@ -9,6 +9,15 @@ public class CPacketConfirmTeleport implements Packet<INetHandlerPlayServer>
 {
     private int telportId;
 
+    public CPacketConfirmTeleport()
+    {
+    }
+
+    public CPacketConfirmTeleport(int teleportIdIn)
+    {
+        this.telportId = teleportIdIn;
+    }
+
     /**
      * Reads the raw packet data from the data stream.
      */

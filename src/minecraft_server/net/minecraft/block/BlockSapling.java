@@ -1,5 +1,6 @@
 package net.minecraft.block;
 
+import java.util.List;
 import java.util.Random;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyEnum;
@@ -8,6 +9,8 @@ import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.translation.I18n;
@@ -215,6 +218,17 @@ public class BlockSapling extends BlockBush implements IGrowable
     public int damageDropped(IBlockState state)
     {
         return ((BlockPlanks.EnumType)state.getValue(TYPE)).getMetadata();
+    }
+
+    /**
+     * returns a list of blocks with the same ID, but different meta (eg: wood returns 4 blocks)
+     */
+    public void getSubBlocks(Item itemIn, CreativeTabs tab, List<ItemStack> list)
+    {
+        for (BlockPlanks.EnumType blockplanks$enumtype : BlockPlanks.EnumType.values())
+        {
+            list.add(new ItemStack(itemIn, 1, blockplanks$enumtype.getMetadata()));
+        }
     }
 
     /**

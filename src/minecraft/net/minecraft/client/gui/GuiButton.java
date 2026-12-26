@@ -146,6 +146,11 @@ public class GuiButton extends Gui
         soundHandlerIn.playSound(PositionedSoundRecord.getMasterRecord(SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 
+    public int getButtonHeight()
+    {
+        return this.height;
+    }
+
     public int getButtonWidth()
     {
         return this.width;

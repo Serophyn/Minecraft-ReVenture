@@ -1,13 +1,16 @@
 package net.minecraft.entity.player;
 
-import com.google.common.base.Charsets;
-import com.google.common.collect.Lists;
-import com.mojang.authlib.GameProfile;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+
 import javax.annotation.Nullable;
+
+import com.google.common.base.Charsets;
+import com.google.common.collect.Lists;
+import com.mojang.authlib.GameProfile;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBed;
 import net.minecraft.block.BlockHorizontal;
@@ -52,6 +55,7 @@ import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.network.play.server.SPacketEntityVelocity;
+import net.minecraft.potion.BerryEffects;
 import net.minecraft.scoreboard.IScoreCriteria;
 import net.minecraft.scoreboard.Score;
 import net.minecraft.scoreboard.ScoreObjective;
@@ -94,6 +98,7 @@ import net.minecraft.world.LockCode;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
+@SuppressWarnings("incomplete-switch")
 public abstract class EntityPlayer extends EntityLivingBase
 {
     private static final DataParameter<Float> ABSORPTION = EntityDataManager.<Float>createKey(EntityPlayer.class, DataSerializers.FLOAT);
@@ -123,6 +128,7 @@ public abstract class EntityPlayer extends EntityLivingBase
     protected int flyToggleTimer;
     public float prevCameraYaw;
     public float cameraYaw;
+    public int freezeExposure;
 
     /**
      * Used by EntityPlayer to prevent too many xp orbs from getting absorbed at once.
@@ -142,6 +148,7 @@ public abstract class EntityPlayer extends EntityLivingBase
     public BlockPos playerLocation;
     private int sleepTimer;
     public float renderOffsetX;
+    public float renderOffsetY;
     public float renderOffsetZ;
 
     /** holds the spawn chunk of the player */
@@ -178,6 +185,7 @@ public abstract class EntityPlayer extends EntityLivingBase
 
     /** The player's unique game profile */
     private final GameProfile gameProfile;
+    private boolean hasReducedDebug;
     private ItemStack itemStackMainHand;
     private final CooldownTracker cooldownTracker = this.createCooldownTracker();
 
@@ -228,6 +236,7 @@ public abstract class EntityPlayer extends EntityLivingBase
     public void onUpdate()
     {
         this.noClip = this.isSpectator();
+        BerryEffects.tickFreezing(this);
 
         if (this.isSpectator())
         {
@@ -457,6 +466,26 @@ public abstract class EntityPlayer extends EntityLivingBase
         return SoundCategory.PLAYERS;
     }
 
+    public void handleStatusUpdate(byte id)
+    {
+        if (id == 9)
+        {
+            this.onItemUseFinish();
+        }
+        else if (id == 23)
+        {
+            this.hasReducedDebug = false;
+        }
+        else if (id == 22)
+        {
+            this.hasReducedDebug = true;
+        }
+        else
+        {
+            super.handleStatusUpdate(id);
+        }
+    }
+
     /**
      * Dead and sleeping entities cannot move
      */
@@ -502,6 +531,18 @@ public abstract class EntityPlayer extends EntityLivingBase
                 this.renderYawOffset = ((EntityPig)this.getRidingEntity()).renderYawOffset;
             }
         }
+    }
+
+    /**
+     * Keeps moving the entity up so it isn't colliding with blocks and other requirements for this entity to be spawned
+     * (only actually used on players though its also on Entity)
+     */
+    public void preparePlayerToSpawn()
+    {
+        this.setSize(0.6F, 1.8F);
+        super.preparePlayerToSpawn();
+        this.setHealth(this.getMaxHealth());
+        this.deathTime = 0;
     }
 
     protected void updateEntityActionState()
@@ -1088,10 +1129,25 @@ public abstract class EntityPlayer extends EntityLivingBase
      * Deals damage to the entity. This will take the armor of the entity into consideration before damaging the health
      * bar.
      */
+    /** 1.8 sword blocking: holding right click with a sword while the swordBlocking game rule is on. */
+    public boolean isSwordBlocking()
+    {
+        return this.isHandActive() && this.activeItemStack != null && this.activeItemStack.getItem() instanceof ItemSword && net.minecraft.world.OldCombat.swordBlocking(this.worldObj);
+    }
+
     protected void damageEntity(DamageSource damageSrc, float damageAmount)
     {
+    	if (BerryEffects.absorbNumbness(this, damageSrc, damageAmount))
+    	{
+    	    return;
+    	}
         if (!this.isEntityInvulnerable(damageSrc))
         {
+            if (damageAmount > 0.0F && !damageSrc.isUnblockable() && this.isSwordBlocking())
+            {
+                damageAmount = (1.0F + damageAmount) * 0.5F; // 1.8 sword blocking: half damage
+            }
+
             damageAmount = this.applyArmorCalculations(damageSrc, damageAmount);
             damageAmount = this.applyPotionDamageCalculations(damageSrc, damageAmount);
             float f = damageAmount;
@@ -1264,7 +1320,12 @@ public abstract class EntityPlayer extends EntityLivingBase
                     }
 
                     boolean flag2 = flag && this.fallDistance > 0.0F && !this.onGround && !this.isOnLadder() && !this.isInWater() && !this.isPotionActive(MobEffects.BLINDNESS) && !this.isRiding() && targetEntity instanceof EntityLivingBase;
-                    flag2 = flag2 && !this.isSprinting();
+                    boolean oldCombat = net.minecraft.world.OldCombat.combat(this.worldObj);
+
+                    if (!oldCombat)
+                    {
+                        flag2 = flag2 && !this.isSprinting();
+                    }
 
                     if (flag2)
                     {
@@ -1275,7 +1336,7 @@ public abstract class EntityPlayer extends EntityLivingBase
                     boolean flag3 = false;
                     double d0 = (double)(this.distanceWalkedModified - this.prevDistanceWalkedModified);
 
-                    if (flag && !flag2 && !flag1 && this.onGround && d0 < (double)this.getAIMoveSpeed())
+                    if (!oldCombat && flag && !flag2 && !flag1 && this.onGround && d0 < (double)this.getAIMoveSpeed())
                     {
                         ItemStack itemstack = this.getHeldItem(EnumHand.MAIN_HAND);
 
@@ -1484,6 +1545,10 @@ public abstract class EntityPlayer extends EntityLivingBase
         }
     }
 
+    public void respawnPlayer()
+    {
+    }
+
     /**
      * Will get destroyed next tick.
      */
@@ -1610,7 +1675,6 @@ public abstract class EntityPlayer extends EntityLivingBase
         return EntityPlayer.SleepResult.OK;
     }
 
-    @SuppressWarnings("incomplete-switch")
     private void setRenderOffsetForSleep(EnumFacing p_175139_1_)
     {
         this.renderOffsetX = 0.0F;
@@ -1705,6 +1769,34 @@ public abstract class EntityPlayer extends EntityLivingBase
     }
 
     /**
+     * Returns the orientation of the bed in degrees.
+     */
+    public float getBedOrientationInDegrees()
+    {
+        if (this.playerLocation != null)
+        {
+            EnumFacing enumfacing = (EnumFacing)this.worldObj.getBlockState(this.playerLocation).getValue(BlockHorizontal.FACING);
+
+            switch (enumfacing)
+            {
+                case SOUTH:
+                    return 90.0F;
+
+                case NORTH:
+                    return 270.0F;
+
+                case WEST:
+                    return 0.0F;
+
+                case EAST:
+                    return 180.0F;
+            }
+        }
+
+        return 0.0F;
+    }
+
+    /**
      * Returns whether player is sleeping or not
      */
     public boolean isPlayerSleeping()
@@ -1718,6 +1810,11 @@ public abstract class EntityPlayer extends EntityLivingBase
     public boolean isPlayerFullyAsleep()
     {
         return this.sleeping && this.sleepTimer >= 100;
+    }
+
+    public int getSleepTimer()
+    {
+        return this.sleepTimer;
     }
 
     public void addChatComponentMessage(ITextComponent chatComponent)
@@ -1777,6 +1874,10 @@ public abstract class EntityPlayer extends EntityLivingBase
      */
     public void jump()
     {
+    	if (this.isPotionActive(MobEffects.ENCUMBERED))
+    	{
+    	    return;
+    	}
         super.jump();
         this.addStat(StatList.JUMP);
 
@@ -2094,7 +2195,9 @@ public abstract class EntityPlayer extends EntityLivingBase
 
     public boolean canEat(boolean ignoreHunger)
     {
-        return (ignoreHunger || this.foodStats.needFood()) && !this.capabilities.disableDamage;
+        // without hunger, food is for healing, so you can only eat it when hurt
+        boolean wantsFood = net.minecraft.world.OldCombat.hunger(this.worldObj) ? this.foodStats.needFood() : this.shouldHeal();
+        return (ignoreHunger || wantsFood) && !this.capabilities.disableDamage;
     }
 
     /**
@@ -2102,7 +2205,7 @@ public abstract class EntityPlayer extends EntityLivingBase
      */
     public boolean shouldHeal()
     {
-        return this.getHealth() > 0.0F && this.getHealth() < this.getMaxHealth();
+    	return (this.getHealth() > 0.0F && this.getHealth() < this.getMaxHealth()) || BerryEffects.hasNumbnessDebt(this);
     }
 
     public boolean isAllowEdit()
@@ -2148,6 +2251,11 @@ public abstract class EntityPlayer extends EntityLivingBase
      * Only use is to identify if class is an instance of player for experience dropping
      */
     protected boolean isPlayer()
+    {
+        return true;
+    }
+
+    public boolean getAlwaysRenderNameTagForRender()
     {
         return true;
     }
@@ -2260,6 +2368,28 @@ public abstract class EntityPlayer extends EntityLivingBase
     }
 
     /**
+     * Only used by renderer in EntityLivingBase subclasses.
+     * Determines if an entity is visible or not to a specfic player, if the entity is normally invisible.
+     * For EntityLivingBase subclasses, returning false when invisible will render the entity semitransparent.
+     */
+    public boolean isInvisibleToPlayer(EntityPlayer player)
+    {
+        if (!this.isInvisible())
+        {
+            return false;
+        }
+        else if (player.isSpectator())
+        {
+            return false;
+        }
+        else
+        {
+            Team team = this.getTeam();
+            return team == null || player == null || player.getTeam() != team || !team.getSeeFriendlyInvisiblesEnabled();
+        }
+    }
+
+    /**
      * Returns true if the player is in spectator mode.
      */
     public abstract boolean isSpectator();
@@ -2367,6 +2497,11 @@ public abstract class EntityPlayer extends EntityLivingBase
         }
     }
 
+    public boolean isWearing(EnumPlayerModelParts part)
+    {
+        return (((Byte)this.getDataManager().get(PLAYER_MODEL_FLAG)).byteValue() & part.getPartMask()) == part.getPartMask();
+    }
+
     /**
      * Returns true if the command sender should be sent feedback about executed commands
      */
@@ -2454,6 +2589,19 @@ public abstract class EntityPlayer extends EntityLivingBase
         }
     }
 
+    /**
+     * Whether the "reducedDebugInfo" option is active for this player.
+     */
+    public boolean hasReducedDebug()
+    {
+        return this.hasReducedDebug;
+    }
+
+    public void setReducedDebug(boolean reducedDebug)
+    {
+        this.hasReducedDebug = reducedDebug;
+    }
+
     public EnumHandSide getPrimaryHand()
     {
         return ((Byte)this.dataManager.get(MAIN_HAND)).byteValue() == 0 ? EnumHandSide.LEFT : EnumHandSide.RIGHT;
@@ -2474,6 +2622,11 @@ public abstract class EntityPlayer extends EntityLivingBase
      */
     public float getCooledAttackStrength(float adjustTicks)
     {
+        if (net.minecraft.world.OldCombat.combat(this.worldObj))
+        {
+            return 1.0F; // 1.8 combat: no attack cooldown
+        }
+
         return MathHelper.clamp_float(((float)this.ticksSinceLastSwing + adjustTicks) / this.getCooldownPeriod(), 0.0F, 1.0F);
     }
 
@@ -2522,6 +2675,21 @@ public abstract class EntityPlayer extends EntityLivingBase
         {
             this.chatVisibility = id;
             this.resourceKey = resourceKey;
+        }
+
+        public int getChatVisibility()
+        {
+            return this.chatVisibility;
+        }
+
+        public static EntityPlayer.EnumChatVisibility getEnumChatVisibility(int id)
+        {
+            return ID_LOOKUP[id % ID_LOOKUP.length];
+        }
+
+        public String getResourceKey()
+        {
+            return this.resourceKey;
         }
 
         static {

@@ -237,6 +237,14 @@ public class EntityCreeper extends EntityMob
         return ((Boolean)this.dataManager.get(POWERED)).booleanValue();
     }
 
+    /**
+     * Params: (Float)Render tick. Returns the intensity of the creeper's flash when it is ignited.
+     */
+    public float getCreeperFlashIntensity(float p_70831_1_)
+    {
+        return ((float)this.lastActiveTime + (float)(this.timeSinceIgnited - this.lastActiveTime) * p_70831_1_) / (float)(this.fuseTime - 2);
+    }
+
     @Nullable
     protected ResourceLocation getLootTable()
     {
@@ -270,7 +278,7 @@ public class EntityCreeper extends EntityMob
 
     protected boolean processInteract(EntityPlayer player, EnumHand hand, @Nullable ItemStack stack)
     {
-        if (stack != null && stack.getItem() == Items.FLINT_AND_STEEL)
+        if (stack != null && (stack.getItem() == Items.FLINT_AND_STEEL || stack.getItem() == Items.FIRE_STARTER))
         {
             this.worldObj.playSound(player, this.posX, this.posY, this.posZ, SoundEvents.ITEM_FLINTANDSTEEL_USE, this.getSoundCategory(), 1.0F, this.rand.nextFloat() * 0.4F + 0.8F);
             player.swingArm(hand);
@@ -278,7 +286,15 @@ public class EntityCreeper extends EntityMob
             if (!this.worldObj.isRemote)
             {
                 this.ignite();
-                stack.damageItem(1, player);
+                if (stack.getItem() == Items.FLINT_AND_STEEL)
+                {
+                    stack.damageItem(1, player);
+                }
+                else if (!player.capabilities.isCreativeMode)
+                {
+                    --stack.stackSize;
+                }
+
                 return true;
             }
         }

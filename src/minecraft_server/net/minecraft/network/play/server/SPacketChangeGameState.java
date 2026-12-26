@@ -46,4 +46,14 @@ public class SPacketChangeGameState implements Packet<INetHandlerPlayClient>
     {
         handler.handleChangeGameState(this);
     }
+
+    public int getGameState()
+    {
+        return this.state;
+    }
+
+    public float getValue()
+    {
+        return this.value;
+    }
 }

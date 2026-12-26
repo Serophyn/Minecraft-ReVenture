@@ -7,9 +7,14 @@ import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.play.server.SPacketChat;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityEndPortal;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -36,6 +41,11 @@ public class BlockEndPortal extends BlockContainer
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos)
     {
         return END_PORTAL_AABB;
+    }
+
+    public boolean shouldSideBeRendered(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side)
+    {
+        return side == EnumFacing.DOWN ? super.shouldSideBeRendered(blockState, blockAccess, pos, side) : false;
     }
 
     public void addCollisionBoxToList(IBlockState state, World worldIn, BlockPos pos, AxisAlignedBB entityBox, List<AxisAlignedBB> collidingBoxes, @Nullable Entity entityIn)
@@ -70,8 +80,32 @@ public class BlockEndPortal extends BlockContainer
     {
         if (!entityIn.isRiding() && !entityIn.isBeingRidden() && entityIn.isNonBoss() && !worldIn.isRemote && entityIn.getEntityBoundingBox().intersectsWith(state.getBoundingBox(worldIn, pos).offset(pos)))
         {
+            /* Only blocks the way in: the portal in the End still takes you home */
+            if (entityIn.dimension != 1 && (worldIn.getGameRules().getBoolean("disableEnd") || worldIn.getGameRules().getInt("endTimer") > 0))
+            {
+                if (entityIn instanceof EntityPlayerMP && entityIn.ticksExisted % 20 == 0)
+                {
+                    int days = worldIn.getGameRules().getInt("endTimer");
+                    String message = worldIn.getGameRules().getBoolean("disableEnd") ? "The End is closed" : "The End opens in " + days + (days == 1 ? " day" : " days");
+                    ((EntityPlayerMP)entityIn).connection.sendPacket(new SPacketChat(new TextComponentString(message), (byte)2));
+                }
+
+                return;
+            }
+
             entityIn.changeDimension(1);
         }
+    }
+
+    public void randomDisplayTick(IBlockState stateIn, World worldIn, BlockPos pos, Random rand)
+    {
+        double d0 = (double)((float)pos.getX() + rand.nextFloat());
+        double d1 = (double)((float)pos.getY() + 0.8F);
+        double d2 = (double)((float)pos.getZ() + rand.nextFloat());
+        double d3 = 0.0D;
+        double d4 = 0.0D;
+        double d5 = 0.0D;
+        worldIn.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, d0, d1, d2, 0.0D, 0.0D, 0.0D, new int[0]);
     }
 
     @Nullable

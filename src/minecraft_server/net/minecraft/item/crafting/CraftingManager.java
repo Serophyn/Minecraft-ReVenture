@@ -44,6 +44,8 @@ public class CraftingManager
         (new RecipesCrafting()).addRecipes(this);
         (new RecipesArmor()).addRecipes(this);
         (new RecipesDyes()).addRecipes(this);
+        (new RecipesCopper()).addRecipes(this);
+        (new RecipesBerries()).addRecipes(this);
         this.recipes.add(new RecipesArmorDyes());
         this.recipes.add(new RecipeBookCloning());
         this.recipes.add(new RecipesMapCloning());
@@ -122,10 +124,11 @@ public class CraftingManager
         this.addRecipe(new ItemStack(Blocks.TORCH, 4), new Object[] {"X", "#", 'X', new ItemStack(Items.COAL, 1, 1), '#', Items.STICK});
         this.addRecipe(new ItemStack(Items.BOWL, 4), new Object[] {"# #", " # ", '#', Blocks.PLANKS});
         this.addRecipe(new ItemStack(Items.GLASS_BOTTLE, 3), new Object[] {"# #", " # ", '#', Blocks.GLASS});
-        this.addRecipe(new ItemStack(Blocks.RAIL, 16), new Object[] {"X X", "X#X", "X X", 'X', Items.IRON_INGOT, '#', Items.STICK});
-        this.addRecipe(new ItemStack(Blocks.GOLDEN_RAIL, 6), new Object[] {"X X", "X#X", "XRX", 'X', Items.GOLD_INGOT, 'R', Items.REDSTONE, '#', Items.STICK});
-        this.addRecipe(new ItemStack(Blocks.ACTIVATOR_RAIL, 6), new Object[] {"XSX", "X#X", "XSX", 'X', Items.IRON_INGOT, '#', Blocks.REDSTONE_TORCH, 'S', Items.STICK});
-        this.addRecipe(new ItemStack(Blocks.DETECTOR_RAIL, 6), new Object[] {"X X", "X#X", "XRX", 'X', Items.IRON_INGOT, 'R', Items.REDSTONE, '#', Blocks.STONE_PRESSURE_PLATE});
+        this.addRecipe(new ItemStack(Blocks.RAIL, 32), new Object[] {"X X", "X#X", "X X", 'X', Items.IRON_INGOT, '#', Items.STICK});
+        this.addRecipe(new ItemStack(Blocks.GOLDEN_RAIL, 12), new Object[] {"X X", "X#X", "XRX", 'X', Items.GOLD_INGOT, 'R', Items.REDSTONE, '#', Items.STICK});
+        this.addRecipe(new ItemStack(Blocks.COPPER_RAIL, 16), new Object[] {"X X", "X#X", "XRX", 'X', Items.COPPER_INGOT, 'R', Items.REDSTONE, '#', Items.STICK});
+        this.addRecipe(new ItemStack(Blocks.ACTIVATOR_RAIL, 12), new Object[] {"XSX", "X#X", "XSX", 'X', Items.IRON_INGOT, '#', Blocks.REDSTONE_TORCH, 'S', Items.STICK});
+        this.addRecipe(new ItemStack(Blocks.DETECTOR_RAIL, 12), new Object[] {"X X", "X#X", "XRX", 'X', Items.IRON_INGOT, 'R', Items.REDSTONE, '#', Blocks.STONE_PRESSURE_PLATE});
         this.addRecipe(new ItemStack(Items.MINECART, 1), new Object[] {"# #", "###", '#', Items.IRON_INGOT});
         this.addRecipe(new ItemStack(Items.CAULDRON, 1), new Object[] {"# #", "# #", "###", '#', Items.IRON_INGOT});
         this.addRecipe(new ItemStack(Items.BREWING_STAND, 1), new Object[] {" B ", "###", '#', Blocks.COBBLESTONE, 'B', Items.BLAZE_ROD});
@@ -142,6 +145,9 @@ public class CraftingManager
         this.addRecipe(new ItemStack(Items.DARK_OAK_BOAT, 1), new Object[] {"# #", "###", '#', new ItemStack(Blocks.PLANKS, 1, BlockPlanks.EnumType.DARK_OAK.getMetadata())});
         this.addRecipe(new ItemStack(Items.BUCKET, 1), new Object[] {"# #", " # ", '#', Items.IRON_INGOT});
         this.addRecipe(new ItemStack(Items.FLOWER_POT, 1), new Object[] {"# #", " # ", '#', Items.BRICK});
+        this.addShapelessRecipe(new ItemStack(Items.FIRE_STARTER), new Object[] {Items.STICK, Items.STICK});
+        this.addRecipe(new ItemStack(Blocks.CAMPFIRE), new Object[] {" S ", "SCS", "LLL", 'S', Items.STICK, 'C', new ItemStack(Items.COAL, 1, 32767), 'L', new ItemStack(Blocks.LOG, 1, 32767)});
+        this.addRecipe(new ItemStack(Blocks.CAMPFIRE), new Object[] {" S ", "SCS", "LLL", 'S', Items.STICK, 'C', new ItemStack(Items.COAL, 1, 32767), 'L', new ItemStack(Blocks.LOG2, 1, 32767)});
         this.addShapelessRecipe(new ItemStack(Items.FLINT_AND_STEEL, 1), new Object[] {new ItemStack(Items.IRON_INGOT, 1), new ItemStack(Items.FLINT, 1)});
         this.addRecipe(new ItemStack(Items.BREAD, 1), new Object[] {"###", '#', Items.WHEAT});
         this.addRecipe(new ItemStack(Blocks.OAK_STAIRS, 4), new Object[] {"#  ", "## ", "###", '#', new ItemStack(Blocks.PLANKS, 1, BlockPlanks.EnumType.OAK.getMetadata())});
@@ -162,6 +168,7 @@ public class CraftingManager
         this.addRecipe(new ItemStack(Items.PAINTING, 1), new Object[] {"###", "#X#", "###", '#', Items.STICK, 'X', Blocks.WOOL});
         this.addRecipe(new ItemStack(Items.ITEM_FRAME, 1), new Object[] {"###", "#X#", "###", '#', Items.STICK, 'X', Items.LEATHER});
         this.addRecipe(new ItemStack(Items.GOLDEN_APPLE), new Object[] {"###", "#X#", "###", '#', Items.GOLD_INGOT, 'X', Items.APPLE});
+        this.addRecipe(new RecipeEnchantedApple());
         this.addRecipe(new ItemStack(Items.GOLDEN_CARROT), new Object[] {"###", "#X#", "###", '#', Items.GOLD_NUGGET, 'X', Items.CARROT});
         this.addRecipe(new ItemStack(Items.SPECKLED_MELON, 1), new Object[] {"###", "#X#", "###", '#', Items.GOLD_NUGGET, 'X', Items.MELON});
         this.addRecipe(new ItemStack(Blocks.LEVER, 1), new Object[] {"X", "#", '#', Blocks.COBBLESTONE, 'X', Items.STICK});
@@ -182,7 +189,10 @@ public class CraftingManager
         this.addRecipe(new ItemStack(Blocks.DROPPER, 1), new Object[] {"###", "# #", "#R#", '#', Blocks.COBBLESTONE, 'R', Items.REDSTONE});
         this.addRecipe(new ItemStack(Blocks.PISTON, 1), new Object[] {"TTT", "#X#", "#R#", '#', Blocks.COBBLESTONE, 'X', Items.IRON_INGOT, 'R', Items.REDSTONE, 'T', Blocks.PLANKS});
         this.addRecipe(new ItemStack(Blocks.STICKY_PISTON, 1), new Object[] {"S", "P", 'S', Items.SLIME_BALL, 'P', Blocks.PISTON});
-        this.addRecipe(new ItemStack(Items.BED, 1), new Object[] {"###", "XXX", '#', Blocks.WOOL, 'X', Blocks.PLANKS});
+        for (EnumDyeColor bedColor : EnumDyeColor.values())
+        {
+            this.addRecipe(new ItemStack(Items.BED, 1, bedColor.getMetadata()), new Object[] {"###", "XXX", '#', new ItemStack(Blocks.WOOL, 1, bedColor.getMetadata()), 'X', Blocks.PLANKS});
+        }
         this.addRecipe(new ItemStack(Blocks.ENCHANTING_TABLE, 1), new Object[] {" B ", "D#D", "###", '#', Blocks.OBSIDIAN, 'B', Items.BOOK, 'D', Items.DIAMOND});
         this.addRecipe(new ItemStack(Blocks.ANVIL, 1), new Object[] {"III", " i ", "iii", 'I', Blocks.IRON_BLOCK, 'i', Items.IRON_INGOT});
         this.addRecipe(new ItemStack(Items.LEATHER), new Object[] {"##", "##", '#', Items.RABBIT_HIDE});

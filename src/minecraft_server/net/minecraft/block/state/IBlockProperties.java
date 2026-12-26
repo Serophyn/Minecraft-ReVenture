@@ -30,6 +30,8 @@ public interface IBlockProperties
 
     int getLightValue();
 
+    boolean isTranslucent();
+
     boolean useNeighborBrightness();
 
     MapColor getMapColor();
@@ -47,6 +49,10 @@ public interface IBlockProperties
     boolean isFullCube();
 
     EnumBlockRenderType getRenderType();
+
+    int getPackedLightmapCoords(IBlockAccess source, BlockPos pos);
+
+    float getAmbientOcclusionLightValue();
 
     boolean isBlockNormalCube();
 
@@ -69,6 +75,10 @@ public interface IBlockProperties
     EnumPushReaction getMobilityFlag();
 
     IBlockState getActualState(IBlockAccess blockAccess, BlockPos pos);
+
+    AxisAlignedBB getSelectedBoundingBox(World worldIn, BlockPos pos);
+
+    boolean shouldSideBeRendered(IBlockAccess blockAccess, BlockPos pos, EnumFacing facing);
 
     boolean isOpaqueCube();
 

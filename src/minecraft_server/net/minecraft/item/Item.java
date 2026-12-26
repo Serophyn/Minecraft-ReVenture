@@ -1,13 +1,17 @@
 package net.minecraft.item;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import com.google.common.base.Function;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Multimap;
-import java.util.Map;
-import java.util.Random;
-import java.util.UUID;
-import javax.annotation.Nullable;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirt;
 import net.minecraft.block.BlockDoublePlant;
@@ -42,6 +46,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
@@ -59,15 +64,31 @@ public class Item
     private static final Map<Block, Item> BLOCK_TO_ITEM = Maps.<Block, Item>newHashMap();
     private static final IItemPropertyGetter DAMAGED_GETTER = new IItemPropertyGetter()
     {
+        public float apply(ItemStack stack, @Nullable World worldIn, @Nullable EntityLivingBase entityIn)
+        {
+            return stack.isItemDamaged() ? 1.0F : 0.0F;
+        }
     };
     private static final IItemPropertyGetter DAMAGE_GETTER = new IItemPropertyGetter()
     {
+        public float apply(ItemStack stack, @Nullable World worldIn, @Nullable EntityLivingBase entityIn)
+        {
+            return MathHelper.clamp_float((float)stack.getItemDamage() / (float)stack.getMaxDamage(), 0.0F, 1.0F);
+        }
     };
     private static final IItemPropertyGetter LEFTHANDED_GETTER = new IItemPropertyGetter()
     {
+        public float apply(ItemStack stack, @Nullable World worldIn, @Nullable EntityLivingBase entityIn)
+        {
+            return entityIn != null && entityIn.getPrimaryHand() != EnumHandSide.RIGHT ? 1.0F : 0.0F;
+        }
     };
     private static final IItemPropertyGetter COOLDOWN_GETTER = new IItemPropertyGetter()
     {
+        public float apply(ItemStack stack, @Nullable World worldIn, @Nullable EntityLivingBase entityIn)
+        {
+            return entityIn instanceof EntityPlayer ? ((EntityPlayer)entityIn).getCooldownTracker().getCooldown(stack.getItem(), 0.0F) : 0.0F;
+        }
     };
     private final IRegistry<ResourceLocation, IItemPropertyGetter> properties = new RegistrySimple();
     protected static final UUID ATTACK_DAMAGE_MODIFIER = UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
@@ -140,6 +161,17 @@ public class Item
     public final void addPropertyOverride(ResourceLocation key, IItemPropertyGetter getter)
     {
         this.properties.putObject(key, getter);
+    }
+
+    @Nullable
+    public IItemPropertyGetter getPropertyGetter(ResourceLocation key)
+    {
+        return (IItemPropertyGetter)this.properties.getObject(key);
+    }
+
+    public boolean hasCustomProperties()
+    {
+        return !this.properties.getKeys().isEmpty();
     }
 
     /**
@@ -291,6 +323,23 @@ public class Item
     }
 
     /**
+     * Returns True is the item is renderer in full 3D when hold.
+     */
+    public boolean isFull3D()
+    {
+        return this.bFull3D;
+    }
+
+    /**
+     * Returns true if this item should be rotated by 180 degrees around the Y axis when being held in an entities
+     * hands.
+     */
+    public boolean shouldRotateAroundWhenRendering()
+    {
+        return false;
+    }
+
+    /**
      * Sets the unlocalized name of this item to the string passed as the parameter, prefixed by "item."
      */
     public Item setUnlocalizedName(String unlocalizedName)
@@ -399,9 +448,21 @@ public class Item
     {
     }
 
+    /**
+     * allows items to add custom lines of information to the mouseover description
+     */
+    public void addInformation(ItemStack stack, EntityPlayer playerIn, List<String> tooltip, boolean advanced)
+    {
+    }
+
     public String getItemStackDisplayName(ItemStack stack)
     {
         return ("" + I18n.translateToLocal(this.getUnlocalizedNameInefficiently(stack) + ".name")).trim();
+    }
+
+    public boolean hasEffect(ItemStack stack)
+    {
+        return stack.isItemEnchanted();
     }
 
     /**
@@ -445,6 +506,22 @@ public class Item
     public int getItemEnchantability()
     {
         return 0;
+    }
+
+    /**
+     * returns a list of items with the same ID, but different meta (eg: dye returns 16 items)
+     */
+    public void getSubItems(Item itemIn, CreativeTabs tab, List<ItemStack> subItems)
+    {
+        subItems.add(new ItemStack(itemIn));
+    }
+
+    /**
+     * gets the CreativeTab this item is displayed on
+     */
+    public CreativeTabs getCreativeTab()
+    {
+        return this.tabToDisplayOn;
     }
 
     /**
@@ -567,6 +644,7 @@ public class Item
         })).setUnlocalizedName("sandStone"));
         registerItemBlock(Blocks.NOTEBLOCK);
         registerItemBlock(Blocks.GOLDEN_RAIL);
+        registerItemBlock(Blocks.COPPER_RAIL);
         registerItemBlock(Blocks.DETECTOR_RAIL);
         registerItemBlock(Blocks.STICKY_PISTON, new ItemPiston(Blocks.STICKY_PISTON));
         registerItemBlock(Blocks.WEB);
@@ -616,6 +694,8 @@ public class Item
         registerItemBlock(Blocks.CRAFTING_TABLE);
         registerItemBlock(Blocks.FARMLAND);
         registerItemBlock(Blocks.FURNACE);
+        registerItemBlock(Blocks.COPPER_ORE);
+        registerItemBlock(Blocks.RUBY_ORE);
         registerItemBlock(Blocks.LADDER);
         registerItemBlock(Blocks.RAIL);
         registerItemBlock(Blocks.STONE_STAIRS);
@@ -638,12 +718,14 @@ public class Item
         registerItemBlock(Blocks.DARK_OAK_FENCE);
         registerItemBlock(Blocks.ACACIA_FENCE);
         registerItemBlock(Blocks.PUMPKIN);
+        registerItemBlock(Blocks.WHOLE_PUMPKIN);
         registerItemBlock(Blocks.NETHERRACK);
         registerItemBlock(Blocks.SOUL_SAND);
         registerItemBlock(Blocks.GLOWSTONE);
         registerItemBlock(Blocks.LIT_PUMPKIN);
         registerItemBlock(Blocks.TRAPDOOR);
         registerItemBlock(Blocks.MONSTER_EGG, (new ItemMultiTexture(Blocks.MONSTER_EGG, Blocks.MONSTER_EGG, new Function<ItemStack, String>()
+        
         {
             @Nullable
             public String apply(@Nullable ItemStack p_apply_1_)
@@ -684,6 +766,7 @@ public class Item
         registerItemBlock(Blocks.END_BRICKS);
         registerItemBlock(Blocks.DRAGON_EGG);
         registerItemBlock(Blocks.REDSTONE_LAMP);
+        registerItemBlock(Blocks.COLOR_REDSTONE_LAMP, (new ItemCloth(Blocks.COLOR_REDSTONE_LAMP)).setUnlocalizedName("coloredLamp"));
         registerItemBlock(Blocks.WOODEN_SLAB, (new ItemSlab(Blocks.WOODEN_SLAB, Blocks.WOODEN_SLAB, Blocks.DOUBLE_WOODEN_SLAB)).setUnlocalizedName("woodSlab"));
         registerItemBlock(Blocks.SANDSTONE_STAIRS);
         registerItemBlock(Blocks.EMERALD_ORE);
@@ -724,11 +807,16 @@ public class Item
         registerItemBlock(Blocks.HARDENED_CLAY);
         registerItemBlock(Blocks.COAL_BLOCK);
         registerItemBlock(Blocks.PACKED_ICE);
+        registerItemBlock(Blocks.BERRY_BUSH, new ItemBerryBush(Blocks.BERRY_BUSH));
+        registerItemBlock(Blocks.BERRY_BUSH_BARE, new ItemBerryBush(Blocks.BERRY_BUSH_BARE));
         registerItemBlock(Blocks.ACACIA_STAIRS);
         registerItemBlock(Blocks.DARK_OAK_STAIRS);
         registerItemBlock(Blocks.SLIME_BLOCK);
         registerItemBlock(Blocks.GRASS_PATH);
+        registerItemBlock(Blocks.LANTERN);
+        registerItemBlock(Blocks.CAMPFIRE);
         registerItemBlock(Blocks.DOUBLE_PLANT, (new ItemMultiTexture(Blocks.DOUBLE_PLANT, Blocks.DOUBLE_PLANT, new Function<ItemStack, String>()
+        
         {
             @Nullable
             public String apply(@Nullable ItemStack p_apply_1_)
@@ -972,6 +1060,35 @@ public class Item
         registerItem(2265, "record_ward", (new ItemRecord("ward", SoundEvents.RECORD_WARD)).setUnlocalizedName("record"));
         registerItem(2266, "record_11", (new ItemRecord("11", SoundEvents.RECORD_11)).setUnlocalizedName("record"));
         registerItem(2267, "record_wait", (new ItemRecord("wait", SoundEvents.RECORD_WAIT)).setUnlocalizedName("record"));
+        registerItem(450, "spyglass", (new ItemSpyglass()).setUnlocalizedName("spyglass"));
+        registerItem(500, "copper_ingot", (new Item()).setUnlocalizedName("ingotCopper").setCreativeTab(CreativeTabs.MATERIALS));
+        registerItem(501, "copper_shovel", (new ItemSpade(Item.ToolMaterial.COPPER)).setUnlocalizedName("shovelCopper"));
+        registerItem(502, "copper_pickaxe", (new ItemPickaxe(Item.ToolMaterial.COPPER)).setUnlocalizedName("pickaxeCopper"));
+        registerItem(503, "copper_axe", (new ItemAxe(Item.ToolMaterial.COPPER)).setUnlocalizedName("hatchetCopper"));
+        registerItem(504, "copper_sword", (new ItemSword(Item.ToolMaterial.COPPER)).setUnlocalizedName("swordCopper"));
+        registerItem(505, "copper_hoe", (new ItemHoe(Item.ToolMaterial.COPPER)).setUnlocalizedName("hoeCopper"));
+        registerItem(506, "copper_helmet", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.HEAD)).setUnlocalizedName("helmetCopper"));
+        registerItem(507, "copper_chestplate", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.CHEST)).setUnlocalizedName("chestplateCopper"));
+        registerItem(508, "copper_leggings", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.LEGS)).setUnlocalizedName("leggingsCopper"));
+        registerItem(509, "copper_boots", (new ItemArmor(ItemArmor.ArmorMaterial.COPPER, 2, EntityEquipmentSlot.FEET)).setUnlocalizedName("bootsCopper"));
+        registerItem(510, "ruby", (new Item()).setUnlocalizedName("ruby").setCreativeTab(CreativeTabs.MATERIALS));
+        registerItem(511, "jar", (new Item()).setUnlocalizedName("jar").setCreativeTab(CreativeTabs.MATERIALS));
+        registerItem(600, "slingshot", (new ItemSlingshot()).setUnlocalizedName("slingshot"));
+        registerItem(601, "fire_starter", (new ItemFireStarter()).setUnlocalizedName("fireStarter"));
+
+        for (EnumDyeColor c : EnumDyeColor.values())
+        {
+            int i = c.getMetadata();
+            // Jars of jam: double the time and one level higher than the berry or raisin. You get the jar back.
+            registerItem(521 + i, "jam_" + c.getName(), (new ItemBerryProduct(c, false, 2.0F, 1, 6, true)).setUnlocalizedName("jam_" + c.getName()).setCreativeTab(CreativeTabs.FOOD));
+            registerItem(537 + i, "raisin_jam_" + c.getName(), (new ItemBerryProduct(c, true, 2.0F, 1, 6, true)).setUnlocalizedName("raisin_jam_" + c.getName()).setCreativeTab(CreativeTabs.FOOD));
+            registerItem(553 + i, "raisins_" + c.getName(), (new ItemBerryProduct(c, true, 1.0F, 0, 2, false)).setUnlocalizedName("raisins_" + c.getName()).setCreativeTab(CreativeTabs.FOOD));
+        }
+        for (EnumDyeColor c : EnumDyeColor.values())
+        {
+        	registerItem(451 + c.getMetadata(), "berries_" + c.getName(),
+        		    (new ItemBerry(c)).setUnlocalizedName("berries_" + c.getName()).setCreativeTab(CreativeTabs.FOOD));
+        }	
     }
 
     /**
@@ -1003,11 +1120,12 @@ public class Item
 
     public static enum ToolMaterial
     {
-        WOOD(0, 59, 2.0F, 0.0F, 15),
-        STONE(1, 131, 4.0F, 1.0F, 5),
-        IRON(2, 250, 6.0F, 2.0F, 14),
-        DIAMOND(3, 1561, 8.0F, 3.0F, 10),
-        GOLD(0, 32, 12.0F, 0.0F, 22);
+    	WOOD(0, 59, 2.0F, 0.0F, 15),
+    	STONE(1, 131, 4.0F, 1.0F, 5),
+    	IRON(3, 250, 6.0F, 2.0F, 14),
+    	DIAMOND(4, 1561, 8.0F, 3.0F, 10),
+    	GOLD(0, 32, 12.0F, 0.0F, 22),
+    	COPPER(2, 190, 5.0F, 1.5F, 8);
 
         private final int harvestLevel;
         private final int maxUses;
@@ -1051,7 +1169,11 @@ public class Item
 
         public Item getRepairItem()
         {
-            return this == WOOD ? Item.getItemFromBlock(Blocks.PLANKS) : (this == STONE ? Item.getItemFromBlock(Blocks.COBBLESTONE) : (this == GOLD ? Items.GOLD_INGOT : (this == IRON ? Items.IRON_INGOT : (this == DIAMOND ? Items.DIAMOND : null))));
+        	if (this == COPPER)
+        	{
+        	    return Items.COPPER_INGOT;
+        	}   
+        	return this == WOOD ? Item.getItemFromBlock(Blocks.PLANKS) : (this == STONE ? Item.getItemFromBlock(Blocks.COBBLESTONE) : (this == GOLD ? Items.GOLD_INGOT : (this == IRON ? Items.IRON_INGOT : (this == DIAMOND ? Items.DIAMOND : null))));
         }
     }
 }

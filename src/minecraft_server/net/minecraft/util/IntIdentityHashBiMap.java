@@ -2,6 +2,7 @@ package net.minecraft.util;
 
 import com.google.common.base.Predicates;
 import com.google.common.collect.Iterators;
+import java.util.Arrays;
 import java.util.Iterator;
 import javax.annotation.Nullable;
 import net.minecraft.util.math.MathHelper;
@@ -172,6 +173,14 @@ public class IntIdentityHashBiMap<K> implements IObjectIntIterable<K>, Iterable<
     public Iterator<K> iterator()
     {
         return Iterators.filter(Iterators.forArray(this.byId), Predicates.notNull());
+    }
+
+    public void clear()
+    {
+        Arrays.fill(this.keys, null);
+        Arrays.fill(this.byId, null);
+        this.nextFreeIndex = 0;
+        this.mapSize = 0;
     }
 
     public int size()

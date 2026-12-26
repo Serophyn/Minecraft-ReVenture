@@ -64,4 +64,14 @@ public class SPacketWindowItems implements Packet<INetHandlerPlayClient>
     {
         handler.handleWindowItems(this);
     }
+
+    public int getWindowId()
+    {
+        return this.windowId;
+    }
+
+    public ItemStack[] getItemStacks()
+    {
+        return this.itemStacks;
+    }
 }

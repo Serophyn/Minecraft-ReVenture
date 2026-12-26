@@ -33,6 +33,11 @@ public abstract class BossInfo
         return this.name;
     }
 
+    public void setName(ITextComponent nameIn)
+    {
+        this.name = nameIn;
+    }
+
     public float getPercent()
     {
         return this.percent;
@@ -48,9 +53,19 @@ public abstract class BossInfo
         return this.color;
     }
 
+    public void setColor(BossInfo.Color colorIn)
+    {
+        this.color = colorIn;
+    }
+
     public BossInfo.Overlay getOverlay()
     {
         return this.overlay;
+    }
+
+    public void setOverlay(BossInfo.Overlay overlayIn)
+    {
+        this.overlay = overlayIn;
     }
 
     public boolean shouldDarkenSky()

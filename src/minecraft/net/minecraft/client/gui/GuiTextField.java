@@ -515,6 +515,8 @@ public class GuiTextField extends Gui
 
         if (this.isFocused && flag && mouseButton == 0)
         {
+            net.minecraft.client.controller.ControllerSupport.textBoxClicked(this.yPosition + this.height);
+
             int i = mouseX - this.xPosition;
 
             if (this.enableBackgroundDrawing)
@@ -811,6 +813,16 @@ public class GuiTextField extends Gui
     /**
      * returns true if this textbox is visible
      */
+    public int getBoxWidth()
+    {
+        return this.width;
+    }
+
+    public int getBoxHeight()
+    {
+        return this.height;
+    }
+
     public boolean getVisible()
     {
         return this.visible;

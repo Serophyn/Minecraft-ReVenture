@@ -23,9 +23,9 @@ public class PropertyBool extends PropertyHelper<Boolean>
         return new PropertyBool(name);
     }
 
-    public Optional<Boolean> func_185929_b(String p_185929_1_)
+    public Optional<Boolean> parseValue(String value)
     {
-        return !"true".equals(p_185929_1_) && !"false".equals(p_185929_1_) ? Optional.<Boolean>absent() : Optional.of(Boolean.valueOf(p_185929_1_));
+        return !"true".equals(value) && !"false".equals(value) ? Optional.<Boolean>absent() : Optional.of(Boolean.valueOf(value));
     }
 
     /**
@@ -56,5 +56,10 @@ public class PropertyBool extends PropertyHelper<Boolean>
     public int hashCode()
     {
         return 31 * super.hashCode() + this.allowedValues.hashCode();
+    }
+
+    public Optional<Boolean> func_185929_b(String p_185929_1_)
+    {
+        return !"true".equals(p_185929_1_) && !"false".equals(p_185929_1_) ? Optional.<Boolean>absent() : Optional.of(Boolean.valueOf(p_185929_1_));
     }
 }

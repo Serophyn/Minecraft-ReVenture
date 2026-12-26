@@ -70,7 +70,7 @@ public class ItemDye extends Item
                 IBlockState iblockstate = worldIn.getBlockState(pos);
                 Block block = iblockstate.getBlock();
 
-                if (block == Blocks.LOG && iblockstate.getValue(BlockOldLog.VARIANT) == BlockPlanks.EnumType.JUNGLE)
+                if (block == Blocks.LOG && (iblockstate.getValue(BlockOldLog.VARIANT) == BlockPlanks.EnumType.JUNGLE || iblockstate.getValue(BlockOldLog.VARIANT) == BlockPlanks.EnumType.OAK))
                 {
                     if (facing != EnumFacing.DOWN && facing != EnumFacing.UP)
                     {

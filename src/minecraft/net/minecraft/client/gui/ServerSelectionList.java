@@ -88,6 +88,29 @@ public class ServerSelectionList extends GuiListExtended
         }
     }
 
+    /** Scrolls so the row is fully visible, and returns the height of its middle on screen. */
+    public int controllerShowRow(int index)
+    {
+        int rowTop = this.top + 4 - this.getAmountScrolled() + index * this.slotHeight + this.headerPadding;
+
+        if (rowTop < this.top + 4)
+        {
+            this.scrollBy(rowTop - (this.top + 4));
+        }
+        else if (rowTop + this.slotHeight > this.bottom)
+        {
+            this.scrollBy(rowTop + this.slotHeight - this.bottom);
+        }
+
+        return this.top + 4 - this.getAmountScrolled() + index * this.slotHeight + this.headerPadding + 16;
+    }
+
+    /** Where the play arrow sits on a server's icon. */
+    public int controllerPlayX()
+    {
+        return this.left + this.width / 2 - this.getListWidth() / 2 + 2 + 24;
+    }
+
     protected int getScrollBarX()
     {
         return super.getScrollBarX() + 30;

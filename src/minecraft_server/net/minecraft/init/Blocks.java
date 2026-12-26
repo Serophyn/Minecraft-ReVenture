@@ -1,8 +1,11 @@
 package net.minecraft.init;
 
-import com.google.common.collect.Sets;
 import java.util.Set;
+
 import javax.annotation.Nullable;
+
+import com.google.common.collect.Sets;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBeacon;
 import net.minecraft.block.BlockBush;
@@ -71,6 +74,7 @@ public class Blocks
     public static final Block NOTEBLOCK;
     public static final Block BED;
     public static final Block GOLDEN_RAIL;
+    public static final Block COPPER_RAIL;
     public static final Block DETECTOR_RAIL;
     public static final BlockPistonBase STICKY_PISTON;
     public static final Block WEB;
@@ -140,6 +144,7 @@ public class Blocks
     public static final Block DARK_OAK_FENCE;
     public static final Block ACACIA_FENCE;
     public static final Block PUMPKIN;
+    public static final Block WHOLE_PUMPKIN;
     public static final Block NETHERRACK;
     public static final Block SOUL_SAND;
     public static final Block GLOWSTONE;
@@ -181,6 +186,8 @@ public class Blocks
     public static final Block END_STONE;
     public static final Block DRAGON_EGG;
     public static final Block REDSTONE_LAMP;
+    public static final Block COLOR_REDSTONE_LAMP;
+    public static final Block LIT_COLOR_REDSTONE_LAMP;
     public static final Block LIT_REDSTONE_LAMP;
     public static final BlockSlab DOUBLE_WOODEN_SLAB;
     public static final BlockSlab WOODEN_SLAB;
@@ -260,6 +267,13 @@ public class Blocks
     public static final Block field_189880_di;
     public static final Block field_189881_dj;
     public static final Block STRUCTURE_BLOCK;
+    public static final Block BERRY_BUSH;
+    public static final Block BERRY_BUSH_BARE;
+    public static final Block BUSH;
+    public static final Block COPPER_ORE;
+    public static final Block RUBY_ORE;
+    public static final Block LANTERN;
+    public static final Block CAMPFIRE;
 
     @Nullable
 
@@ -319,6 +333,7 @@ public class Blocks
             NOTEBLOCK = getRegisteredBlock("noteblock");
             BED = getRegisteredBlock("bed");
             GOLDEN_RAIL = getRegisteredBlock("golden_rail");
+            COPPER_RAIL = getRegisteredBlock("copper_rail");
             DETECTOR_RAIL = getRegisteredBlock("detector_rail");
             STICKY_PISTON = (BlockPistonBase)getRegisteredBlock("sticky_piston");
             WEB = getRegisteredBlock("web");
@@ -388,6 +403,7 @@ public class Blocks
             DARK_OAK_FENCE = getRegisteredBlock("dark_oak_fence");
             ACACIA_FENCE = getRegisteredBlock("acacia_fence");
             PUMPKIN = getRegisteredBlock("pumpkin");
+            WHOLE_PUMPKIN = getRegisteredBlock("whole_pumpkin");
             NETHERRACK = getRegisteredBlock("netherrack");
             SOUL_SAND = getRegisteredBlock("soul_sand");
             GLOWSTONE = getRegisteredBlock("glowstone");
@@ -429,6 +445,8 @@ public class Blocks
             END_STONE = getRegisteredBlock("end_stone");
             DRAGON_EGG = getRegisteredBlock("dragon_egg");
             REDSTONE_LAMP = getRegisteredBlock("redstone_lamp");
+            COLOR_REDSTONE_LAMP = getRegisteredBlock("color_redstone_lamp");
+            LIT_COLOR_REDSTONE_LAMP = getRegisteredBlock("lit_color_redstone_lamp");
             LIT_REDSTONE_LAMP = getRegisteredBlock("lit_redstone_lamp");
             DOUBLE_WOODEN_SLAB = (BlockSlab)getRegisteredBlock("double_wooden_slab");
             WOODEN_SLAB = (BlockSlab)getRegisteredBlock("wooden_slab");
@@ -508,6 +526,13 @@ public class Blocks
             field_189880_di = getRegisteredBlock("bone_block");
             field_189881_dj = getRegisteredBlock("structure_void");
             STRUCTURE_BLOCK = getRegisteredBlock("structure_block");
+            BERRY_BUSH = getRegisteredBlock("berry_bush");
+            BERRY_BUSH_BARE = getRegisteredBlock("berry_bush_bare");
+            BUSH = getRegisteredBlock("bush");
+            COPPER_ORE = getRegisteredBlock("copper_ore");
+            RUBY_ORE = getRegisteredBlock("ruby_ore");
+            LANTERN = getRegisteredBlock("lantern");
+            CAMPFIRE = getRegisteredBlock("campfire");
             CACHE.clear();
         }
     }

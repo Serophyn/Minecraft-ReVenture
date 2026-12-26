@@ -101,4 +101,52 @@ public class GuiListWorldSelection extends GuiListExtended
     {
         return this.worldSelectionObj;
     }
+    public int getControllerWorldCount()
+    {
+        return this.getSize();
+    }
+
+    public int getControllerSelectedWorld()
+    {
+        return this.selectedIdx;
+    }
+
+    public void controllerSelectWorld(int index)
+    {
+        if (index < 0 || index >= this.getSize())
+        {
+            return;
+        }
+
+        this.selectWorld(index);
+
+        int rowTop = this.top + 4
+                - (int)this.amountScrolled
+                + index * this.slotHeight
+                + this.headerPadding;
+
+        if (rowTop < this.top + 4)
+        {
+            this.scrollBy(rowTop - (this.top + 4));
+        }
+        else if (rowTop + this.slotHeight - 4 > this.bottom - 4)
+        {
+            this.scrollBy(
+                    rowTop + this.slotHeight - 4 - (this.bottom - 4));
+        }
+    }
+
+    public int getControllerPlayX()
+    {
+        return this.left + this.width / 2
+                - this.getListWidth() / 2 + 2 + 16;
+    }
+
+    public int getControllerPlayY(int index)
+    {
+        return this.top + 4
+                - (int)this.amountScrolled
+                + index * this.slotHeight
+                + this.headerPadding + 16;
+    }
 }

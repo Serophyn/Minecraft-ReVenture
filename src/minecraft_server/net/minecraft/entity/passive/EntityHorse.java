@@ -47,6 +47,7 @@ import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.server.management.PreYggdrasilConverter;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.datafix.DataFixer;
@@ -107,6 +108,7 @@ public class EntityHorse extends EntityAnimal implements IInventoryChangedListen
     private int gallopTime;
     private String texturePrefix;
     private final String[] horseTexturesArray = new String[3];
+    private boolean hasTexture;
 
     public EntityHorse(World worldIn)
     {
@@ -661,9 +663,83 @@ public class EntityHorse extends EntityAnimal implements IInventoryChangedListen
         return 400;
     }
 
+    public boolean hasLayeredTextures()
+    {
+        return this.getType() == HorseType.HORSE || this.getHorseArmorType() != HorseArmorType.NONE;
+    }
+
     private void resetTexturePrefix()
     {
         this.texturePrefix = null;
+    }
+
+    public boolean hasTexture()
+    {
+        return this.hasTexture;
+    }
+
+    private void setHorseTexturePaths()
+    {
+        this.texturePrefix = "horse/";
+        this.horseTexturesArray[0] = null;
+        this.horseTexturesArray[1] = null;
+        this.horseTexturesArray[2] = null;
+        HorseType horsetype = this.getType();
+        int i = this.getHorseVariant();
+
+        if (horsetype == HorseType.HORSE)
+        {
+            int j = i & 255;
+            int k = (i & 65280) >> 8;
+
+            if (j >= HORSE_TEXTURES.length)
+            {
+                this.hasTexture = false;
+                return;
+            }
+
+            this.horseTexturesArray[0] = HORSE_TEXTURES[j];
+            this.texturePrefix = this.texturePrefix + HORSE_TEXTURES_ABBR[j];
+
+            if (k >= HORSE_MARKING_TEXTURES.length)
+            {
+                this.hasTexture = false;
+                return;
+            }
+
+            this.horseTexturesArray[1] = HORSE_MARKING_TEXTURES[k];
+            this.texturePrefix = this.texturePrefix + HORSE_MARKING_TEXTURES_ABBR[k];
+        }
+        else
+        {
+            this.horseTexturesArray[0] = "";
+            this.texturePrefix = this.texturePrefix + "_" + horsetype + "_";
+        }
+
+        HorseArmorType horsearmortype = this.getHorseArmorType();
+        this.horseTexturesArray[2] = horsearmortype.getTextureName();
+        this.texturePrefix = this.texturePrefix + horsearmortype.getHash();
+        this.hasTexture = true;
+    }
+
+    public String getHorseTexture()
+    {
+        if (this.texturePrefix == null)
+        {
+            this.setHorseTexturePaths();
+        }
+
+        return this.texturePrefix;
+    }
+
+    public String[] getVariantTexturePaths()
+    {
+        if (this.texturePrefix == null)
+        {
+            this.setHorseTexturePaths();
+        }
+
+        return this.horseTexturesArray;
     }
 
     public void openGUI(EntityPlayer playerEntity)
@@ -1467,6 +1543,7 @@ public class EntityHorse extends EntityAnimal implements IInventoryChangedListen
         entityhorse1.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(d0 / 3.0D);
         return entityhorse1;
     }
+    
 
     @Nullable
 
@@ -1552,6 +1629,46 @@ public class EntityHorse extends EntityAnimal implements IInventoryChangedListen
         return entity instanceof EntityLivingBase;
     }
 
+    public float getGrassEatingAmount(float p_110258_1_)
+    {
+        return this.prevHeadLean + (this.headLean - this.prevHeadLean) * p_110258_1_;
+    }
+
+    public float getRearingAmount(float p_110223_1_)
+    {
+        return this.prevRearingAmount + (this.rearingAmount - this.prevRearingAmount) * p_110223_1_;
+    }
+
+    public float getMouthOpennessAngle(float p_110201_1_)
+    {
+        return this.prevMouthOpenness + (this.mouthOpenness - this.prevMouthOpenness) * p_110201_1_;
+    }
+
+    public void setJumpPower(int jumpPowerIn)
+    {
+        if (this.isHorseSaddled())
+        {
+            if (jumpPowerIn < 0)
+            {
+                jumpPowerIn = 0;
+            }
+            else
+            {
+                this.allowStandSliding = true;
+                this.makeHorseRear();
+            }
+
+            if (jumpPowerIn >= 90)
+            {
+                this.jumpPower = 1.0F;
+            }
+            else
+            {
+                this.jumpPower = 0.4F + 0.4F * (float)jumpPowerIn / 90.0F;
+            }
+        }
+    }
+
     public boolean canJump()
     {
         return this.isHorseSaddled();
@@ -1565,6 +1682,38 @@ public class EntityHorse extends EntityAnimal implements IInventoryChangedListen
 
     public void handleStopJump()
     {
+    }
+
+    /**
+     * "Spawns particles for the horse entity. par1 tells whether to spawn hearts. If it is false, it spawns smoke."
+     */
+    protected void spawnHorseParticles(boolean p_110216_1_)
+    {
+        EnumParticleTypes enumparticletypes = p_110216_1_ ? EnumParticleTypes.HEART : EnumParticleTypes.SMOKE_NORMAL;
+
+        for (int i = 0; i < 7; ++i)
+        {
+            double d0 = this.rand.nextGaussian() * 0.02D;
+            double d1 = this.rand.nextGaussian() * 0.02D;
+            double d2 = this.rand.nextGaussian() * 0.02D;
+            this.worldObj.spawnParticle(enumparticletypes, this.posX + (double)(this.rand.nextFloat() * this.width * 2.0F) - (double)this.width, this.posY + 0.5D + (double)(this.rand.nextFloat() * this.height), this.posZ + (double)(this.rand.nextFloat() * this.width * 2.0F) - (double)this.width, d0, d1, d2, new int[0]);
+        }
+    }
+
+    public void handleStatusUpdate(byte id)
+    {
+        if (id == 7)
+        {
+            this.spawnHorseParticles(true);
+        }
+        else if (id == 6)
+        {
+            this.spawnHorseParticles(false);
+        }
+        else
+        {
+            super.handleStatusUpdate(id);
+        }
     }
 
     public void updatePassenger(Entity passenger)
@@ -1632,7 +1781,8 @@ public class EntityHorse extends EntityAnimal implements IInventoryChangedListen
      */
     private double getModifiedMovementSpeed()
     {
-        return (0.44999998807907104D + this.rand.nextDouble() * 0.3D + this.rand.nextDouble() * 0.3D + this.rand.nextDouble() * 0.3D) * 0.25D;
+        // Vanilla starts at 0.45, which makes some horses painfully slow. A higher floor removes those.
+        return (0.70D + this.rand.nextDouble() * 0.25D + this.rand.nextDouble() * 0.25D + this.rand.nextDouble() * 0.25D) * 0.25D;
     }
 
     public boolean isSkeletonTrap()

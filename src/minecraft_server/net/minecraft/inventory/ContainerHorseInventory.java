@@ -32,6 +32,10 @@ public class ContainerHorseInventory extends Container
             {
                 return super.isItemValid(stack) && horse.getType().isHorse() && HorseArmorType.isHorseArmor(stack.getItem());
             }
+            public boolean canBeHovered()
+            {
+                return horse.getType().isHorse();
+            }
         });
 
         if (horse.isChested())

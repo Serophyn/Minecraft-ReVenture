@@ -1,10 +1,14 @@
 package net.minecraft.block;
 
+import java.util.List;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.IStringSerializable;
 
 public class BlockSand extends BlockFalling
@@ -23,6 +27,17 @@ public class BlockSand extends BlockFalling
     public int damageDropped(IBlockState state)
     {
         return ((BlockSand.EnumType)state.getValue(VARIANT)).getMetadata();
+    }
+
+    /**
+     * returns a list of blocks with the same ID, but different meta (eg: wood returns 4 blocks)
+     */
+    public void getSubBlocks(Item itemIn, CreativeTabs tab, List<ItemStack> list)
+    {
+        for (BlockSand.EnumType blocksand$enumtype : BlockSand.EnumType.values())
+        {
+            list.add(new ItemStack(itemIn, 1, blocksand$enumtype.getMetadata()));
+        }
     }
 
     /**
@@ -54,6 +69,12 @@ public class BlockSand extends BlockFalling
         return new BlockStateContainer(this, new IProperty[] {VARIANT});
     }
 
+    public int func_189876_x(IBlockState p_189876_1_)
+    {
+        BlockSand.EnumType blocksand$enumtype = (BlockSand.EnumType)p_189876_1_.getValue(VARIANT);
+        return blocksand$enumtype.func_189865_a();
+    }
+
     public static enum EnumType implements IStringSerializable
     {
         SAND(0, "sand", "default", MapColor.SAND, -2370656),
@@ -73,6 +94,11 @@ public class BlockSand extends BlockFalling
             this.mapColor = p_i47157_6_;
             this.unlocalizedName = p_i47157_5_;
             this.field_189866_h = p_i47157_7_;
+        }
+
+        public int func_189865_a()
+        {
+            return this.field_189866_h;
         }
 
         public int getMetadata()

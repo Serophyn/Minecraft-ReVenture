@@ -2,7 +2,9 @@ package net.minecraft.world.gen;
 
 import java.util.List;
 import java.util.Random;
+
 import javax.annotation.Nullable;
+
 import net.minecraft.block.BlockFalling;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EnumCreatureType;
@@ -50,17 +52,26 @@ public class ChunkProviderOverworld implements IChunkGenerator
     private final MapGenVillage villageGenerator = new MapGenVillage();
     private final MapGenMineshaft mineshaftGenerator = new MapGenMineshaft();
     private final MapGenScatteredFeature scatteredFeatureGenerator = new MapGenScatteredFeature();
+    /** Height variation of plains in the non-vanilla presets: 1.0 = vanilla, lower = flatter. */
+    private static final float PLAINS_FLATNESS = 0.2F;
     private final MapGenBase ravineGenerator = new MapGenRavine();
+    private final ReventureGen reventure;
+    private final BetaClimate betaClimate;
+    /** Beta terrain stops being solid from this vertical level up (8 blocks each): 13 is Beta's own ceiling near y=128. */
+    private static final int BETA_TOP_LEVEL = 13;
     private final StructureOceanMonument oceanMonumentGenerator = new StructureOceanMonument();
     private Biome[] biomesForGeneration;
     double[] mainNoiseRegion;
     double[] minLimitRegion;
     double[] maxLimitRegion;
     double[] depthRegion;
+    double[] scaleRegion;
 
     public ChunkProviderOverworld(World worldIn, long seed, boolean mapFeaturesEnabledIn, String p_i46668_5_)
     {
         this.worldObj = worldIn;
+        this.reventure = new ReventureGen(seed);
+        this.betaClimate = new BetaClimate(seed);
         this.mapFeaturesEnabled = mapFeaturesEnabledIn;
         this.terrainType = worldIn.getWorldInfo().getTerrainType();
         this.rand = new Random(seed);
@@ -175,6 +186,19 @@ public class ChunkProviderOverworld implements IChunkGenerator
         }
     }
 
+    /** Mineshafts, villages, strongholds, monuments: only in the Vanilla and Vanilla+ presets. */
+    private boolean fullStructures()
+    {
+        int p = this.worldObj.getWorldInfo().getGenPreset();
+        return p == net.minecraft.world.GenPreset.VANILLA || p == net.minecraft.world.GenPreset.VANILLA_PLUS;
+    }
+
+    /** Desert temples and igloos (scattered features): also allowed in ReVenture. */
+    private boolean scatteredAllowed()
+    {
+        return this.fullStructures() || this.worldObj.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.REVENTURE;
+    }
+
     public Chunk provideChunk(int x, int z)
     {
         this.rand.setSeed((long)x * 341873128712L + (long)z * 132897987541L);
@@ -183,39 +207,53 @@ public class ChunkProviderOverworld implements IChunkGenerator
         this.biomesForGeneration = this.worldObj.getBiomeProvider().loadBlockGeneratorData(this.biomesForGeneration, x * 16, z * 16, 16, 16);
         this.replaceBiomeBlocks(x, z, chunkprimer, this.biomesForGeneration);
 
+        int genPreset = this.worldObj.getWorldInfo().getGenPreset();
+
+        if (genPreset == net.minecraft.world.GenPreset.REVENTURE)
+        {
+            // rivers go in before caves, so normal caves stop at the water instead of cutting holes in it
+            Biome[] wideBiomes = this.worldObj.getBiomeProvider().loadBlockGeneratorData((Biome[])null, x * 16 - 16, z * 16 - 16, 48, 48);
+            this.reventure.cutRivers(x, z, chunkprimer, wideBiomes, this.settings.seaLevel);
+        }
+
         if (this.settings.useCaves)
         {
             this.caveGenerator.generate(this.worldObj, x, z, chunkprimer);
         }
 
-        if (this.settings.useRavines)
+        if (this.settings.useRavines && this.worldObj.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.VANILLA)
         {
             this.ravineGenerator.generate(this.worldObj, x, z, chunkprimer);
         }
 
+        if (genPreset == net.minecraft.world.GenPreset.BETA)
+        {
+            this.reventure.betaShores(chunkprimer, this.settings.seaLevel);
+        }
+
         if (this.mapFeaturesEnabled)
         {
-            if (this.settings.useMineShafts)
+            if ((this.settings.useMineShafts && this.fullStructures()))
             {
                 this.mineshaftGenerator.generate(this.worldObj, x, z, chunkprimer);
             }
 
-            if (this.settings.useVillages)
+            if ((this.settings.useVillages && this.fullStructures()))
             {
                 this.villageGenerator.generate(this.worldObj, x, z, chunkprimer);
             }
 
-            if (this.settings.useStrongholds)
+            if ((this.settings.useStrongholds && this.fullStructures()))
             {
                 this.strongholdGenerator.generate(this.worldObj, x, z, chunkprimer);
             }
 
-            if (this.settings.useTemples)
+            if ((this.settings.useTemples && this.scatteredAllowed()))
             {
                 this.scatteredFeatureGenerator.generate(this.worldObj, x, z, chunkprimer);
             }
 
-            if (this.settings.useMonuments)
+            if ((this.settings.useMonuments && this.fullStructures()))
             {
                 this.oceanMonumentGenerator.generate(this.worldObj, x, z, chunkprimer);
             }
@@ -233,14 +271,72 @@ public class ChunkProviderOverworld implements IChunkGenerator
         return chunk;
     }
 
+    private double[] farMinColumn;
+    private double[] farMaxColumn;
+
+    /** Redoes the terrain noise for columns further out than the farlandsDistance gamerule. */
+    private void applyFarLands(int xOffset, int yOffset, int zOffset, double horizontalScale, double verticalScale)
+    {
+        int distance = this.worldObj.getGameRules().getInt("farlandsDistance");
+
+        if (distance <= 0)
+        {
+            return;
+        }
+
+        /* Noise is sampled every 4 blocks */
+        int start = Math.max(1, distance / 4);
+        int overflow = (int)Math.ceil((double)Integer.MAX_VALUE / horizontalScale);
+
+        for (int x = 0; x < 5; ++x)
+        {
+            for (int z = 0; z < 5; ++z)
+            {
+                int noiseX = xOffset + x;
+                int noiseZ = zOffset + z;
+                boolean farX = Math.abs(noiseX) >= start;
+                boolean farZ = Math.abs(noiseZ) >= start;
+
+                if (farX || farZ)
+                {
+                    if (farX)
+                    {
+                        noiseX = Integer.signum(noiseX) * (overflow + Math.abs(noiseX) - start);
+                    }
+
+                    if (farZ)
+                    {
+                        noiseZ = Integer.signum(noiseZ) * (overflow + Math.abs(noiseZ) - start);
+                    }
+
+                    this.farMinColumn = this.minLimitPerlinNoise.generateNoiseOctaves(this.farMinColumn, noiseX, yOffset, noiseZ, 1, 33, 1, horizontalScale, verticalScale, horizontalScale, false);
+                    this.farMaxColumn = this.maxLimitPerlinNoise.generateNoiseOctaves(this.farMaxColumn, noiseX, yOffset, noiseZ, 1, 33, 1, horizontalScale, verticalScale, horizontalScale, false);
+                    System.arraycopy(this.farMinColumn, 0, this.minLimitRegion, (x * 5 + z) * 33, 33);
+                    System.arraycopy(this.farMaxColumn, 0, this.maxLimitRegion, (x * 5 + z) * 33, 33);
+                }
+            }
+        }
+    }
+
     private void generateHeightmap(int p_185978_1_, int p_185978_2_, int p_185978_3_)
     {
         this.depthRegion = this.depthNoise.generateNoiseOctaves(this.depthRegion, p_185978_1_, p_185978_3_, 5, 5, (double)this.settings.depthNoiseScaleX, (double)this.settings.depthNoiseScaleZ, (double)this.settings.depthNoiseScaleExponent);
+        boolean betaTerrain = this.worldObj.getWorldInfo().getGenPreset() == net.minecraft.world.GenPreset.BETA;
+        int terrainPreset = this.worldObj.getWorldInfo().getGenPreset();
+        boolean riverTunnels = terrainPreset == net.minecraft.world.GenPreset.REVENTURE;
+        boolean flatPlains = terrainPreset == net.minecraft.world.GenPreset.REVENTURE || terrainPreset == net.minecraft.world.GenPreset.VANILLA_PLUS;
+
+        if (betaTerrain)
+        {
+            this.scaleRegion = this.scaleNoise.generateNoiseOctaves(this.scaleRegion, p_185978_1_, p_185978_3_, 5, 5, 1.121D, 1.121D, 0.5D);
+        }
+
         float f = this.settings.coordinateScale;
         float f1 = this.settings.heightScale;
         this.mainNoiseRegion = this.mainPerlinNoise.generateNoiseOctaves(this.mainNoiseRegion, p_185978_1_, p_185978_2_, p_185978_3_, 5, 33, 5, (double)(f / this.settings.mainNoiseScaleX), (double)(f1 / this.settings.mainNoiseScaleY), (double)(f / this.settings.mainNoiseScaleZ));
         this.minLimitRegion = this.minLimitPerlinNoise.generateNoiseOctaves(this.minLimitRegion, p_185978_1_, p_185978_2_, p_185978_3_, 5, 33, 5, (double)f, (double)f1, (double)f);
         this.maxLimitRegion = this.maxLimitPerlinNoise.generateNoiseOctaves(this.maxLimitRegion, p_185978_1_, p_185978_2_, p_185978_3_, 5, 33, 5, (double)f, (double)f1, (double)f);
+        this.applyFarLands(p_185978_1_, p_185978_2_, p_185978_3_, (double)f, (double)f1);
         int i = 0;
         int j = 0;
 
@@ -253,14 +349,51 @@ public class ChunkProviderOverworld implements IChunkGenerator
                 float f4 = 0.0F;
                 int i1 = 2;
                 Biome biome = this.biomesForGeneration[k + 2 + (l + 2) * 10];
+                Biome riverSub = Biomes.PLAINS;
+
+                if (riverTunnels)
+                {
+                    // river biomes do not lower the ground in ReVenture: use the nearest non-river biome's height, so
+                    // rivers through hills stay under high ground and are carved as tunnels
+                    boolean found = false;
+
+                    for (int a = -2; a <= 2 && !found; ++a)
+                    {
+                        for (int b = -2; b <= 2 && !found; ++b)
+                        {
+                            Biome nb = this.biomesForGeneration[k + a + 2 + (l + b + 2) * 10];
+
+                            if (nb != Biomes.RIVER && nb != Biomes.FROZEN_RIVER)
+                            {
+                                riverSub = nb;
+                                found = true;
+                            }
+                        }
+                    }
+
+                    if (biome == Biomes.RIVER || biome == Biomes.FROZEN_RIVER)
+                    {
+                        biome = riverSub;
+                    }
+                }
 
                 for (int j1 = -2; j1 <= 2; ++j1)
                 {
                     for (int k1 = -2; k1 <= 2; ++k1)
                     {
                         Biome biome1 = this.biomesForGeneration[k + j1 + 2 + (l + k1 + 2) * 10];
+
+                        if (riverTunnels && (biome1 == Biomes.RIVER || biome1 == Biomes.FROZEN_RIVER))
+                        {
+                            biome1 = riverSub;
+                        }
                         float f5 = this.settings.biomeDepthOffSet + biome1.getBaseHeight() * this.settings.biomeDepthWeight;
                         float f6 = this.settings.biomeScaleOffset + biome1.getHeightVariation() * this.settings.biomeScaleWeight;
+
+                        if (flatPlains && (biome1 == Biomes.PLAINS || biome1 == Biomes.MUTATED_PLAINS))
+                        {
+                            f6 *= PLAINS_FLATNESS;
+                        }
 
                         if (this.terrainType == WorldType.AMPLIFIED && f5 > 0.0F)
                         {
@@ -323,6 +456,35 @@ public class ChunkProviderOverworld implements IChunkGenerator
                 d8 = d8 * (double)this.settings.baseSize / 8.0D;
                 double d0 = (double)this.settings.baseSize + d8 * 4.0D;
 
+                if (betaTerrain)
+                {
+                    // Beta 1.7.3 style: height comes from the noise and a temperature*humidity factor, not from biome heights
+                    double[] cl = new double[2];
+                    this.betaClimate.sample((double)((p_185978_1_ + k) * 4), (double)((p_185978_3_ + l) * 4), cl);
+                    double humid = cl[1] * cl[0];
+                    double climate = 1.0D - humid;
+                    climate = 1.0D - climate * climate * climate * climate;
+                    double scale = (this.scaleRegion[j - 1] + 256.0D) / 512.0D * climate;
+
+                    if (scale > 1.0D)
+                    {
+                        scale = 1.0D;
+                    }
+
+                    if (d7 < 0.0D)
+                    {
+                        scale = 0.0D;
+                    }
+
+                    if (scale < 0.0D)
+                    {
+                        scale = 0.0D;
+                    }
+
+                    d9 = scale + 0.5D;
+                    d0 = (double)this.settings.baseSize + d7 * 17.0D / 16.0D * 4.0D;
+                }
+
                 for (int l1 = 0; l1 < 33; ++l1)
                 {
                     double d1 = ((double)l1 - d0) * (double)this.settings.stretchY * 128.0D / 256.0D / d9;
@@ -337,9 +499,11 @@ public class ChunkProviderOverworld implements IChunkGenerator
                     double d4 = (this.mainNoiseRegion[i] / 10.0D + 1.0D) / 2.0D;
                     double d5 = MathHelper.denormalizeClamp(d2, d3, d4) - d1;
 
-                    if (l1 > 29)
+                    int topLevel = betaTerrain ? BETA_TOP_LEVEL : 29;
+
+                    if (l1 > topLevel)
                     {
-                        double d6 = (double)((float)(l1 - 29) / 3.0F);
+                        double d6 = (double)((float)(l1 - topLevel) / 3.0F);
                         d5 = d5 * (1.0D - d6) + -10.0D * d6;
                     }
 
@@ -366,33 +530,35 @@ public class ChunkProviderOverworld implements IChunkGenerator
 
         if (this.mapFeaturesEnabled)
         {
-            if (this.settings.useMineShafts)
+            if ((this.settings.useMineShafts && this.fullStructures()))
             {
                 this.mineshaftGenerator.generateStructure(this.worldObj, this.rand, chunkpos);
             }
 
-            if (this.settings.useVillages)
+            if ((this.settings.useVillages && this.fullStructures()))
             {
                 flag = this.villageGenerator.generateStructure(this.worldObj, this.rand, chunkpos);
             }
 
-            if (this.settings.useStrongholds)
+            if ((this.settings.useStrongholds && this.fullStructures()))
             {
                 this.strongholdGenerator.generateStructure(this.worldObj, this.rand, chunkpos);
             }
 
-            if (this.settings.useTemples)
+            if ((this.settings.useTemples && this.scatteredAllowed()))
             {
                 this.scatteredFeatureGenerator.generateStructure(this.worldObj, this.rand, chunkpos);
             }
 
-            if (this.settings.useMonuments)
+            if ((this.settings.useMonuments && this.fullStructures()))
             {
                 this.oceanMonumentGenerator.generateStructure(this.worldObj, this.rand, chunkpos);
             }
         }
 
-        if (biome != Biomes.DESERT && biome != Biomes.DESERT_HILLS && this.settings.useWaterLakes && !flag && this.rand.nextInt(this.settings.waterLakeChance) == 0)
+        boolean noPlainsLakes = this.worldObj.getWorldInfo().getGenPreset() != net.minecraft.world.GenPreset.VANILLA && (biome == Biomes.PLAINS || biome == Biomes.MUTATED_PLAINS);
+
+        if (biome != Biomes.DESERT && biome != Biomes.DESERT_HILLS && !noPlainsLakes && this.settings.useWaterLakes && !flag && this.rand.nextInt(this.settings.waterLakeChance) == 0)
         {
             int i1 = this.rand.nextInt(16) + 8;
             int j1 = this.rand.nextInt(256);
@@ -400,7 +566,7 @@ public class ChunkProviderOverworld implements IChunkGenerator
             (new WorldGenLakes(Blocks.WATER)).generate(this.worldObj, this.rand, blockpos.add(i1, j1, k1));
         }
 
-        if (!flag && this.rand.nextInt(this.settings.lavaLakeChance / 10) == 0 && this.settings.useLavaLakes)
+        if (!flag && !noPlainsLakes && this.rand.nextInt(this.settings.lavaLakeChance / 10) == 0 && this.settings.useLavaLakes)
         {
             int i2 = this.rand.nextInt(16) + 8;
             int l2 = this.rand.nextInt(this.rand.nextInt(248) + 8);
@@ -424,6 +590,7 @@ public class ChunkProviderOverworld implements IChunkGenerator
         }
 
         biome.decorate(this.worldObj, this.rand, new BlockPos(i, 0, j));
+
         WorldEntitySpawner.performWorldGenSpawning(this.worldObj, biome, i + 8, j + 8, 16, 16, this.rand);
         blockpos = blockpos.add(8, 0, 8);
 
@@ -443,6 +610,8 @@ public class ChunkProviderOverworld implements IChunkGenerator
                 {
                     this.worldObj.setBlockState(blockpos1, Blocks.SNOW_LAYER.getDefaultState(), 2);
                 }
+
+                net.minecraft.block.SnowShapes.snowColumn(this.worldObj, blockpos1);
             }
         }
 
@@ -453,7 +622,7 @@ public class ChunkProviderOverworld implements IChunkGenerator
     {
         boolean flag = false;
 
-        if (this.settings.useMonuments && this.mapFeaturesEnabled && chunkIn.getInhabitedTime() < 3600L)
+        if ((this.settings.useMonuments && this.fullStructures()) && this.mapFeaturesEnabled && chunkIn.getInhabitedTime() < 3600L)
         {
             flag |= this.oceanMonumentGenerator.generateStructure(this.worldObj, this.rand, new ChunkPos(x, z));
         }
@@ -472,7 +641,7 @@ public class ChunkProviderOverworld implements IChunkGenerator
                 return this.scatteredFeatureGenerator.getScatteredFeatureSpawnList();
             }
 
-            if (creatureType == EnumCreatureType.MONSTER && this.settings.useMonuments && this.oceanMonumentGenerator.isPositionInStructure(this.worldObj, pos))
+            if (creatureType == EnumCreatureType.MONSTER && (this.settings.useMonuments && this.fullStructures()) && this.oceanMonumentGenerator.isPositionInStructure(this.worldObj, pos))
             {
                 return this.oceanMonumentGenerator.getScatteredFeatureSpawnList();
             }
@@ -491,27 +660,27 @@ public class ChunkProviderOverworld implements IChunkGenerator
     {
         if (this.mapFeaturesEnabled)
         {
-            if (this.settings.useMineShafts)
+            if ((this.settings.useMineShafts && this.fullStructures()))
             {
                 this.mineshaftGenerator.generate(this.worldObj, x, z, (ChunkPrimer)null);
             }
 
-            if (this.settings.useVillages)
+            if ((this.settings.useVillages && this.fullStructures()))
             {
                 this.villageGenerator.generate(this.worldObj, x, z, (ChunkPrimer)null);
             }
 
-            if (this.settings.useStrongholds)
+            if ((this.settings.useStrongholds && this.fullStructures()))
             {
                 this.strongholdGenerator.generate(this.worldObj, x, z, (ChunkPrimer)null);
             }
 
-            if (this.settings.useTemples)
+            if ((this.settings.useTemples && this.scatteredAllowed()))
             {
                 this.scatteredFeatureGenerator.generate(this.worldObj, x, z, (ChunkPrimer)null);
             }
 
-            if (this.settings.useMonuments)
+            if ((this.settings.useMonuments && this.fullStructures()))
             {
                 this.oceanMonumentGenerator.generate(this.worldObj, x, z, (ChunkPrimer)null);
             }

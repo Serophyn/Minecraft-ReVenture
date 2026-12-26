@@ -329,6 +329,18 @@ public abstract class EntityLiving extends EntityLivingBase
         }
     }
 
+    public void handleStatusUpdate(byte id)
+    {
+        if (id == 20)
+        {
+            this.spawnExplosionParticle();
+        }
+        else
+        {
+            super.handleStatusUpdate(id);
+        }
+    }
+
     /**
      * Called to update the entity's position/logic.
      */
@@ -938,6 +950,14 @@ public abstract class EntityLiving extends EntityLivingBase
     public boolean isNotColliding()
     {
         return !this.worldObj.containsAnyLiquid(this.getEntityBoundingBox()) && this.worldObj.getCollisionBoxes(this, this.getEntityBoundingBox()).isEmpty() && this.worldObj.checkNoEntityCollision(this.getEntityBoundingBox(), this);
+    }
+
+    /**
+     * Returns render size modifier
+     */
+    public float getRenderSizeModifier()
+    {
+        return 1.0F;
     }
 
     /**

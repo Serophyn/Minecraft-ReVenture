@@ -54,6 +54,11 @@ public class EntityGhast extends EntityFlying implements IMob
         this.targetTasks.addTask(1, new EntityAIFindEntityNearestPlayer(this));
     }
 
+    public boolean isAttacking()
+    {
+        return ((Boolean)this.dataManager.get(ATTACKING)).booleanValue();
+    }
+
     public void setAttacking(boolean attacking)
     {
         this.dataManager.set(ATTACKING, Boolean.valueOf(attacking));

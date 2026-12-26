@@ -60,6 +60,12 @@ public class CooldownTracker
         this.notifyOnSet(itemIn, ticksIn);
     }
 
+    public void removeCooldown(Item itemIn)
+    {
+        this.cooldowns.remove(itemIn);
+        this.notifyOnRemove(itemIn);
+    }
+
     protected void notifyOnSet(Item itemIn, int ticksIn)
     {
     }

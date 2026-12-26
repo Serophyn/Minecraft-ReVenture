@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.UUID;
+import java.util.Map.Entry;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.HttpUtil;
 
@@ -143,6 +144,28 @@ public class Snooper
         }
     }
 
+    public Map<String, String> getCurrentStats()
+    {
+        Map<String, String> map = Maps.<String, String>newLinkedHashMap();
+
+        synchronized (this.syncLock)
+        {
+            this.addMemoryStatsToSnooper();
+
+            for (Entry<String, Object> entry : this.snooperStats.entrySet())
+            {
+                map.put(entry.getKey(), entry.getValue().toString());
+            }
+
+            for (Entry<String, Object> entry1 : this.clientStats.entrySet())
+            {
+                map.put(entry1.getKey(), entry1.getValue().toString());
+            }
+
+            return map;
+        }
+    }
+
     public boolean isSnooperRunning()
     {
         return this.isRunning;
@@ -151,6 +174,11 @@ public class Snooper
     public void stopSnooper()
     {
         this.threadTrigger.cancel();
+    }
+
+    public String getUniqueID()
+    {
+        return this.uniqueID;
     }
 
     /**

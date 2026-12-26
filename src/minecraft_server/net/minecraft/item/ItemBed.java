@@ -20,6 +20,21 @@ public class ItemBed extends Item
     public ItemBed()
     {
         this.setCreativeTab(CreativeTabs.DECORATIONS);
+        this.setHasSubtypes(true);
+        this.setMaxDamage(0);
+    }
+
+    public String getUnlocalizedName(ItemStack stack)
+    {
+        return super.getUnlocalizedName() + "." + net.minecraft.item.EnumDyeColor.byMetadata(stack.getMetadata()).getUnlocalizedName();
+    }
+
+    public void getSubItems(Item itemIn, CreativeTabs tab, java.util.List<ItemStack> subItems)
+    {
+        for (net.minecraft.item.EnumDyeColor color : net.minecraft.item.EnumDyeColor.values())
+        {
+            subItems.add(new ItemStack(itemIn, 1, color.getMetadata()));
+        }
     }
 
     /**
@@ -64,6 +79,19 @@ public class ItemBed extends Item
                     {
                         IBlockState iblockstate2 = iblockstate1.withProperty(BlockBed.PART, BlockBed.EnumPartType.HEAD);
                         worldIn.setBlockState(blockpos, iblockstate2, 11);
+
+                        // both halves remember the bed's color
+                        for (BlockPos part : new BlockPos[] {pos, blockpos})
+                        {
+                            net.minecraft.tileentity.TileEntity te = worldIn.getTileEntity(part);
+
+                            if (te instanceof net.minecraft.tileentity.TileEntityBed)
+                            {
+                                ((net.minecraft.tileentity.TileEntityBed)te).setItemValues(stack);
+                                IBlockState partState = worldIn.getBlockState(part);
+                                worldIn.notifyBlockUpdate(part, partState, partState, 3);
+                            }
+                        }
                     }
 
                     SoundType soundtype = iblockstate1.getBlock().getSoundType();

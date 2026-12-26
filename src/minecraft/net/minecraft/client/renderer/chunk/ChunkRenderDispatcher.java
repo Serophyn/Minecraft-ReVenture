@@ -41,7 +41,8 @@ public class ChunkRenderDispatcher
     public ChunkRenderDispatcher()
     {
         int i = Math.max(1, (int)((double)Runtime.getRuntime().maxMemory() * 0.3D) / 10485760);
-        int j = Math.max(1, MathHelper.clamp_int(Runtime.getRuntime().availableProcessors(), 1, i / 5));
+        /* Leave two cores free for the game and the world generator, but stay multithreaded where possible */
+        int j = Math.max(1, MathHelper.clamp_int(Math.max(2, Runtime.getRuntime().availableProcessors() - 2), 1, i / 5));
         this.countRenderBuilders = MathHelper.clamp_int(j * 10, 1, i);
 
         if (j > 1)
@@ -50,6 +51,7 @@ public class ChunkRenderDispatcher
             {
                 ChunkRenderWorker chunkrenderworker = new ChunkRenderWorker(this);
                 Thread thread = THREAD_FACTORY.newThread(chunkrenderworker);
+                thread.setPriority(Thread.NORM_PRIORITY - 1); // chunk building gives way to drawing frames
                 thread.start();
                 this.listThreadedWorkers.add(chunkrenderworker);
                 this.listWorkerThreads.add(thread);

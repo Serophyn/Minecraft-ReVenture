@@ -119,6 +119,14 @@ public class BlockRedstoneOre extends Block
         }
     }
 
+    public void randomDisplayTick(IBlockState stateIn, World worldIn, BlockPos pos, Random rand)
+    {
+        if (this.isOn)
+        {
+            this.spawnParticles(worldIn, pos);
+        }
+    }
+
     private void spawnParticles(World worldIn, BlockPos pos)
     {
         Random random = worldIn.rand;

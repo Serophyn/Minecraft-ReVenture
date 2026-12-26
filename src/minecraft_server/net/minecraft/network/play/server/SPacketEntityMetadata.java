@@ -55,4 +55,14 @@ public class SPacketEntityMetadata implements Packet<INetHandlerPlayClient>
     {
         handler.handleEntityMetadata(this);
     }
+
+    public List < EntityDataManager.DataEntry<? >> getDataManagerEntries()
+    {
+        return this.dataManagerEntries;
+    }
+
+    public int getEntityId()
+    {
+        return this.entityId;
+    }
 }

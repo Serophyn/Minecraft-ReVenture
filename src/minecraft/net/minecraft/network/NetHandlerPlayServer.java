@@ -1334,7 +1334,7 @@ public class NetHandlerPlayServer implements INetHandlerPlayServer, ITickable
 
             for (int i = 0; i < astring.length; ++i)
             {
-                tileentitysign.signText[i] = new TextComponentString(TextFormatting.getTextWithoutFormattingCodes(astring[i]));
+                tileentitysign.signText[i] = new TextComponentString(astring[i]);
             }
 
             tileentitysign.markDirty();

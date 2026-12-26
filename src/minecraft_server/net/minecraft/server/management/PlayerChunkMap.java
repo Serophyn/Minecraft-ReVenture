@@ -167,7 +167,7 @@ public class PlayerChunkMap
 
         if (!this.playersNeedingChunks.isEmpty())
         {
-            long l = System.nanoTime() + 50000000L;
+            long l = System.nanoTime() + 25000000L; // half a tick, so generating can't stall the game
             int k = 49;
             Iterator<PlayerChunkMapEntry> iterator = this.playersNeedingChunks.iterator();
 

@@ -16,6 +16,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.IStringSerializable;
@@ -168,7 +169,7 @@ public class BlockStairs extends Block
         }
     }
 
-    private static List<AxisAlignedBB> getCollisionBoxList(IBlockState bstate)
+    public static List<AxisAlignedBB> getCollisionBoxList(IBlockState bstate)
     {
         List<AxisAlignedBB> list = Lists.<AxisAlignedBB>newArrayList();
         boolean flag = bstate.getValue(HALF) == BlockStairs.EnumHalf.TOP;
@@ -274,6 +275,11 @@ public class BlockStairs extends Block
         return false;
     }
 
+    public void randomDisplayTick(IBlockState stateIn, World worldIn, BlockPos pos, Random rand)
+    {
+        this.modelBlock.randomDisplayTick(stateIn, worldIn, pos, rand);
+    }
+
     public void onBlockClicked(World worldIn, BlockPos pos, EntityPlayer playerIn)
     {
         this.modelBlock.onBlockClicked(worldIn, pos, playerIn);
@@ -287,6 +293,11 @@ public class BlockStairs extends Block
         this.modelBlock.onBlockDestroyedByPlayer(worldIn, pos, state);
     }
 
+    public int getPackedLightmapCoords(IBlockState state, IBlockAccess source, BlockPos pos)
+    {
+        return this.modelState.getPackedLightmapCoords(source, pos);
+    }
+
     /**
      * Returns how much this block can resist explosions from the passed in entity.
      */
@@ -295,12 +306,22 @@ public class BlockStairs extends Block
         return this.modelBlock.getExplosionResistance(exploder);
     }
 
+    public BlockRenderLayer getBlockLayer()
+    {
+        return this.modelBlock.getBlockLayer();
+    }
+
     /**
      * How many world ticks before ticking
      */
     public int tickRate(World worldIn)
     {
         return this.modelBlock.tickRate(worldIn);
+    }
+
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World worldIn, BlockPos pos)
+    {
+        return this.modelState.getSelectedBoundingBox(worldIn, pos);
     }
 
     public Vec3d modifyAcceleration(World worldIn, BlockPos pos, Entity entityIn, Vec3d motion)
@@ -422,7 +443,7 @@ public class BlockStairs extends Block
             }
         }
 
-        return raytraceresult1;
+        return SnowShapes.nearer(start, raytraceresult1, SnowShapes.traceSunkSnow(worldIn, pos.up(), start, end));
     }
 
     /**

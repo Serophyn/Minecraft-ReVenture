@@ -65,6 +65,16 @@ public class BiomeMesa extends Biome
         return TREE_FEATURE;
     }
 
+    public int getFoliageColorAtPos(BlockPos pos)
+    {
+        return 10387789;
+    }
+
+    public int getGrassColorAtPos(BlockPos pos)
+    {
+        return 9470285;
+    }
+
     public void decorate(World worldIn, Random rand, BlockPos pos)
     {
         super.decorate(worldIn, rand, pos);

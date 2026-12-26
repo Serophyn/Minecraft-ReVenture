@@ -414,7 +414,7 @@ public class GuiIngame extends Gui
             int l = p_184045_2_.getScaledWidth();
             int i1 = p_184045_2_.getScaledHeight();
 
-            if (gamesettings.showDebugInfo && !gamesettings.hideGUI && !this.mc.thePlayer.hasReducedDebug() && !gamesettings.reducedDebugInfo)
+            if (gamesettings.showDebugInfo && !gamesettings.hideGUI && !this.mc.func_189648_am())
             {
                 GlStateManager.pushMatrix();
                 GlStateManager.translate((float)(l / 2), (float)(i1 / 2), this.zLevel);

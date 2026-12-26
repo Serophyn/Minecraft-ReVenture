@@ -32,6 +32,7 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.potion.PotionType;
 import net.minecraft.potion.PotionUtils;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.datafix.DataFixer;
@@ -186,6 +187,21 @@ public class EntityWitch extends EntityMob implements IRangedAttackMob
         }
 
         super.onLivingUpdate();
+    }
+
+    public void handleStatusUpdate(byte id)
+    {
+        if (id == 15)
+        {
+            for (int i = 0; i < this.rand.nextInt(35) + 10; ++i)
+            {
+                this.worldObj.spawnParticle(EnumParticleTypes.SPELL_WITCH, this.posX + this.rand.nextGaussian() * 0.12999999523162842D, this.getEntityBoundingBox().maxY + 0.5D + this.rand.nextGaussian() * 0.12999999523162842D, this.posZ + this.rand.nextGaussian() * 0.12999999523162842D, 0.0D, 0.0D, 0.0D, new int[0]);
+            }
+        }
+        else
+        {
+            super.handleStatusUpdate(id);
+        }
     }
 
     /**

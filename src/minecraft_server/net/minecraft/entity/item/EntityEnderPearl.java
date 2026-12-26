@@ -29,6 +29,11 @@ public class EntityEnderPearl extends EntityThrowable
         this.thrower = throwerIn;
     }
 
+    public EntityEnderPearl(World worldIn, double x, double y, double z)
+    {
+        super(worldIn, x, y, z);
+    }
+
     public static void func_189663_a(DataFixer p_189663_0_)
     {
         EntityThrowable.func_189661_a(p_189663_0_, "ThrownEnderpearl");

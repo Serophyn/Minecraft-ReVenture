@@ -62,6 +62,40 @@ public class TileEntityPiston extends TileEntity implements ITickable
         return this.pistonFacing;
     }
 
+    public boolean shouldPistonHeadBeRendered()
+    {
+        return this.shouldHeadBeRendered;
+    }
+
+    /**
+     * Get interpolated progress value (between lastProgress and progress) given the fractional time between ticks as an
+     * argument
+     */
+    public float getProgress(float ticks)
+    {
+        if (ticks > 1.0F)
+        {
+            ticks = 1.0F;
+        }
+
+        return this.lastProgress + (this.progress - this.lastProgress) * ticks;
+    }
+
+    public float getOffsetX(float ticks)
+    {
+        return (float)this.pistonFacing.getFrontOffsetX() * this.getExtendedProgress(this.getProgress(ticks));
+    }
+
+    public float getOffsetY(float ticks)
+    {
+        return (float)this.pistonFacing.getFrontOffsetY() * this.getExtendedProgress(this.getProgress(ticks));
+    }
+
+    public float getOffsetZ(float ticks)
+    {
+        return (float)this.pistonFacing.getFrontOffsetZ() * this.getExtendedProgress(this.getProgress(ticks));
+    }
+
     private float getExtendedProgress(float p_184320_1_)
     {
         return this.extending ? p_184320_1_ - 1.0F : 1.0F - p_184320_1_;

@@ -44,6 +44,11 @@ public interface ITextComponent extends Iterable<ITextComponent>
      */
     String getUnformattedText();
 
+    /**
+     * Gets the text of this component, with formatting codes added for rendering.
+     */
+    String getFormattedText();
+
     List<ITextComponent> getSiblings();
 
     /**

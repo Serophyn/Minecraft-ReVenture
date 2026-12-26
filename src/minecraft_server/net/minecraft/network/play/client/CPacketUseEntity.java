@@ -26,6 +26,21 @@ public class CPacketUseEntity implements Packet<INetHandlerPlayServer>
         this.action = CPacketUseEntity.Action.ATTACK;
     }
 
+    public CPacketUseEntity(Entity entityIn, EnumHand handIn)
+    {
+        this.entityId = entityIn.getEntityId();
+        this.action = CPacketUseEntity.Action.INTERACT;
+        this.hand = handIn;
+    }
+
+    public CPacketUseEntity(Entity entityIn, EnumHand handIn, Vec3d hitVecIn)
+    {
+        this.entityId = entityIn.getEntityId();
+        this.action = CPacketUseEntity.Action.INTERACT_AT;
+        this.hand = handIn;
+        this.hitVec = hitVecIn;
+    }
+
     /**
      * Reads the raw packet data from the data stream.
      */

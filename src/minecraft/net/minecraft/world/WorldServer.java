@@ -1028,7 +1028,9 @@ public class WorldServer extends World implements IThreadListener
             BiomeProvider biomeprovider = this.provider.getBiomeProvider();
             List<Biome> list = biomeprovider.getBiomesToSpawnIn();
             Random random = new Random(this.getSeed());
-            BlockPos blockpos = biomeprovider.findBiomePosition(0, 0, 256, list, random);
+            /* Continent worlds are built around 0,0, so spawn there instead of hunting for a biome */
+            boolean atOrigin = this.worldInfo.getGenPreset() != GenPreset.VANILLA;
+            BlockPos blockpos = atOrigin ? BlockPos.ORIGIN : biomeprovider.findBiomePosition(0, 0, 256, list, random);
             int i = 8;
             int j = this.provider.getAverageGroundLevel();
             int k = 8;
@@ -1045,7 +1047,28 @@ public class WorldServer extends World implements IThreadListener
 
             int l = 0;
 
-            while (!this.provider.canCoordinateBeSpawn(i, k))
+            if (atOrigin)
+            {
+                /* The nearest grass to 0,0, searching outward ring by ring */
+                search:
+                for (int ring = 0; ring <= 16; ++ring)
+                {
+                    for (int x = -ring; x <= ring; ++x)
+                    {
+                        for (int z = -ring; z <= ring; ++z)
+                        {
+                            if (Math.max(Math.abs(x), Math.abs(z)) == ring && this.provider.canCoordinateBeSpawn(x * 16, z * 16))
+                            {
+                                i = x * 16;
+                                k = z * 16;
+                                break search;
+                            }
+                        }
+                    }
+                }
+            }
+
+            while (!atOrigin && !this.provider.canCoordinateBeSpawn(i, k))
             {
                 i += random.nextInt(64) - random.nextInt(64);
                 k += random.nextInt(64) - random.nextInt(64);

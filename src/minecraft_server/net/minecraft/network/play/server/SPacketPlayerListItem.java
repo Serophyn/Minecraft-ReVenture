@@ -205,6 +205,16 @@ public class SPacketPlayerListItem implements Packet<INetHandlerPlayClient>
         handler.handlePlayerListItem(this);
     }
 
+    public List<SPacketPlayerListItem.AddPlayerData> getEntries()
+    {
+        return this.players;
+    }
+
+    public SPacketPlayerListItem.Action getAction()
+    {
+        return this.action;
+    }
+
     public String toString()
     {
         return Objects.toStringHelper(this).add("action", this.action).add("entries", this.players).toString();

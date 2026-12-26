@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 
-public class GuiSlider extends GuiButton
+public class GuiSlider extends GuiButton implements net.minecraft.client.controller.ControllerSlider
 {
     private float sliderPosition = 1.0F;
     public boolean isMouseDown;
@@ -107,6 +107,11 @@ public class GuiSlider extends GuiButton
     {
         if (super.mousePressed(mc, mouseX, mouseY))
         {
+            if (net.minecraft.client.controller.ControllerSupport.grabSlider(this))
+            {
+                return true;
+            }
+
             this.sliderPosition = (float)(mouseX - (this.xPosition + 4)) / (float)(this.width - 8);
 
             if (this.sliderPosition < 0.0F)
@@ -128,6 +133,24 @@ public class GuiSlider extends GuiButton
         {
             return false;
         }
+    }
+
+    public void controllerStep(Minecraft mc, int notches)
+    {
+        float range = this.max - this.min;
+        float value = this.getSliderValue();
+
+        if (range >= 2.0F)
+        {
+            // whole numbers, in bigger jumps when the range is huge
+            value = Math.round(value) + notches * Math.max(1, Math.round(range / 100.0F));
+        }
+        else
+        {
+            value += notches * range / 50.0F;
+        }
+
+        this.setSliderValue(Math.max(this.min, Math.min(this.max, value)), true);
     }
 
     /**

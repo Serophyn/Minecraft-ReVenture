@@ -1,5 +1,6 @@
 package net.minecraft.item;
 
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockFence;
@@ -232,6 +233,31 @@ public class ItemMonsterPlacer extends Item
         {
             return null;
         }
+    }
+
+    /**
+     * returns a list of items with the same ID, but different meta (eg: dye returns 16 items)
+     */
+    public void getSubItems(Item itemIn, CreativeTabs tab, List<ItemStack> subItems)
+    {
+        for (EntityList.EntityEggInfo entitylist$entityegginfo : EntityList.ENTITY_EGGS.values())
+        {
+            ItemStack itemstack = new ItemStack(itemIn, 1);
+            applyEntityIdToItemStack(itemstack, entitylist$entityegginfo.spawnedID);
+            subItems.add(itemstack);
+        }
+    }
+
+    /**
+     * APplies the given entity ID to the given ItemStack's NBT data.
+     */
+    public static void applyEntityIdToItemStack(ItemStack stack, String entityId)
+    {
+        NBTTagCompound nbttagcompound = stack.hasTagCompound() ? stack.getTagCompound() : new NBTTagCompound();
+        NBTTagCompound nbttagcompound1 = new NBTTagCompound();
+        nbttagcompound1.setString("id", entityId);
+        nbttagcompound.setTag("EntityTag", nbttagcompound1);
+        stack.setTagCompound(nbttagcompound);
     }
 
     @Nullable

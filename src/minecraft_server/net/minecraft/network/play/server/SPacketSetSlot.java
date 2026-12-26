@@ -51,4 +51,20 @@ public class SPacketSetSlot implements Packet<INetHandlerPlayClient>
         buf.writeShort(this.slot);
         buf.writeItemStackToBuffer(this.item);
     }
+
+    public int getWindowId()
+    {
+        return this.windowId;
+    }
+
+    public int getSlot()
+    {
+        return this.slot;
+    }
+
+    @Nullable
+    public ItemStack getStack()
+    {
+        return this.item;
+    }
 }

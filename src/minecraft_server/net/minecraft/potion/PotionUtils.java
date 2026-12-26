@@ -4,12 +4,19 @@ import com.google.common.base.Objects;
 import com.google.common.collect.Lists;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 import javax.annotation.Nullable;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.IAttribute;
 import net.minecraft.init.PotionTypes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.Tuple;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.translation.I18n;
 
 public class PotionUtils
 {
@@ -63,6 +70,11 @@ public class PotionUtils
                 }
             }
         }
+    }
+
+    public static int getPotionColor(PotionType potionIn)
+    {
+        return getPotionColorFromEffectList(potionIn.getEffects());
     }
 
     public static int getPotionColorFromEffectList(Collection<PotionEffect> effects)
@@ -153,6 +165,88 @@ public class PotionUtils
             nbttagcompound.setTag("CustomPotionEffects", nbttaglist);
             itemIn.setTagCompound(nbttagcompound);
             return itemIn;
+        }
+    }
+
+    public static void addPotionTooltip(ItemStack itemIn, List<String> lores, float durationFactor)
+    {
+        List<PotionEffect> list = getEffectsFromStack(itemIn);
+        List<Tuple<String, AttributeModifier>> list1 = Lists.<Tuple<String, AttributeModifier>>newArrayList();
+
+        if (list.isEmpty())
+        {
+            String s = I18n.translateToLocal("effect.none").trim();
+            lores.add(TextFormatting.GRAY + s);
+        }
+        else
+        {
+            for (PotionEffect potioneffect : list)
+            {
+                String s1 = I18n.translateToLocal(potioneffect.getEffectName()).trim();
+                Potion potion = potioneffect.getPotion();
+                Map<IAttribute, AttributeModifier> map = potion.getAttributeModifierMap();
+
+                if (!map.isEmpty())
+                {
+                    for (Entry<IAttribute, AttributeModifier> entry : map.entrySet())
+                    {
+                        AttributeModifier attributemodifier = (AttributeModifier)entry.getValue();
+                        AttributeModifier attributemodifier1 = new AttributeModifier(attributemodifier.getName(), potion.getAttributeModifierAmount(potioneffect.getAmplifier(), attributemodifier), attributemodifier.getOperation());
+                        list1.add(new Tuple(((IAttribute)entry.getKey()).getAttributeUnlocalizedName(), attributemodifier1));
+                    }
+                }
+
+                if (potioneffect.getAmplifier() > 0)
+                {
+                    s1 = s1 + " " + I18n.translateToLocal("potion.potency." + potioneffect.getAmplifier()).trim();
+                }
+
+                if (potioneffect.getDuration() > 20)
+                {
+                    s1 = s1 + " (" + Potion.getPotionDurationString(potioneffect, durationFactor) + ")";
+                }
+
+                if (potion.isBadEffect())
+                {
+                    lores.add(TextFormatting.RED + s1);
+                }
+                else
+                {
+                    lores.add(TextFormatting.BLUE + s1);
+                }
+            }
+        }
+
+        if (!list1.isEmpty())
+        {
+            lores.add("");
+            lores.add(TextFormatting.DARK_PURPLE + I18n.translateToLocal("potion.whenDrank"));
+
+            for (Tuple<String, AttributeModifier> tuple : list1)
+            {
+                AttributeModifier attributemodifier2 = (AttributeModifier)tuple.getSecond();
+                double d0 = attributemodifier2.getAmount();
+                double d1;
+
+                if (attributemodifier2.getOperation() != 1 && attributemodifier2.getOperation() != 2)
+                {
+                    d1 = attributemodifier2.getAmount();
+                }
+                else
+                {
+                    d1 = attributemodifier2.getAmount() * 100.0D;
+                }
+
+                if (d0 > 0.0D)
+                {
+                    lores.add(TextFormatting.BLUE + I18n.translateToLocalFormatted("attribute.modifier.plus." + attributemodifier2.getOperation(), new Object[] {ItemStack.DECIMALFORMAT.format(d1), I18n.translateToLocal("attribute.name." + (String)tuple.getFirst())}));
+                }
+                else if (d0 < 0.0D)
+                {
+                    d1 = d1 * -1.0D;
+                    lores.add(TextFormatting.RED + I18n.translateToLocalFormatted("attribute.modifier.take." + attributemodifier2.getOperation(), new Object[] {ItemStack.DECIMALFORMAT.format(d1), I18n.translateToLocal("attribute.name." + (String)tuple.getFirst())}));
+                }
+            }
         }
     }
 }

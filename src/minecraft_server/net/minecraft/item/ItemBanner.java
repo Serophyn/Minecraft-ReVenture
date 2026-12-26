@@ -1,5 +1,6 @@
 package net.minecraft.item;
 
+import java.util.List;
 import net.minecraft.block.BlockStandingSign;
 import net.minecraft.block.BlockWallSign;
 import net.minecraft.block.state.IBlockState;
@@ -7,6 +8,7 @@ import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityBanner;
 import net.minecraft.util.EnumActionResult;
@@ -88,6 +90,61 @@ public class ItemBanner extends ItemBlock
         EnumDyeColor enumdyecolor = getBaseColor(stack);
         s = s + enumdyecolor.getUnlocalizedName() + ".name";
         return I18n.translateToLocal(s);
+    }
+
+    public static void appendHoverTextFromTileEntityTag(ItemStack stack, List<String> p_185054_1_)
+    {
+        NBTTagCompound nbttagcompound = stack.getSubCompound("BlockEntityTag", false);
+
+        if (nbttagcompound != null && nbttagcompound.hasKey("Patterns"))
+        {
+            NBTTagList nbttaglist = nbttagcompound.getTagList("Patterns", 10);
+
+            for (int i = 0; i < nbttaglist.tagCount() && i < 6; ++i)
+            {
+                NBTTagCompound nbttagcompound1 = nbttaglist.getCompoundTagAt(i);
+                EnumDyeColor enumdyecolor = EnumDyeColor.byDyeDamage(nbttagcompound1.getInteger("Color"));
+                TileEntityBanner.EnumBannerPattern tileentitybanner$enumbannerpattern = TileEntityBanner.EnumBannerPattern.getPatternByID(nbttagcompound1.getString("Pattern"));
+
+                if (tileentitybanner$enumbannerpattern != null)
+                {
+                    p_185054_1_.add(I18n.translateToLocal("item.banner." + tileentitybanner$enumbannerpattern.getPatternName() + "." + enumdyecolor.getUnlocalizedName()));
+                }
+            }
+        }
+    }
+
+    /**
+     * allows items to add custom lines of information to the mouseover description
+     */
+    public void addInformation(ItemStack stack, EntityPlayer playerIn, List<String> tooltip, boolean advanced)
+    {
+        appendHoverTextFromTileEntityTag(stack, tooltip);
+    }
+
+    /**
+     * returns a list of items with the same ID, but different meta (eg: dye returns 16 items)
+     */
+    public void getSubItems(Item itemIn, CreativeTabs tab, List<ItemStack> subItems)
+    {
+        for (EnumDyeColor enumdyecolor : EnumDyeColor.values())
+        {
+            NBTTagCompound nbttagcompound = new NBTTagCompound();
+            TileEntityBanner.setBaseColorAndPatterns(nbttagcompound, enumdyecolor.getDyeDamage(), (NBTTagList)null);
+            NBTTagCompound nbttagcompound1 = new NBTTagCompound();
+            nbttagcompound1.setTag("BlockEntityTag", nbttagcompound);
+            ItemStack itemstack = new ItemStack(itemIn, 1, enumdyecolor.getDyeDamage());
+            itemstack.setTagCompound(nbttagcompound1);
+            subItems.add(itemstack);
+        }
+    }
+
+    /**
+     * gets the CreativeTab this item is displayed on
+     */
+    public CreativeTabs getCreativeTab()
+    {
+        return CreativeTabs.DECORATIONS;
     }
 
     public static EnumDyeColor getBaseColor(ItemStack stack)

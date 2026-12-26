@@ -2,6 +2,7 @@ package net.minecraft.util;
 
 import net.minecraft.client.Freecam;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.util.math.MathHelper;
 
 public class MovementInputFromOptions extends MovementInput
 {
@@ -55,6 +56,19 @@ public class MovementInputFromOptions extends MovementInput
         else
         {
             this.rightKeyDown = false;
+        }
+
+        float padForward = net.minecraft.client.controller.ControllerSupport.moveForward();
+        float padStrafe = net.minecraft.client.controller.ControllerSupport.moveStrafe();
+
+        if (padForward != 0.0F || padStrafe != 0.0F)
+        {
+            this.moveForward = MathHelper.clamp_float(this.moveForward + padForward, -1.0F, 1.0F);
+            this.moveStrafe = MathHelper.clamp_float(this.moveStrafe + padStrafe, -1.0F, 1.0F);
+            this.forwardKeyDown |= padForward > 0.5F;
+            this.backKeyDown |= padForward < -0.5F;
+            this.leftKeyDown |= padStrafe > 0.5F;
+            this.rightKeyDown |= padStrafe < -0.5F;
         }
 
         this.jump = this.gameSettings.keyBindJump.isKeyDown();

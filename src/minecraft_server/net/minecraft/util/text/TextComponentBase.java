@@ -82,6 +82,23 @@ public abstract class TextComponentBase implements ITextComponent
         return stringbuilder.toString();
     }
 
+    /**
+     * Gets the text of this component, with formatting codes added for rendering.
+     */
+    public final String getFormattedText()
+    {
+        StringBuilder stringbuilder = new StringBuilder();
+
+        for (ITextComponent itextcomponent : this)
+        {
+            stringbuilder.append(itextcomponent.getStyle().getFormattingCode());
+            stringbuilder.append(itextcomponent.getUnformattedComponentText());
+            stringbuilder.append(TextFormatting.RESET);
+        }
+
+        return stringbuilder.toString();
+    }
+
     public static Iterator<ITextComponent> createDeepCopyIterator(Iterable<ITextComponent> components)
     {
         Iterator<ITextComponent> iterator = Iterators.concat(Iterators.transform(components.iterator(), new Function<ITextComponent, Iterator<ITextComponent>>()

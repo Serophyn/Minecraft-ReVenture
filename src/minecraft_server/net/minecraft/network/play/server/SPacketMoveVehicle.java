@@ -58,4 +58,29 @@ public class SPacketMoveVehicle implements Packet<INetHandlerPlayClient>
     {
         handler.handleMoveVehicle(this);
     }
+
+    public double getX()
+    {
+        return this.x;
+    }
+
+    public double getY()
+    {
+        return this.y;
+    }
+
+    public double getZ()
+    {
+        return this.z;
+    }
+
+    public float getYaw()
+    {
+        return this.yaw;
+    }
+
+    public float getPitch()
+    {
+        return this.pitch;
+    }
 }

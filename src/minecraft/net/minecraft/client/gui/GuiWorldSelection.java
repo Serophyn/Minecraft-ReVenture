@@ -160,4 +160,8 @@ public class GuiWorldSelection extends GuiScreen implements GuiYesNoCallback
         this.renameButton.enabled = flag;
         this.copyButton.enabled = flag;
     }
+    public GuiListWorldSelection getSelectionList()
+    {
+        return this.selectionList;
+    }
 }

@@ -169,7 +169,7 @@ public class BlockStairs extends Block
         }
     }
 
-    static List<AxisAlignedBB> getCollisionBoxList(IBlockState bstate)
+    public static List<AxisAlignedBB> getCollisionBoxList(IBlockState bstate)
     {
         List<AxisAlignedBB> list = Lists.<AxisAlignedBB>newArrayList();
         boolean flag = bstate.getValue(HALF) == BlockStairs.EnumHalf.TOP;

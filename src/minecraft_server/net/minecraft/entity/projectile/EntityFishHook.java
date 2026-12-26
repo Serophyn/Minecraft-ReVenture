@@ -31,7 +31,7 @@ import net.minecraft.world.storage.loot.LootTableList;
 public class EntityFishHook extends Entity
 {
     private static final DataParameter<Integer> DATA_HOOKED_ENTITY = EntityDataManager.<Integer>createKey(EntityFishHook.class, DataSerializers.VARINT);
-    private BlockPos field_189740_d = new BlockPos(-1, -1, -1);
+    private BlockPos field_189740_d;
     private Block inTile;
     private boolean inGround;
     public EntityPlayer angler;
@@ -47,18 +47,32 @@ public class EntityFishHook extends Entity
     private double fishZ;
     private double fishYaw;
     private double fishPitch;
+    private double clientMotionX;
+    private double clientMotionY;
+    private double clientMotionZ;
     public Entity caughtEntity;
 
     public EntityFishHook(World worldIn)
     {
         super(worldIn);
+        this.field_189740_d = new BlockPos(-1, -1, -1);
         this.setSize(0.25F, 0.25F);
         this.ignoreFrustumCheck = true;
+    }
+
+    public EntityFishHook(World worldIn, double x, double y, double z, EntityPlayer anglerIn)
+    {
+        this(worldIn);
+        this.setPosition(x, y, z);
+        this.ignoreFrustumCheck = true;
+        this.angler = anglerIn;
+        anglerIn.fishEntity = this;
     }
 
     public EntityFishHook(World worldIn, EntityPlayer fishingPlayer)
     {
         super(worldIn);
+        this.field_189740_d = new BlockPos(-1, -1, -1);
         this.ignoreFrustumCheck = true;
         this.angler = fishingPlayer;
         this.angler.fishEntity = this;
@@ -95,6 +109,22 @@ public class EntityFishHook extends Entity
         super.notifyDataManagerChange(key);
     }
 
+    /**
+     * Checks if the entity is in range to render.
+     */
+    public boolean isInRangeToRenderDist(double distance)
+    {
+        double d0 = this.getEntityBoundingBox().getAverageEdgeLength() * 4.0D;
+
+        if (Double.isNaN(d0))
+        {
+            d0 = 4.0D;
+        }
+
+        d0 = d0 * 64.0D;
+        return distance < d0 * d0;
+    }
+
     public void handleHookCasting(double p_146035_1_, double p_146035_3_, double p_146035_5_, float p_146035_7_, float p_146035_8_)
     {
         float f = MathHelper.sqrt_double(p_146035_1_ * p_146035_1_ + p_146035_3_ * p_146035_3_ + p_146035_5_ * p_146035_5_);
@@ -116,6 +146,35 @@ public class EntityFishHook extends Entity
         this.prevRotationYaw = this.rotationYaw;
         this.prevRotationPitch = this.rotationPitch;
         this.ticksInGround = 0;
+    }
+
+    /**
+     * Set the position and rotation values directly without any clamping.
+     */
+    public void setPositionAndRotationDirect(double x, double y, double z, float yaw, float pitch, int posRotationIncrements, boolean teleport)
+    {
+        this.fishX = x;
+        this.fishY = y;
+        this.fishZ = z;
+        this.fishYaw = (double)yaw;
+        this.fishPitch = (double)pitch;
+        this.fishPosRotationIncrements = posRotationIncrements;
+        this.motionX = this.clientMotionX;
+        this.motionY = this.clientMotionY;
+        this.motionZ = this.clientMotionZ;
+    }
+
+    /**
+     * Updates the velocity of the entity to a new value.
+     */
+    public void setVelocity(double x, double y, double z)
+    {
+        this.motionX = x;
+        this.motionY = y;
+        this.motionZ = z;
+        this.clientMotionX = this.motionX;
+        this.clientMotionY = this.motionY;
+        this.clientMotionZ = this.motionZ;
     }
 
     /**
@@ -527,6 +586,16 @@ public class EntityFishHook extends Entity
             this.angler.fishEntity = null;
             return i;
         }
+    }
+
+    public void handleStatusUpdate(byte id)
+    {
+        if (id == 31 && this.worldObj.isRemote && this.caughtEntity instanceof EntityPlayer && ((EntityPlayer)this.caughtEntity).isUser())
+        {
+            this.bringInHookedEntity();
+        }
+
+        super.handleStatusUpdate(id);
     }
 
     protected void bringInHookedEntity()

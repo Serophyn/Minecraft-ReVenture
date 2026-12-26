@@ -11,10 +11,12 @@ public interface IProperty<T extends Comparable<T>>
 
     Class<T> getValueClass();
 
-    Optional<T> func_185929_b(String p_185929_1_);
+    Optional<T> parseValue(String value);
 
     /**
      * Get the name for the given value.
      */
     String getName(T value);
+
+    Optional<T> func_185929_b(String p_185929_1_);
 }

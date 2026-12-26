@@ -26,6 +26,25 @@ public class StatisticsManager
         return achievementIn.parentAchievement == null || this.hasAchievementUnlocked(achievementIn.parentAchievement);
     }
 
+    public int countRequirementsUntilAvailable(Achievement achievementIn)
+    {
+        if (this.hasAchievementUnlocked(achievementIn))
+        {
+            return 0;
+        }
+        else
+        {
+            int i = 0;
+
+            for (Achievement achievement = achievementIn.parentAchievement; achievement != null && !this.hasAchievementUnlocked(achievement); ++i)
+            {
+                achievement = achievement.parentAchievement;
+            }
+
+            return i;
+        }
+    }
+
     public void increaseStat(EntityPlayer player, StatBase stat, int amount)
     {
         if (!stat.isAchievement() || this.canUnlockAchievement((Achievement)stat))

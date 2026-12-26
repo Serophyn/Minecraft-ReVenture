@@ -263,7 +263,7 @@ public final class NBTUtil
 
                 for (String s : nbttagcompound.getKeySet())
                 {
-                    IProperty<?> iproperty = blockstatecontainer.func_185920_a(s);
+                    IProperty<?> iproperty = blockstatecontainer.getProperty(s);
 
                     if (iproperty != null)
                     {
@@ -278,7 +278,7 @@ public final class NBTUtil
 
     private static <T extends Comparable<T>> IBlockState func_190007_a(IBlockState p_190007_0_, IProperty<T> p_190007_1_, String p_190007_2_)
     {
-        return p_190007_0_.withProperty(p_190007_1_, p_190007_1_.func_185929_b(p_190007_2_).get());
+        return p_190007_0_.withProperty(p_190007_1_, p_190007_1_.parseValue(p_190007_2_).get());
     }
 
     public static NBTTagCompound func_190009_a(NBTTagCompound p_190009_0_, IBlockState p_190009_1_)

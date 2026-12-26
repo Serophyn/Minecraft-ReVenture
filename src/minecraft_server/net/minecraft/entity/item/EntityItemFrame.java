@@ -91,6 +91,16 @@ public class EntityItemFrame extends EntityHanging
     }
 
     /**
+     * Checks if the entity is in range to render.
+     */
+    public boolean isInRangeToRenderDist(double distance)
+    {
+        double d0 = 16.0D;
+        d0 = d0 * 64.0D * getRenderDistanceWeight();
+        return distance < d0 * d0;
+    }
+
+    /**
      * Called when this entity is broken. Entity parameter may be null.
      */
     public void onBroken(@Nullable Entity brokenEntity)

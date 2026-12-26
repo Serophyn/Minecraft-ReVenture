@@ -64,4 +64,9 @@ public class SPacketStatistics implements Packet<INetHandlerPlayClient>
             buf.writeVarIntToBuffer(((Integer)entry.getValue()).intValue());
         }
     }
+
+    public Map<StatBase, Integer> getStatisticMap()
+    {
+        return this.statisticMap;
+    }
 }

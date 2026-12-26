@@ -1,5 +1,6 @@
 package net.minecraft.tileentity;
 
+import io.netty.buffer.ByteBuf;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockCommandBlock;
@@ -43,6 +44,16 @@ public class TileEntityCommandBlock extends TileEntity
         {
             IBlockState iblockstate = TileEntityCommandBlock.this.worldObj.getBlockState(TileEntityCommandBlock.this.pos);
             TileEntityCommandBlock.this.getWorld().notifyBlockUpdate(TileEntityCommandBlock.this.pos, iblockstate, iblockstate, 3);
+        }
+        public int getCommandBlockType()
+        {
+            return 0;
+        }
+        public void fillInInfo(ByteBuf buf)
+        {
+            buf.writeInt(TileEntityCommandBlock.this.pos.getX());
+            buf.writeInt(TileEntityCommandBlock.this.pos.getY());
+            buf.writeInt(TileEntityCommandBlock.this.pos.getZ());
         }
         public Entity getCommandSenderEntity()
         {

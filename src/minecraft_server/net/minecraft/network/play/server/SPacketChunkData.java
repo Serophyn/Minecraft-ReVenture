@@ -50,6 +50,18 @@ public class SPacketChunkData implements Packet<INetHandlerPlayClient>
                 this.field_189557_e.add(nbttagcompound);
             }
         }
+
+        for (Entry<BlockPos, Integer> snow : p_i47124_1_.getSnowMap().entrySet())
+        {
+            if (this.doChunkLoad() || (p_i47124_2_ & 1 << (snow.getKey().getY() >> 4)) != 0)
+            {
+                NBTTagCompound tag = new NBTTagCompound();
+                tag.setString("id", "ReVentureSnow");
+                tag.setLong("Pos", snow.getKey().toLong());
+                tag.setInteger("Layers", snow.getValue().intValue());
+                this.field_189557_e.add(tag);
+            }
+        }
     }
 
     /**
@@ -108,6 +120,11 @@ public class SPacketChunkData implements Packet<INetHandlerPlayClient>
         handler.handleChunkData(this);
     }
 
+    public PacketBuffer getReadBuffer()
+    {
+        return new PacketBuffer(Unpooled.wrappedBuffer(this.buffer));
+    }
+
     private ByteBuf getWriteBuffer()
     {
         ByteBuf bytebuf = Unpooled.wrappedBuffer(this.buffer);
@@ -130,6 +147,11 @@ public class SPacketChunkData implements Packet<INetHandlerPlayClient>
                 i |= 1 << j;
                 extendedblockstorage.getData().write(p_189555_1_);
                 p_189555_1_.writeBytes(extendedblockstorage.getBlocklightArray().getData());
+
+                for (int cl = 0; cl < 3; ++cl)
+                {
+                    p_189555_1_.writeBytes(extendedblockstorage.getColorLightArray(cl).getData());
+                }
 
                 if (p_189555_3_)
                 {
@@ -160,6 +182,7 @@ public class SPacketChunkData implements Packet<INetHandlerPlayClient>
             {
                 i = i + extendedblockstorage.getData().getSerializedSize();
                 i = i + extendedblockstorage.getBlocklightArray().getData().length;
+                i = i + 3 * extendedblockstorage.getColorLightArray(0).getData().length;
 
                 if (p_189556_2_)
                 {
@@ -176,8 +199,28 @@ public class SPacketChunkData implements Packet<INetHandlerPlayClient>
         return i;
     }
 
+    public int getChunkX()
+    {
+        return this.chunkX;
+    }
+
+    public int getChunkZ()
+    {
+        return this.chunkZ;
+    }
+
+    public int getExtractedSize()
+    {
+        return this.availableSections;
+    }
+
     public boolean doChunkLoad()
     {
         return this.loadChunk;
+    }
+
+    public List<NBTTagCompound> func_189554_f()
+    {
+        return this.field_189557_e;
     }
 }

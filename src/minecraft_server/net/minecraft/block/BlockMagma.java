@@ -15,6 +15,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
@@ -47,6 +48,11 @@ public class BlockMagma extends Block
         }
 
         super.onEntityWalk(worldIn, pos, entityIn);
+    }
+
+    public int getPackedLightmapCoords(IBlockState state, IBlockAccess source, BlockPos pos)
+    {
+        return 15728880;
     }
 
     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand)

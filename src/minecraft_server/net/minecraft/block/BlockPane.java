@@ -12,6 +12,7 @@ import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
@@ -133,6 +134,11 @@ public class BlockPane extends Block
         return false;
     }
 
+    public boolean shouldSideBeRendered(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side)
+    {
+        return blockAccess.getBlockState(pos.offset(side)).getBlock() == this ? false : super.shouldSideBeRendered(blockState, blockAccess, pos, side);
+    }
+
     public final boolean canPaneConnectToBlock(Block blockIn)
     {
         return blockIn.getDefaultState().isFullCube() || blockIn == this || blockIn == Blocks.GLASS || blockIn == Blocks.STAINED_GLASS || blockIn == Blocks.STAINED_GLASS_PANE || blockIn instanceof BlockPane;
@@ -141,6 +147,11 @@ public class BlockPane extends Block
     protected boolean canSilkHarvest()
     {
         return true;
+    }
+
+    public BlockRenderLayer getBlockLayer()
+    {
+        return this == net.minecraft.init.Blocks.GLASS_PANE && BlockGlass.connected ? BlockRenderLayer.TRANSLUCENT : BlockRenderLayer.CUTOUT_MIPPED;
     }
 
     /**

@@ -4,6 +4,7 @@ import javax.annotation.Nullable;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 
@@ -50,9 +51,19 @@ public class ContainerPlayer extends Container
                     }
                     else
                     {
+                        if (entityequipmentslot == EntityEquipmentSlot.HEAD)
+                        {
+                            return true;
+                        }
+
                         EntityEquipmentSlot entityequipmentslot1 = EntityLiving.getSlotForItemStack(stack);
                         return entityequipmentslot1 == entityequipmentslot;
                     }
+                }
+                @Nullable
+                public String getSlotTexture()
+                {
+                    return ItemArmor.EMPTY_SLOT_NAMES[entityequipmentslot.getIndex()];
                 }
             });
         }
@@ -75,6 +86,11 @@ public class ContainerPlayer extends Container
             public boolean isItemValid(@Nullable ItemStack stack)
             {
                 return super.isItemValid(stack);
+            }
+            @Nullable
+            public String getSlotTexture()
+            {
+                return "minecraft:items/empty_armor_slot_shield";
             }
         });
         this.onCraftMatrixChanged(this.craftMatrix);

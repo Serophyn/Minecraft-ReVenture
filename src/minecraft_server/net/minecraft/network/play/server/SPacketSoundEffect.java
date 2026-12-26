@@ -62,6 +62,41 @@ public class SPacketSoundEffect implements Packet<INetHandlerPlayClient>
         buf.writeFloat(this.soundPitch);
     }
 
+    public SoundEvent getSound()
+    {
+        return this.sound;
+    }
+
+    public SoundCategory getCategory()
+    {
+        return this.category;
+    }
+
+    public double getX()
+    {
+        return (double)((float)this.posX / 8.0F);
+    }
+
+    public double getY()
+    {
+        return (double)((float)this.posY / 8.0F);
+    }
+
+    public double getZ()
+    {
+        return (double)((float)this.posZ / 8.0F);
+    }
+
+    public float getVolume()
+    {
+        return this.soundVolume;
+    }
+
+    public float getPitch()
+    {
+        return this.soundPitch;
+    }
+
     /**
      * Passes this Packet on to the NetHandler for processing.
      */

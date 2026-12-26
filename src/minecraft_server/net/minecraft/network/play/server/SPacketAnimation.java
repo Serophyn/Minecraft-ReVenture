@@ -46,4 +46,14 @@ public class SPacketAnimation implements Packet<INetHandlerPlayClient>
     {
         handler.handleAnimation(this);
     }
+
+    public int getEntityID()
+    {
+        return this.entityId;
+    }
+
+    public int getAnimationType()
+    {
+        return this.type;
+    }
 }

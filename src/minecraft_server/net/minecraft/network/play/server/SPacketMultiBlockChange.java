@@ -68,6 +68,11 @@ public class SPacketMultiBlockChange implements Packet<INetHandlerPlayClient>
         handler.handleMultiBlockChange(this);
     }
 
+    public SPacketMultiBlockChange.BlockUpdateData[] getChangedBlocks()
+    {
+        return this.changedBlocks;
+    }
+
     public class BlockUpdateData
     {
         private final short offset;

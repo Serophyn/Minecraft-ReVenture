@@ -1,6 +1,7 @@
 package net.minecraft.pathfinding;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.Vec3d;
 
 public class Path
@@ -9,6 +10,7 @@ public class Path
     private final PathPoint[] points;
     private PathPoint[] openSet = new PathPoint[0];
     private PathPoint[] closedSet = new PathPoint[0];
+    private PathPoint target;
 
     /** PathEntity Array Index the Entity is currently targeting */
     private int currentPathIndex;
@@ -129,5 +131,53 @@ public class Path
 
             return true;
         }
+    }
+
+    public PathPoint[] func_189966_g()
+    {
+        return this.openSet;
+    }
+
+    public PathPoint[] func_189965_h()
+    {
+        return this.closedSet;
+    }
+
+    public PathPoint func_189964_i()
+    {
+        return this.target;
+    }
+
+    public static Path read(PacketBuffer buf)
+    {
+        int i = buf.readInt();
+        PathPoint pathpoint = PathPoint.createFromBuffer(buf);
+        PathPoint[] apathpoint = new PathPoint[buf.readInt()];
+
+        for (int j = 0; j < apathpoint.length; ++j)
+        {
+            apathpoint[j] = PathPoint.createFromBuffer(buf);
+        }
+
+        PathPoint[] apathpoint1 = new PathPoint[buf.readInt()];
+
+        for (int k = 0; k < apathpoint1.length; ++k)
+        {
+            apathpoint1[k] = PathPoint.createFromBuffer(buf);
+        }
+
+        PathPoint[] apathpoint2 = new PathPoint[buf.readInt()];
+
+        for (int l = 0; l < apathpoint2.length; ++l)
+        {
+            apathpoint2[l] = PathPoint.createFromBuffer(buf);
+        }
+
+        Path path = new Path(apathpoint);
+        path.openSet = apathpoint1;
+        path.closedSet = apathpoint2;
+        path.target = pathpoint;
+        path.currentPathIndex = i;
+        return path;
     }
 }

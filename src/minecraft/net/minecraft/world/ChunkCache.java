@@ -83,7 +83,13 @@ public class ChunkCache implements IBlockAccess
         int i = this.getLightForExt(EnumSkyBlock.SKY, pos);
         int j = this.getLightForExt(EnumSkyBlock.BLOCK, pos);
         
-        j = Math.max(j, DynamicLights.getLight(pos));
+        int held = DynamicLights.getLight(pos);
+
+        /* Solid blocks must stay unlit, or smooth lighting draws dark corners around them */
+        if (held > j && !this.getBlockState(pos).isOpaqueCube())
+        {
+            j = held;
+        }
 
         if (j < lightValue)
         {

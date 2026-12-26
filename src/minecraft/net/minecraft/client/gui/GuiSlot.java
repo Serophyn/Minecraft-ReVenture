@@ -317,7 +317,7 @@ public abstract class GuiSlot
     {
         if (this.isMouseYWithinSlotBounds(this.mouseY))
         {
-            if (Mouse.getEventButton() == 0 && Mouse.getEventButtonState() && this.mouseY >= this.top && this.mouseY <= this.bottom)
+            if (net.minecraft.client.controller.ControllerSupport.getEventButton() == 0 && net.minecraft.client.controller.ControllerSupport.getEventButtonState() && this.mouseY >= this.top && this.mouseY <= this.bottom)
             {
                 int i = (this.width - this.getListWidth()) / 2;
                 int j = (this.width + this.getListWidth()) / 2;
@@ -335,7 +335,7 @@ public abstract class GuiSlot
                 }
             }
 
-            if (Mouse.isButtonDown(0) && this.getEnabled())
+            if (net.minecraft.client.controller.ControllerSupport.isButtonDown(0) && this.getEnabled())
             {
                 if (this.initialClickY == -1)
                 {
@@ -408,7 +408,7 @@ public abstract class GuiSlot
                 this.initialClickY = -1;
             }
 
-            int i2 = Mouse.getEventDWheel();
+            int i2 = net.minecraft.client.controller.ControllerSupport.getEventDWheel();
 
             if (i2 != 0)
             {

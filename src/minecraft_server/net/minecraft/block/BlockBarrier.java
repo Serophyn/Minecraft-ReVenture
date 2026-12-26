@@ -33,6 +33,11 @@ public class BlockBarrier extends Block
         return false;
     }
 
+    public float getAmbientOcclusionLightValue(IBlockState state)
+    {
+        return 1.0F;
+    }
+
     /**
      * Spawns this Block's drops into the World as EntityItems.
      */

@@ -24,6 +24,11 @@ public abstract class GenLayer
 
     public static GenLayer[] initializeAllBiomeGenerators(long seed, WorldType p_180781_2_, String p_180781_3_)
     {
+        return initializeAllBiomeGenerators(seed, p_180781_2_, p_180781_3_, 0);
+    }
+
+    public static GenLayer[] initializeAllBiomeGenerators(long seed, WorldType p_180781_2_, String p_180781_3_, int preset)
+    {
         GenLayer genlayer = new GenLayerIsland(1L);
         genlayer = new GenLayerFuzzyZoom(2000L, genlayer);
         GenLayerAddIsland genlayeraddisland = new GenLayerAddIsland(1L, genlayer);
@@ -32,7 +37,7 @@ public abstract class GenLayer
         genlayeraddisland1 = new GenLayerAddIsland(50L, genlayeraddisland1);
         genlayeraddisland1 = new GenLayerAddIsland(70L, genlayeraddisland1);
         GenLayerRemoveTooMuchOcean genlayerremovetoomuchocean = new GenLayerRemoveTooMuchOcean(2L, genlayeraddisland1);
-        GenLayerAddSnow genlayeraddsnow = new GenLayerAddSnow(2L, genlayerremovetoomuchocean);
+        GenLayerAddSnow genlayeraddsnow = new GenLayerAddSnow(2L, genlayerremovetoomuchocean, preset == net.minecraft.world.GenPreset.REVENTURE ? 4 : 6);
         GenLayerAddIsland genlayeraddisland2 = new GenLayerAddIsland(3L, genlayeraddsnow);
         GenLayerEdge genlayeredge = new GenLayerEdge(2L, genlayeraddisland2, GenLayerEdge.Mode.COOL_WARM);
         genlayeredge = new GenLayerEdge(2L, genlayeredge, GenLayerEdge.Mode.HEAT_ICE);
@@ -43,6 +48,12 @@ public abstract class GenLayer
         GenLayerAddMushroomIsland genlayeraddmushroomisland = new GenLayerAddMushroomIsland(5L, genlayeraddisland3);
         GenLayerDeepOcean genlayerdeepocean = new GenLayerDeepOcean(4L, genlayeraddmushroomisland);
         GenLayer genlayer4 = GenLayerZoom.magnify(1000L, genlayerdeepocean, 0);
+
+        if (preset != net.minecraft.world.GenPreset.VANILLA)
+        {
+            genlayer4 = new GenLayerNoOcean(100L, genlayer4);
+        }
+
         int i = 4;
         int j = i;
 
@@ -60,7 +71,7 @@ public abstract class GenLayer
 
         GenLayer lvt_8_1_ = GenLayerZoom.magnify(1000L, genlayer4, 0);
         GenLayerRiverInit genlayerriverinit = new GenLayerRiverInit(100L, lvt_8_1_);
-        GenLayerBiome lvt_9_1_ = new GenLayerBiome(200L, genlayer4, p_180781_2_, p_180781_3_);
+        GenLayerBiome lvt_9_1_ = new GenLayerBiome(200L, genlayer4, p_180781_2_, p_180781_3_, preset);
         GenLayer genlayer6 = GenLayerZoom.magnify(1000L, lvt_9_1_, 2);
         GenLayerBiomeEdge genlayerbiomeedge = new GenLayerBiomeEdge(1000L, genlayer6);
         GenLayer lvt_10_1_ = GenLayerZoom.magnify(1000L, genlayerriverinit, 2);
@@ -88,10 +99,23 @@ public abstract class GenLayer
 
         GenLayerSmooth genlayersmooth1 = new GenLayerSmooth(1000L, genlayerhills);
         GenLayerRiverMix genlayerrivermix = new GenLayerRiverMix(100L, genlayersmooth1, genlayersmooth);
-        GenLayer genlayer3 = new GenLayerVoronoiZoom(10L, genlayerrivermix);
-        genlayerrivermix.initWorldGenSeed(seed);
+        int[] presetTable = net.minecraft.world.GenPreset.biomeTable(preset);
+                GenLayer biomeOut = genlayerrivermix;
+
+        if (preset == net.minecraft.world.GenPreset.BETA)
+        {
+            biomeOut = new GenLayerBetaClimate(3L, seed);
+        }
+        GenLayer finalLayer = presetTable == null ? biomeOut : new GenLayerPreset(100L, biomeOut, presetTable);
+        if (preset != net.minecraft.world.GenPreset.VANILLA)
+        {
+            finalLayer = new GenLayerContinents(100L, finalLayer, seed);
+        }
+
+        GenLayer genlayer3 = new GenLayerVoronoiZoom(10L, finalLayer);
+        finalLayer.initWorldGenSeed(seed);
         genlayer3.initWorldGenSeed(seed);
-        return new GenLayer[] {genlayerrivermix, genlayer3, genlayerrivermix};
+        return new GenLayer[] {finalLayer, genlayer3, finalLayer};
     }
 
     public GenLayer(long p_i2125_1_)

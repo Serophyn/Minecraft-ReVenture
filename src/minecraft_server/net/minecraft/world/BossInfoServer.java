@@ -1,5 +1,6 @@
 package net.minecraft.world;
 
+import com.google.common.base.Objects;
 import com.google.common.collect.Sets;
 import java.util.Collection;
 import java.util.Collections;
@@ -28,6 +29,24 @@ public class BossInfoServer extends BossInfo
         {
             super.setPercent(percentIn);
             this.sendUpdate(SPacketUpdateBossInfo.Operation.UPDATE_PCT);
+        }
+    }
+
+    public void setColor(BossInfo.Color colorIn)
+    {
+        if (colorIn != this.color)
+        {
+            super.setColor(colorIn);
+            this.sendUpdate(SPacketUpdateBossInfo.Operation.UPDATE_STYLE);
+        }
+    }
+
+    public void setOverlay(BossInfo.Overlay overlayIn)
+    {
+        if (overlayIn != this.overlay)
+        {
+            super.setOverlay(overlayIn);
+            this.sendUpdate(SPacketUpdateBossInfo.Operation.UPDATE_STYLE);
         }
     }
 
@@ -62,6 +81,15 @@ public class BossInfoServer extends BossInfo
         }
 
         return this;
+    }
+
+    public void setName(ITextComponent nameIn)
+    {
+        if (!Objects.equal(nameIn, this.name))
+        {
+            super.setName(nameIn);
+            this.sendUpdate(SPacketUpdateBossInfo.Operation.UPDATE_NAME);
+        }
     }
 
     private void sendUpdate(SPacketUpdateBossInfo.Operation operationIn)

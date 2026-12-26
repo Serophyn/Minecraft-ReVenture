@@ -80,6 +80,11 @@ public class ContainerFurnace extends Container
         this.totalCookTime = this.tileFurnace.getField(3);
     }
 
+    public void updateProgressBar(int id, int data)
+    {
+        this.tileFurnace.setField(id, data);
+    }
+
     public boolean canInteractWith(EntityPlayer playerIn)
     {
         return this.tileFurnace.isUseableByPlayer(playerIn);

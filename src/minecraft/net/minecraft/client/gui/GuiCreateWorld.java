@@ -44,6 +44,7 @@ public class GuiCreateWorld extends GuiScreen
     private GuiButton btnMoreOptions;
     private GuiButton btnGameRules;
     private GuiButton btnPreset;
+    private GuiButton btnViewSeed;
     private int worldPreset = net.minecraft.world.GenPreset.REVENTURE;
     private GuiButton btnMapFeatures;
     private GuiButton btnBonusItems;
@@ -60,7 +61,7 @@ public class GuiCreateWorld extends GuiScreen
     /** These filenames are known to be restricted on one or more OS's. */
     private static final String[] DISALLOWED_FILENAMES = new String[] {"CON", "COM", "PRN", "AUX", "CLOCK$", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"};
 
-    int getWorldPreset()
+    public int getWorldPreset()
     {
         return this.worldPreset;
     }
@@ -95,6 +96,7 @@ public class GuiCreateWorld extends GuiScreen
         this.btnGameMode = this.func_189646_b(new GuiButton(2, this.width / 2 - 75, 115, 150, 20, I18n.format("selectWorld.gameMode", new Object[0])));
         this.btnGameRules = this.func_189646_b(new GuiButton(11, this.width / 2 - 155, 163, 150, 20, "Game Rules..."));
         this.btnPreset = this.func_189646_b(new GuiButton(12, this.width / 2 + 5, 163, 150, 20, "World Preset"));
+        this.btnViewSeed = this.func_189646_b(new GuiButton(13, this.width / 2 + 104, 60, 50, 20, "View"));
         this.btnMoreOptions = this.func_189646_b(new GuiButton(3, this.width / 2 - 75, 187, 150, 20, I18n.format("selectWorld.moreWorldOptions", new Object[0])));
         this.btnMapFeatures = this.func_189646_b(new GuiButton(4, this.width / 2 - 155, 100, 150, 20, I18n.format("selectWorld.mapFeatures", new Object[0])));
         this.btnMapFeatures.visible = false;
@@ -219,6 +221,12 @@ public class GuiCreateWorld extends GuiScreen
     {
         if (button.enabled)
         {
+            if (button.id == 13)
+            {
+                this.mc.displayGuiScreen(new GuiSeedPreview(this, this.worldSeedField.getText(), WorldType.WORLD_TYPES[this.selectedIndex], this.chunkProviderSettingsJson, this.worldPreset));
+                return;
+            }
+
             if (button.id == 12)
             {
                 this.worldPreset = (this.worldPreset + 1) % net.minecraft.world.GenPreset.NAMES.length;
@@ -410,6 +418,7 @@ public class GuiCreateWorld extends GuiScreen
     {
         this.btnGameRules.visible = !toggle;
         this.btnPreset.visible = !toggle;
+        this.btnViewSeed.visible = toggle;
         this.inMoreWorldOptionsDisplay = toggle;
 
         if (WorldType.WORLD_TYPES[this.selectedIndex] == WorldType.DEBUG_WORLD)
@@ -571,5 +580,10 @@ public class GuiCreateWorld extends GuiScreen
         {
             this.gameMode = "creative";
         }
+    }
+
+    public void setSeedText(String seed)
+    {
+        this.worldSeed = seed;
     }
 }

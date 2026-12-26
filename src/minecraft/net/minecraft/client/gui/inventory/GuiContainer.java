@@ -427,7 +427,7 @@ public abstract class GuiContainer extends GuiScreen
                         }
                         else
                         {
-                            boolean flag2 = l != -999 && (Keyboard.isKeyDown(42) || Keyboard.isKeyDown(54));
+                            boolean flag2 = l != -999 && isShiftKeyDown();
                             ClickType clicktype = ClickType.PICKUP;
 
                             if (flag2)
@@ -645,7 +645,7 @@ public abstract class GuiContainer extends GuiScreen
                 }
                 else
                 {
-                    boolean flag1 = k != -999 && (Keyboard.isKeyDown(42) || Keyboard.isKeyDown(54));
+                    boolean flag1 = k != -999 && isShiftKeyDown();
 
                     if (flag1)
                     {
@@ -777,5 +777,116 @@ public abstract class GuiContainer extends GuiScreen
         {
             this.mc.thePlayer.closeScreen();
         }
+    }
+    
+    /**
+     * Finds the next inventory slot in the requested controller direction.
+     *
+     * mouseX and mouseY are GUI-scaled screen coordinates.
+     * directionX: -1 = left, 1 = right, 0 = no horizontal movement.
+     * directionY: -1 = up, 1 = down, 0 = no vertical movement.
+     *
+     * Returns the screen coordinates of the next slot's center.
+     */
+    public int[] getControllerNavigationPosition(int mouseX, int mouseY, int directionX, int directionY)
+    {
+        if (directionX == 0 && directionY == 0)
+        {
+            return new int[] {mouseX, mouseY};
+        }
+
+        Slot currentSlot = null;
+        double currentDistance = Double.MAX_VALUE;
+
+        // Find the slot nearest to the current controller cursor.
+        for (Slot slot : this.inventorySlots.inventorySlots)
+        {
+            if (slot == null || slot.xDisplayPosition < 0 || slot.yDisplayPosition < 0)
+            {
+                continue;
+            }
+
+            int centerX = this.guiLeft + slot.xDisplayPosition + 8;
+            int centerY = this.guiTop + slot.yDisplayPosition + 8;
+
+            double dx = centerX - mouseX;
+            double dy = centerY - mouseY;
+            double distance = dx * dx + dy * dy;
+
+            if (distance < currentDistance)
+            {
+                currentDistance = distance;
+                currentSlot = slot;
+            }
+        }
+
+        if (currentSlot == null)
+        {
+            return new int[] {mouseX, mouseY};
+        }
+
+        int currentX = this.guiLeft + currentSlot.xDisplayPosition + 8;
+        int currentY = this.guiTop + currentSlot.yDisplayPosition + 8;
+
+        Slot bestSlot = null;
+        double bestScore = Double.MAX_VALUE;
+
+        // Find the closest slot in the requested direction.
+        for (Slot slot : this.inventorySlots.inventorySlots)
+        {
+            if (slot == null || slot == currentSlot
+                    || slot.xDisplayPosition < 0 || slot.yDisplayPosition < 0)
+            {
+                continue;
+            }
+
+            int centerX = this.guiLeft + slot.xDisplayPosition + 8;
+            int centerY = this.guiTop + slot.yDisplayPosition + 8;
+
+            int dx = centerX - currentX;
+            int dy = centerY - currentY;
+
+            int primary;
+            int secondary;
+
+            if (directionX != 0)
+            {
+                primary = dx * directionX;
+                secondary = Math.abs(dy);
+            }
+            else
+            {
+                primary = dy * directionY;
+                secondary = Math.abs(dx);
+            }
+
+            // Ignore slots that are not actually in the requested direction.
+            if (primary <= 0)
+            {
+                continue;
+            }
+
+            // Prefer slots that are close in the requested direction
+            // and avoid jumping across distant rows or columns.
+            double score = primary + secondary * 2.0D;
+
+            if (score < bestScore)
+            {
+                bestScore = score;
+                bestSlot = slot;
+            }
+        }
+
+        if (bestSlot != null)
+        {
+            return new int[]
+            {
+                this.guiLeft + bestSlot.xDisplayPosition + 8,
+                this.guiTop + bestSlot.yDisplayPosition + 8
+            };
+        }
+
+        // No slot in that direction: remain on the current slot.
+        return new int[] {currentX, currentY};
     }
 }

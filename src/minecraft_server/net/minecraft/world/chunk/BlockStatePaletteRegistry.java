@@ -22,6 +22,11 @@ public class BlockStatePaletteRegistry implements IBlockStatePalette
         return iblockstate == null ? Blocks.AIR.getDefaultState() : iblockstate;
     }
 
+    public void read(PacketBuffer buf)
+    {
+        buf.readVarIntFromBuffer();
+    }
+
     public void write(PacketBuffer buf)
     {
         buf.writeVarIntToBuffer(0);

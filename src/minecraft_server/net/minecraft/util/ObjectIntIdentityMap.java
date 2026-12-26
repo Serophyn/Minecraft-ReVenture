@@ -30,7 +30,7 @@ public class ObjectIntIdentityMap<T> implements IObjectIntIterable<T>
 
         while (this.objectList.size() <= value)
         {
-            this.objectList.add((Object)null);
+            this.objectList.add(null);
         }
 
         this.objectList.set(value, key);

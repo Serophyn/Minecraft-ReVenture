@@ -49,14 +49,14 @@ public class DiscordPresence
 
         if (clientId.isEmpty())
         {
-            LOGGER.info("[Discord] No application ID set. Type /discordrpc <application id> in chat.");
+            LOGGER.info("[Discord] No application ID set.");
             return;
         }
 
         startWorker();
     }
 
-    /** Called by /discordrpc: switches to a new application ID right away. */
+    /** switches to a new application ID right away. */
     public static void restart(String applicationId)
     {
         clientId = applicationId.trim();

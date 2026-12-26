@@ -388,6 +388,11 @@ public class BlockPos extends Vec3i
             return this;
         }
 
+        public BlockPos.MutableBlockPos func_189535_a(Entity p_189535_1_)
+        {
+            return this.func_189532_c(p_189535_1_.posX, p_189535_1_.posY, p_189535_1_.posZ);
+        }
+
         public BlockPos.MutableBlockPos func_189532_c(double p_189532_1_, double p_189532_3_, double p_189532_5_)
         {
             return this.set(MathHelper.floor_double(p_189532_1_), MathHelper.floor_double(p_189532_3_), MathHelper.floor_double(p_189532_5_));
@@ -439,6 +444,11 @@ public class BlockPos extends Vec3i
             return retain(MathHelper.floor_double(xIn), MathHelper.floor_double(yIn), MathHelper.floor_double(zIn));
         }
 
+        public static BlockPos.PooledMutableBlockPos retain(Vec3i vec)
+        {
+            return retain(vec.getX(), vec.getY(), vec.getZ());
+        }
+
         public static BlockPos.PooledMutableBlockPos retain(int xIn, int yIn, int zIn)
         {
             synchronized (POOL)
@@ -481,6 +491,11 @@ public class BlockPos extends Vec3i
             }
 
             return (BlockPos.PooledMutableBlockPos)super.set(xIn, yIn, zIn);
+        }
+
+        public BlockPos.PooledMutableBlockPos func_189535_a(Entity p_189535_1_)
+        {
+            return (BlockPos.PooledMutableBlockPos)super.func_189535_a(p_189535_1_);
         }
 
         public BlockPos.PooledMutableBlockPos func_189532_c(double p_189532_1_, double p_189532_3_, double p_189532_5_)

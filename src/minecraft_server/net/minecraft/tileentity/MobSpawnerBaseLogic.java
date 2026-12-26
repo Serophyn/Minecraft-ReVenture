@@ -264,6 +264,21 @@ public abstract class MobSpawnerBaseLogic
         }
     }
 
+    public Entity getCachedEntity()
+    {
+        if (this.cachedEntity == null)
+        {
+            this.cachedEntity = AnvilChunkLoader.readWorldEntity(this.randomEntity.getNbt(), this.getSpawnerWorld(), false);
+
+            if (this.randomEntity.getNbt().getSize() == 1 && this.randomEntity.getNbt().hasKey("id", 8) && this.cachedEntity instanceof EntityLiving)
+            {
+                ((EntityLiving)this.cachedEntity).onInitialSpawn(this.getSpawnerWorld().getDifficultyForLocation(new BlockPos(this.cachedEntity)), (IEntityLivingData)null);
+            }
+        }
+
+        return this.cachedEntity;
+    }
+
     /**
      * Sets the delay to minDelay if parameter given is 1, else return false.
      */
@@ -290,4 +305,14 @@ public abstract class MobSpawnerBaseLogic
     public abstract World getSpawnerWorld();
 
     public abstract BlockPos getSpawnerPosition();
+
+    public double getMobRotation()
+    {
+        return this.mobRotation;
+    }
+
+    public double getPrevMobRotation()
+    {
+        return this.prevMobRotation;
+    }
 }

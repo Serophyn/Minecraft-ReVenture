@@ -9,6 +9,7 @@ import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Blocks;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -29,7 +30,7 @@ public abstract class BlockRailBase extends Block
     public static boolean isRailBlock(IBlockState state)
     {
         Block block = state.getBlock();
-        return block == Blocks.RAIL || block == Blocks.GOLDEN_RAIL || block == Blocks.DETECTOR_RAIL || block == Blocks.ACTIVATOR_RAIL;
+        return block == Blocks.RAIL || block == Blocks.GOLDEN_RAIL || block == Blocks.COPPER_RAIL || block == Blocks.DETECTOR_RAIL || block == Blocks.ACTIVATOR_RAIL;
     }
 
     protected BlockRailBase(boolean isPowered)
@@ -135,6 +136,11 @@ public abstract class BlockRailBase extends Block
     public EnumPushReaction getMobilityFlag(IBlockState state)
     {
         return EnumPushReaction.NORMAL;
+    }
+
+    public BlockRenderLayer getBlockLayer()
+    {
+        return BlockRenderLayer.CUTOUT;
     }
 
     public void breakBlock(World worldIn, BlockPos pos, IBlockState state)

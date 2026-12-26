@@ -643,7 +643,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
     private void createDisplay() throws LWJGLException
     {
         Display.setResizable(true);
-        Display.setTitle("Minecraft: ReVenture 0.1");
+        Display.setTitle("Minecraft: ReVenture 1.1");
 
         try
         {
@@ -1139,6 +1139,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         }
 
         this.mcProfiler.endSection();
+        net.minecraft.client.controller.ControllerSupport.onFrame(this);
         long l = System.nanoTime();
         this.mcProfiler.startSection("tick");
 
@@ -1268,7 +1269,9 @@ public class Minecraft implements IThreadListener, ISnooperInfo
 
     public int getLimitFramerate()
     {
-        return this.theWorld == null && this.currentScreen != null ? 30 : this.gameSettings.limitFramerate;
+        /* Menus are capped low to save power, but a controller moves the cursor once per frame, so it needs more */
+        int menuLimit = net.minecraft.client.controller.ControllerSupport.isUsingController() ? 120 : 30;
+        return this.theWorld == null && this.currentScreen != null ? menuLimit : this.gameSettings.limitFramerate;
     }
 
     public boolean isFramerateLimitBelowMax()
@@ -3481,6 +3484,8 @@ public class Minecraft implements IThreadListener, ISnooperInfo
 
     public boolean func_189648_am()
     {
-        return this.thePlayer != null && this.thePlayer.hasReducedDebug() || this.gameSettings.reducedDebugInfo;
+        /* The reducedDebugInfo game rule doesn't apply in Creative or Spectator; the player's own option still does */
+        boolean hiddenByRule = this.thePlayer != null && this.thePlayer.hasReducedDebug() && !this.thePlayer.isCreative() && !this.thePlayer.isSpectator();
+        return hiddenByRule || this.gameSettings.reducedDebugInfo;
     }
 }

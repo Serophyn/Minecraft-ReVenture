@@ -1,6 +1,7 @@
 package net.minecraft.network.play.client;
 
 import java.io.IOException;
+import net.minecraft.entity.Entity;
 import net.minecraft.network.Packet;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.INetHandlerPlayServer;
@@ -10,6 +11,22 @@ public class CPacketEntityAction implements Packet<INetHandlerPlayServer>
     private int entityID;
     private CPacketEntityAction.Action action;
     private int auxData;
+
+    public CPacketEntityAction()
+    {
+    }
+
+    public CPacketEntityAction(Entity entityIn, CPacketEntityAction.Action actionIn)
+    {
+        this(entityIn, actionIn, 0);
+    }
+
+    public CPacketEntityAction(Entity entityIn, CPacketEntityAction.Action actionIn, int auxDataIn)
+    {
+        this.entityID = entityIn.getEntityId();
+        this.action = actionIn;
+        this.auxData = auxDataIn;
+    }
 
     /**
      * Reads the raw packet data from the data stream.

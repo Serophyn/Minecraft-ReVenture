@@ -35,9 +35,20 @@ public enum HorseArmorType
         return this.ordinal();
     }
 
+    public String getHash()
+    {
+        return this.hash;
+    }
+
     public int getProtection()
     {
         return this.protection;
+    }
+
+    @Nullable
+    public String getTextureName()
+    {
+        return this.textureName;
     }
 
     public static HorseArmorType getByOrdinal(int ordinal)

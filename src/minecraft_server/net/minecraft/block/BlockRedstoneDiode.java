@@ -6,6 +6,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -72,6 +73,11 @@ public abstract class BlockRedstoneDiode extends BlockHorizontal
                 }
             }
         }
+    }
+
+    public boolean shouldSideBeRendered(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side)
+    {
+        return side.getAxis() != EnumFacing.Axis.Y;
     }
 
     protected boolean isPowered(IBlockState state)
@@ -280,5 +286,10 @@ public abstract class BlockRedstoneDiode extends BlockHorizontal
     public boolean isAssociatedBlock(Block other)
     {
         return this.isSameDiode(other.getDefaultState());
+    }
+
+    public BlockRenderLayer getBlockLayer()
+    {
+        return BlockRenderLayer.CUTOUT;
     }
 }

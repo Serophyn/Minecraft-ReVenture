@@ -167,7 +167,7 @@ public class GuiOrthoCamera extends GuiScreen
 
         if (this.held != null)
         {
-            if (Mouse.isButtonDown(0))
+            if (net.minecraft.client.controller.ControllerSupport.isButtonDown(0))
             {
                 this.apply(this.held.id, seconds);
             }
@@ -190,7 +190,7 @@ public class GuiOrthoCamera extends GuiScreen
     public void handleMouseInput() throws IOException
     {
         super.handleMouseInput();
-        int scroll = Mouse.getEventDWheel();
+        int scroll = net.minecraft.client.controller.ControllerSupport.getEventDWheel();
 
         if (scroll != 0)
         {
@@ -224,7 +224,7 @@ public class GuiOrthoCamera extends GuiScreen
     }
 
     /** Looks like the sliders in the options menu. 0 is level with the ground, 90 is straight down. */
-    private static class TiltSlider extends GuiButton
+    private static class TiltSlider extends GuiButton implements net.minecraft.client.controller.ControllerSlider
     {
         private boolean dragging;
 
@@ -245,6 +245,14 @@ public class GuiOrthoCamera extends GuiScreen
             float pitch = Math.max(0.0F, Math.min(1.0F, position)) * 90.0F;
             // snap to the true isometric angle when close to it
             OrthoCamera.pitch = Math.abs(pitch - OrthoCamera.DEFAULT_PITCH) < 2.0F ? OrthoCamera.DEFAULT_PITCH : pitch;
+            this.updateLabel();
+        }
+
+        public void controllerStep(Minecraft mc, int notches)
+        {
+            float pitch = Math.max(0.0F, Math.min(90.0F, Math.round(OrthoCamera.pitch) + notches));
+            // stop on the true isometric angle on the way past
+            OrthoCamera.pitch = Math.abs(pitch - OrthoCamera.DEFAULT_PITCH) < 0.5F ? OrthoCamera.DEFAULT_PITCH : pitch;
             this.updateLabel();
         }
 
@@ -273,6 +281,11 @@ public class GuiOrthoCamera extends GuiScreen
         {
             if (super.mousePressed(mc, mouseX, mouseY))
             {
+                if (net.minecraft.client.controller.ControllerSupport.grabSlider(this))
+                {
+                    return true;
+                }
+
                 this.dragging = true;
                 this.setFromMouse(mouseX);
                 return true;
