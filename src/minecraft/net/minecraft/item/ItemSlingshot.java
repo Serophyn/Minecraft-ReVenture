@@ -37,7 +37,22 @@ public class ItemSlingshot extends Item
                 }
 
                 ItemStack active = entityIn.getActiveItemStack();
+                float pulled = net.minecraft.client.vr.VRGestures.pullOf(entityIn);
+
+                if (pulled >= 0.0F && active == stack)
+                {
+                    return pulled;
+                }
+
                 return active != null && active.getItem() instanceof ItemSlingshot ? (float)(stack.getMaxItemUseDuration() - entityIn.getItemInUseCount()) / (float)ItemSlingshot.FULL_CHARGE_TICKS : 0.0F;
+            }
+        });
+
+        this.addPropertyOverride(new ResourceLocation("vr"), new IItemPropertyGetter()
+        {
+            public float apply(ItemStack stack, @Nullable World worldIn, @Nullable EntityLivingBase entityIn)
+            {
+                return net.minecraft.client.vr.HeldItemPose.inHand ? 1.0F : 0.0F;
             }
         });
 
@@ -83,12 +98,21 @@ public class ItemSlingshot extends Item
         ItemStack ammo = player.getHeldItemOffhand();
         int charge = this.getMaxItemUseDuration(stack) - timeLeft;
 
-        if (ammo == null || charge < MIN_CHARGE_TICKS)
+        float draw = player.vrDraw;
+        player.vrDraw = -1.0F;
+
+        if (ammo == null || charge < MIN_CHARGE_TICKS || draw >= 0.0F && draw < 0.1F)
         {
             return;
         }
 
         float power = Math.min(1.0F, (float)charge / (float)FULL_CHARGE_TICKS);
+
+        /* In a headset only the length of the pull counts */
+        if (draw >= 0.0F)
+        {
+            power = draw;
+        }
 
         if (!worldIn.isRemote)
         {

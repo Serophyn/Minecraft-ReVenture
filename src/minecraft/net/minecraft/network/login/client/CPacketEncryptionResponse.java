@@ -24,6 +24,23 @@ public class CPacketEncryptionResponse implements Packet<INetHandlerLoginServer>
         this.verifyTokenEncrypted = CryptManager.encryptData(key, verifyToken);
     }
 
+    /** For offline-mode servers: a public key and a signature, sent as they are. */
+    public CPacketEncryptionResponse(byte[] publicKey, byte[] signature)
+    {
+        this.secretKeyEncrypted = publicKey;
+        this.verifyTokenEncrypted = signature;
+    }
+
+    public byte[] getRawKey()
+    {
+        return this.secretKeyEncrypted;
+    }
+
+    public byte[] getRawToken()
+    {
+        return this.verifyTokenEncrypted;
+    }
+
     /**
      * Reads the raw packet data from the data stream.
      */

@@ -17,7 +17,8 @@ public class ScaledResolution
         this.scaledHeight = minecraftClient.displayHeight;
         this.scaleFactor = 1;
         boolean flag = minecraftClient.isUnicode();
-        int i = minecraftClient.gameSettings.guiScale;
+        /* A headset always uses the largest of the set scales, so text can be read */
+        int i = net.minecraft.client.vr.VR.isActive() ? 4 : minecraftClient.gameSettings.guiScale;
 
         if (i == 0)
         {

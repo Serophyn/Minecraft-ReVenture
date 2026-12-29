@@ -48,6 +48,10 @@ public class VoiceClient
 
     private static volatile boolean running;
     private static volatile boolean talking;
+    /* Open mic: whether it may send now, and until when the last sound keeps it sending */
+    private static volatile boolean open;
+    private static volatile long heardUntil;
+    private static boolean muted;
     private static volatile TargetDataLine micLine;
     private static Minecraft mc;
 
@@ -68,7 +72,23 @@ public class VoiceClient
             stop();
         }
 
-        talking = want && minecraft.currentScreen == null && minecraft.gameSettings.keyBindVoice.isKeyDown() && hasListeners(minecraft);
+        boolean openMic = minecraft.gameSettings.voiceOpenMic;
+        boolean heard = want && hasListeners(minecraft);
+
+        /* With an open mic the talk key mutes and unmutes instead */
+        while (minecraft.gameSettings.keyBindVoice.isPressed())
+        {
+            if (openMic && want)
+            {
+                muted = !muted;
+                net.minecraft.client.vr.QuickHands.popup(muted ? "Mic muted" : "Mic on");
+            }
+        }
+
+        /* Menus don't cut an open mic off */
+        open = heard && openMic && !muted;
+        talking = openMic ? open && System.currentTimeMillis() < heardUntil
+                : heard && minecraft.currentScreen == null && minecraft.gameSettings.keyBindVoice.isKeyDown();
     }
 
     /** In singleplayer nobody can hear you, so don't bother recording. */
@@ -106,6 +126,7 @@ public class VoiceClient
     {
         running = false;
         talking = false;
+        open = false;
         SPEAKERS.clear();
         TargetDataLine line = micLine;
 
@@ -217,7 +238,13 @@ public class VoiceClient
                         break;
                     }
 
-                    if (talking && mc.thePlayer != null)
+                    if (open && loudness(pcm) > threshold(mc.gameSettings.voiceThreshold))
+                    {
+                        /* Carries on for half a second so word endings aren't clipped */
+                        heardUntil = System.currentTimeMillis() + 500L;
+                    }
+
+                    if ((talking || open && System.currentTimeMillis() < heardUntil) && mc.thePlayer != null)
                     {
                         send(pcm);
                     }
@@ -230,6 +257,29 @@ public class VoiceClient
                 micLine = null;
             }
         }
+    }
+
+    /* Average sample size below this is background noise; the slider runs from very keen to shouting only */
+    private static int threshold(float slider)
+    {
+        return 50 + (int)(slider * 1950.0F);
+    }
+
+    public static boolean isTalking()
+    {
+        return running && talking;
+    }
+
+    private static int loudness(byte[] pcm)
+    {
+        int total = 0;
+
+        for (int i = 0; i < FRAME_SAMPLES; ++i)
+        {
+            total += Math.abs((short)((pcm[i * 2] & 255) | (pcm[i * 2 + 1] << 8)));
+        }
+
+        return total / FRAME_SAMPLES;
     }
 
     private static void send(byte[] pcm)
@@ -295,6 +345,9 @@ public class VoiceClient
         SourceDataLine line = null;
         byte[] out = new byte[FRAME_BYTES];
         int[] mix = new int[FRAME_SAMPLES];
+        byte[] silence = new byte[FRAME_BYTES];
+        /* Frames of silence still owed after the last voice, enough to fill the whole buffer */
+        int tail = 0;
 
         while (running)
         {
@@ -318,6 +371,22 @@ public class VoiceClient
 
             if (!any)
             {
+                /*
+                 * A line left to run dry can keep repeating what it last held. So follow the voice with silence,
+                 * only once the buffer is nearly empty so short network gaps add no delay, then stop it.
+                 */
+                if (line != null && tail > 0 && line.available() >= line.getBufferSize() - FRAME_BYTES * 2)
+                {
+                    line.write(silence, 0, FRAME_BYTES);
+
+                    if (--tail == 0)
+                    {
+                        line.drain();
+                        line.stop();
+                        line.flush();
+                    }
+                }
+
                 sleep(4L);
                 continue;
             }
@@ -338,6 +407,12 @@ public class VoiceClient
                     out[i * 2 + 1] = (byte)(value >> 8);
                 }
 
+                if (!line.isRunning())
+                {
+                    line.start();
+                }
+
+                tail = 12;
                 line.write(out, 0, FRAME_BYTES); // blocks when full, which paces playback
             }
             catch (Exception e)
@@ -357,7 +432,7 @@ public class VoiceClient
 
     /* ---------------- HUD ---------------- */
 
-    private static final net.minecraft.util.ResourceLocation MIC_ICON = new net.minecraft.util.ResourceLocation("textures/gui/mic.png");
+    public static final net.minecraft.util.ResourceLocation MIC_ICON = new net.minecraft.util.ResourceLocation("textures/gui/mic.png");
     private static final net.minecraft.util.ResourceLocation SPEAKER_ICON = new net.minecraft.util.ResourceLocation("textures/gui/speaker.png");
 
     /** Both the HUD and the nametag need blending on, or the see-through parts of the icons come out black. */

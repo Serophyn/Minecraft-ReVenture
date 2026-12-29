@@ -17,6 +17,24 @@ import net.minecraft.world.World;
 public class EntityPainting extends EntityHanging
 {
     public EntityPainting.EnumArt art;
+    /* The name on the item, if it was renamed to pick this picture. Handed back when broken */
+    public String chosenName;
+
+    /** The picture a name asks for, ignoring capitals and spaces, or null. */
+    public static EntityPainting.EnumArt named(String name)
+    {
+        String wanted = name.replace(" ", "").replace("_", "");
+
+        for (EntityPainting.EnumArt picture : EntityPainting.EnumArt.values())
+        {
+            if (picture.title.equalsIgnoreCase(wanted))
+            {
+                return picture;
+            }
+        }
+
+        return null;
+    }
 
     public EntityPainting(World worldIn)
     {
@@ -69,6 +87,11 @@ public class EntityPainting extends EntityHanging
     public void writeEntityToNBT(NBTTagCompound compound)
     {
         compound.setString("Motive", this.art.title);
+
+        if (this.chosenName != null)
+        {
+            compound.setString("ChosenName", this.chosenName);
+        }
         super.writeEntityToNBT(compound);
     }
 
@@ -78,6 +101,7 @@ public class EntityPainting extends EntityHanging
     public void readEntityFromNBT(NBTTagCompound compound)
     {
         String s = compound.getString("Motive");
+        this.chosenName = compound.hasKey("ChosenName") ? compound.getString("ChosenName") : null;
 
         for (EntityPainting.EnumArt entitypainting$enumart : EntityPainting.EnumArt.values())
         {
@@ -124,7 +148,14 @@ public class EntityPainting extends EntityHanging
                 }
             }
 
-            this.entityDropItem(new ItemStack(Items.PAINTING), 0.0F);
+            ItemStack dropped = new ItemStack(Items.PAINTING);
+
+            if (this.chosenName != null)
+            {
+                dropped.setStackDisplayName(this.chosenName);
+            }
+
+            this.entityDropItem(dropped, 0.0F);
         }
     }
 

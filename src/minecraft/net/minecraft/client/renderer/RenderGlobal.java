@@ -910,10 +910,14 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
                         {
                             boolean flag1 = this.mc.getRenderViewEntity() instanceof EntityLivingBase ? ((EntityLivingBase)this.mc.getRenderViewEntity()).isPlayerSleeping() : false;
 
-                            if ((entity2 != this.mc.getRenderViewEntity() || this.mc.gameSettings.thirdPersonView != 0 || flag1 || OrthoCamera.enabled) && (entity2.posY < 0.0D || entity2.posY >= 256.0D || this.theWorld.isBlockLoaded(blockpos$pooledmutableblockpos.func_189535_a(entity2))))
+                            boolean ownBody = entity2 == this.mc.getRenderViewEntity() && this.mc.gameSettings.thirdPersonView == 0 && !flag1 && !OrthoCamera.enabled && net.minecraft.client.vr.VRSync.ownBody(entity2);
+
+                            if ((entity2 != this.mc.getRenderViewEntity() || this.mc.gameSettings.thirdPersonView != 0 || flag1 || OrthoCamera.enabled || ownBody) && (entity2.posY < 0.0D || entity2.posY >= 256.0D || this.theWorld.isBlockLoaded(blockpos$pooledmutableblockpos.func_189535_a(entity2))))
                             {
                                 ++this.countEntitiesRendered;
+                                net.minecraft.client.vr.VRSync.firstPerson = ownBody;
                                 this.renderManager.renderEntityStatic(entity2, partialTicks, false);
+                                net.minecraft.client.vr.VRSync.firstPerson = false;
 
                                 if (this.isOutlineActive(entity2, entity, camera))
                                 {

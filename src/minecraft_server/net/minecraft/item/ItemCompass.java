@@ -36,11 +36,20 @@ public class ItemCompass extends Item
 
                     double d0;
 
-                    if (worldIn.provider.isSurfaceWorld())
+                    boolean bound = stack.hasTagCompound() && stack.getTagCompound().hasKey("BedPos");
+
+                    /* A bound compass only works in its bed's dimension */
+                    if (bound ? worldIn.provider.getDimensionType().getId() == stack.getTagCompound().getInteger("BedDim") : worldIn.provider.isSurfaceWorld())
                     {
                         double d1 = flag ? (double)entity.rotationYaw : this.getFrameRotation((EntityItemFrame)entity);
                         d1 = d1 % 360.0D;
                         double d2 = this.getSpawnToAngle(worldIn, entity);
+
+                        if (bound)
+                        {
+                            BlockPos bed = BlockPos.fromLong(stack.getTagCompound().getLong("BedPos"));
+                            d2 = Math.atan2((double)bed.getZ() + 0.5D - entity.posZ, (double)bed.getX() + 0.5D - entity.posX);
+                        }
                         d0 = Math.PI - ((d1 - 90.0D) * 0.01745329238474369D - d2);
                     }
                     else

@@ -643,7 +643,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
     private void createDisplay() throws LWJGLException
     {
         Display.setResizable(true);
-        Display.setTitle("Minecraft: ReVenture 1.1");
+        Display.setTitle("Minecraft: ReVenture 1.3");
 
         try
         {
@@ -732,6 +732,12 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         }
 
         return false;
+    }
+
+    /** Used to draw each eye into its own buffer in VR. */
+    public void setFramebuffer(Framebuffer framebuffer)
+    {
+        this.framebufferMc = framebuffer;
     }
 
     public Framebuffer getFramebuffer()
@@ -1003,6 +1009,12 @@ public class Minecraft implements IThreadListener, ISnooperInfo
      */
     public void displayGuiScreen(@Nullable GuiScreen guiScreenIn)
     {
+        /* Quick Hands uses some menus without showing them */
+        if (net.minecraft.client.vr.QuickHands.capture(this, guiScreenIn))
+        {
+            return;
+        }
+
         if (this.currentScreen != null)
         {
             this.currentScreen.onGuiClosed();
@@ -1190,10 +1202,13 @@ public class Minecraft implements IThreadListener, ISnooperInfo
 
         this.guiAchievement.updateAchievementWindow();
         net.minecraft.client.renderer.ScreenGamma.apply(this.gameSettings.screenGamma, this.displayWidth, this.displayHeight);
+        net.minecraft.client.vr.VR.endFrame(this.timer.renderPartialTicks);
         this.framebufferMc.unbindFramebuffer();
         GlStateManager.popMatrix();
         GlStateManager.pushMatrix();
-        this.framebufferMc.framebufferRender(this.displayWidth, this.displayHeight);
+        /* The window keeps its own size even when the game draws at the headset's UI size */
+        boolean headset = net.minecraft.client.vr.VR.isActive();
+        this.framebufferMc.framebufferRender(headset ? Display.getWidth() : this.displayWidth, headset ? Display.getHeight() : this.displayHeight);
         GlStateManager.popMatrix();
         GlStateManager.pushMatrix();
         this.entityRenderer.renderStreamIndicator(this.timer.renderPartialTicks);
@@ -1241,8 +1256,21 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         this.checkWindowResize();
     }
 
+    /* In a headset the menus and HUD are drawn at this size whatever the window is, which fits GUI scale 4 */
+    private static final int VR_UI_WIDTH = 1280, VR_UI_HEIGHT = 960;
+
     protected void checkWindowResize()
     {
+        if (net.minecraft.client.vr.VR.isActive())
+        {
+            if (this.displayWidth != VR_UI_WIDTH || this.displayHeight != VR_UI_HEIGHT)
+            {
+                this.resize(VR_UI_WIDTH, VR_UI_HEIGHT);
+            }
+
+            return;
+        }
+
         if (!this.fullscreen && Display.wasResized())
         {
             int i = this.displayWidth;
@@ -1269,6 +1297,11 @@ public class Minecraft implements IThreadListener, ISnooperInfo
 
     public int getLimitFramerate()
     {
+        if (net.minecraft.client.vr.VR.isActive())
+        {
+            return (int)GameSettings.Options.FRAMERATE_LIMIT.getValueMax(); // SteamVR paces the frames
+        }
+
         /* Menus are capped low to save power, but a controller moves the cursor once per frame, so it needs more */
         int menuLimit = net.minecraft.client.controller.ControllerSupport.isUsingController() ? 120 : 30;
         return this.theWorld == null && this.currentScreen != null ? menuLimit : this.gameSettings.limitFramerate;
@@ -1521,6 +1554,11 @@ public class Minecraft implements IThreadListener, ISnooperInfo
 
     private void sendClickBlockToController(boolean leftClick)
     {
+        if (!leftClick && net.minecraft.client.vr.VRGestures.mining())
+        {
+            return;
+        }
+
         if (!leftClick)
         {
             this.leftClickCounter = 0;
@@ -1613,6 +1651,22 @@ public class Minecraft implements IThreadListener, ISnooperInfo
         {
             this.rightClickDelayTimer = 4;
 
+            if (net.minecraft.client.vr.QuickHands.use(this))
+            {
+                return;
+            }
+
+            /* Doors, levers and the like wait for your hand */
+            if (net.minecraft.client.vr.QuickHands.noClick(this))
+            {
+                return;
+            }
+
+            if (net.minecraft.client.vr.VRGestures.leaveToHands(this))
+            {
+                return;
+            }
+
             if (!this.thePlayer.isRowingBoat())
             {
                 for (EnumHand enumhand : hands)
@@ -1672,7 +1726,9 @@ public class Minecraft implements IThreadListener, ISnooperInfo
 
                     ItemStack itemstack1 = this.thePlayer.getHeldItem(enumhand);
 
-                    if (itemstack1 != null && this.playerController.processRightClick(this.thePlayer, this.theWorld, itemstack1, enumhand) == EnumActionResult.SUCCESS)
+                    if (itemstack1 != null && !net.minecraft.client.vr.VRGestures.handWorked(itemstack1)
+                            && !(this.thePlayer.getHeldItemMainhand() != null && this.thePlayer.getHeldItemMainhand().getItemUseAction() == net.minecraft.item.EnumAction.BOW
+                            && net.minecraft.client.vr.VRGestures.handWorked(this.thePlayer.getHeldItemMainhand())) && this.playerController.processRightClick(this.thePlayer, this.theWorld, itemstack1, enumhand) == EnumActionResult.SUCCESS)
                     {
                         this.entityRenderer.itemRenderer.resetEquippedProgress(enumhand);
                         return;
@@ -1749,8 +1805,9 @@ public class Minecraft implements IThreadListener, ISnooperInfo
      */
     private void resize(int width, int height)
     {
-        this.displayWidth = Math.max(1, width);
-        this.displayHeight = Math.max(1, height);
+        boolean headset = net.minecraft.client.vr.VR.isActive();
+        this.displayWidth = headset ? VR_UI_WIDTH : Math.max(1, width);
+        this.displayHeight = headset ? VR_UI_HEIGHT : Math.max(1, height);
 
         if (this.currentScreen != null)
         {
@@ -1788,6 +1845,9 @@ public class Minecraft implements IThreadListener, ISnooperInfo
     	DiscordPresence.tick(this, this.session);
     	DynamicLights.tick(this);
     	Freecam.tick(this);
+    	net.minecraft.client.CampfireSmoke.tick(this);
+    	net.minecraft.client.vr.VRGestures.tick(this);
+    	net.minecraft.client.vr.QuickHands.tick(this);
 
         if (this.rightClickDelayTimer > 0)
         {
@@ -2296,7 +2356,7 @@ public class Minecraft implements IThreadListener, ISnooperInfo
 
         if (this.thePlayer.isHandActive())
         {
-            if (!this.gameSettings.keyBindUseItem.isKeyDown() && !this.isOffhandUseDown())
+            if (!this.gameSettings.keyBindUseItem.isKeyDown() && !this.isOffhandUseDown() && !net.minecraft.client.vr.VRGestures.holding())
             {
                 this.playerController.onStoppedUsingItem(this.thePlayer);
             }

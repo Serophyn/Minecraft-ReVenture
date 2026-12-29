@@ -73,6 +73,8 @@ public class OldCombat
         buf.writeBoolean(rules.getBoolean("hideNametags"));
         buf.writeBoolean(rules.getBoolean("enchantedAppleRecipe"));
         player.connection.sendPacket(new SPacketCustomPayload(CHANNEL, buf));
+        /* Tells a headset this server lets you crawl */
+        player.connection.sendPacket(new SPacketCustomPayload("MC|VRCrawl", new PacketBuffer(Unpooled.buffer())));
     }
 
     public static void syncAll(MinecraftServer server)

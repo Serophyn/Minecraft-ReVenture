@@ -1,16 +1,27 @@
 package net.minecraft.server.network;
 
 import com.google.common.base.Charsets;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.exceptions.AuthenticationUnavailableException;
+import com.mojang.authlib.properties.Property;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.util.concurrent.GenericFutureListener;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.math.BigInteger;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.security.PrivateKey;
 import java.util.Arrays;
 import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.crypto.SecretKey;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -25,6 +36,7 @@ import net.minecraft.network.login.server.SPacketLoginSuccess;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.CryptManager;
 import net.minecraft.util.ITickable;
+import net.minecraft.util.OfflineKey;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import org.apache.commons.lang3.Validate;
@@ -36,7 +48,11 @@ public class NetHandlerLoginServer implements INetHandlerLoginServer, ITickable
     private static final AtomicInteger AUTHENTICATOR_THREAD_ID = new AtomicInteger(0);
     private static final Logger LOGGER = LogManager.getLogger();
     private static final Random RANDOM = new Random();
+    /* Skins looked up for offline mode, kept a while so rejoining doesn't trip Mojang's rate limit */
+    private static final ConcurrentHashMap<String, Property> SKINS = new ConcurrentHashMap<String, Property>();
+    private static final ConcurrentHashMap<String, Long> SKIN_TIMES = new ConcurrentHashMap<String, Long>();
     private final byte[] verifyToken = new byte[4];
+    private final byte[] keyChallenge = new byte[32];
     private final MinecraftServer server;
     public final NetworkManager networkManager;
     private NetHandlerLoginServer.LoginState currentLoginState = NetHandlerLoginServer.LoginState.HELLO;
@@ -163,15 +179,156 @@ public class NetHandlerLoginServer implements INetHandlerLoginServer, ITickable
             this.currentLoginState = NetHandlerLoginServer.LoginState.KEY;
             this.networkManager.sendPacket(new SPacketEncryptionRequest("", this.server.getKeyPair().getPublic(), this.verifyToken));
         }
-        else
+        else if (this.networkManager.isLocalChannel())
         {
             this.currentLoginState = NetHandlerLoginServer.LoginState.READY_TO_ACCEPT;
+        }
+        else
+        {
+            /* Offline mode: make the player prove the name is theirs before going any further */
+            this.currentLoginState = NetHandlerLoginServer.LoginState.KEY;
+            RANDOM.nextBytes(this.keyChallenge);
+            this.networkManager.sendPacket(new SPacketEncryptionRequest(OfflineKey.REQUEST, this.server.getKeyPair().getPublic(), this.keyChallenge));
+        }
+    }
+
+    private void checkIdentity(CPacketEncryptionResponse packetIn)
+    {
+        String name = this.loginGameProfile.getName();
+
+        if (!name.matches("[A-Za-z0-9_]{1,16}"))
+        {
+            this.closeConnection("Usernames can only use letters, numbers and _ (16 at most)");
+            return;
+        }
+
+        if (!OfflineKey.verify(packetIn.getRawKey(), packetIn.getRawToken(), this.server.getKeyPair().getPublic(), this.keyChallenge))
+        {
+            this.closeConnection("Couldn\'t check your identity. Make sure your ReVenture is up to date.");
+            return;
+        }
+
+        try
+        {
+            if (!OfflineKey.claim(new File("offline_keys.properties"), name, packetIn.getRawKey()))
+            {
+                LOGGER.warn("Refused {} from {}: that name belongs to a different key", new Object[] {name, this.networkManager.getRemoteAddress()});
+                this.closeConnection("That name belongs to someone else. If it is yours, ask the server owner to reset it.");
+                return;
+            }
+        }
+        catch (IOException e)
+        {
+            LOGGER.error("Couldn\'t use offline_keys.properties", e);
+            this.closeConnection("The server couldn\'t check your name. Tell the owner to look at the console.");
+            return;
+        }
+
+        this.lookUpSkin();
+    }
+
+    private void lookUpSkin()
+    {
+        this.currentLoginState = NetHandlerLoginServer.LoginState.AUTHENTICATING;
+        (new Thread("Skin lookup #" + AUTHENTICATOR_THREAD_ID.incrementAndGet())
+        {
+            public void run()
+            {
+                GameProfile profile = NetHandlerLoginServer.this.getOfflineProfile(NetHandlerLoginServer.this.loginGameProfile);
+                NetHandlerLoginServer.addSkin(profile);
+                LOGGER.info("UUID of player {} is {}", new Object[] {profile.getName(), profile.getId()});
+                NetHandlerLoginServer.this.loginGameProfile = profile;
+                NetHandlerLoginServer.this.currentLoginState = NetHandlerLoginServer.LoginState.READY_TO_ACCEPT;
+            }
+        }).start();
+    }
+
+    /** Gives an offline profile the skin of the Minecraft account with the same name, if there is one. */
+    private static void addSkin(GameProfile profile)
+    {
+        String name = profile.getName();
+
+        if (!name.matches("[A-Za-z0-9_]{1,16}"))
+        {
+            return;
+        }
+
+        String key = name.toLowerCase(java.util.Locale.ROOT);
+        Long fetched = SKIN_TIMES.get(key);
+        Property skin = SKINS.get(key);
+
+        if (skin == null || fetched == null || System.currentTimeMillis() - fetched.longValue() > 600000L)
+        {
+            try
+            {
+                JsonObject account = getJson("https://api.mojang.com/users/profiles/minecraft/" + name);
+
+                if (account != null)
+                {
+                    JsonObject session = getJson("https://sessionserver.mojang.com/session/minecraft/profile/" + account.get("id").getAsString() + "?unsigned=false");
+
+                    if (session != null)
+                    {
+                        for (JsonElement element : session.getAsJsonArray("properties"))
+                        {
+                            JsonObject property = element.getAsJsonObject();
+
+                            if ("textures".equals(property.get("name").getAsString()))
+                            {
+                                skin = new Property("textures", property.get("value").getAsString(), property.has("signature") ? property.get("signature").getAsString() : null);
+                                SKINS.put(key, skin);
+                                SKIN_TIMES.put(key, Long.valueOf(System.currentTimeMillis()));
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                LOGGER.warn("Couldn\'t fetch the skin for {}: {}", new Object[] {name, e.toString()});
+            }
+        }
+
+        if (skin != null)
+        {
+            profile.getProperties().put("textures", skin);
+        }
+    }
+
+    /** Null when Mojang has nothing for the request. */
+    private static JsonObject getJson(String address) throws java.io.IOException
+    {
+        HttpURLConnection connection = (HttpURLConnection)(new URL(address)).openConnection();
+        connection.setConnectTimeout(4000);
+        connection.setReadTimeout(4000);
+
+        if (connection.getResponseCode() != 200)
+        {
+            return null;
+        }
+
+        Reader reader = new InputStreamReader(connection.getInputStream(), "UTF-8");
+
+        try
+        {
+            return (new JsonParser()).parse(reader).getAsJsonObject();
+        }
+        finally
+        {
+            reader.close();
         }
     }
 
     public void processEncryptionResponse(CPacketEncryptionResponse packetIn)
     {
         Validate.validState(this.currentLoginState == NetHandlerLoginServer.LoginState.KEY, "Unexpected key packet", new Object[0]);
+
+        if (!this.server.isServerInOnlineMode())
+        {
+            this.checkIdentity(packetIn);
+            return;
+        }
+
         PrivateKey privatekey = this.server.getKeyPair().getPrivate();
 
         if (!Arrays.equals(this.verifyToken, packetIn.getVerifyToken(privatekey)))

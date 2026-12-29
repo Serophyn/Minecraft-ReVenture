@@ -272,6 +272,8 @@ public class Blocks
     public static final Block BUSH;
     public static final Block COPPER_ORE;
     public static final Block RUBY_ORE;
+    public static final Block COPPER_BLOCK;
+    public static final Block RUBY_BLOCK;
     public static final Block LANTERN;
     public static final Block CAMPFIRE;
 
@@ -531,6 +533,8 @@ public class Blocks
             BUSH = getRegisteredBlock("bush");
             COPPER_ORE = getRegisteredBlock("copper_ore");
             RUBY_ORE = getRegisteredBlock("ruby_ore");
+            COPPER_BLOCK = getRegisteredBlock("copper_block");
+            RUBY_BLOCK = getRegisteredBlock("ruby_block");
             LANTERN = getRegisteredBlock("lantern");
             CAMPFIRE = getRegisteredBlock("campfire");
             CACHE.clear();

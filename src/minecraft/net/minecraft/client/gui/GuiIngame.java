@@ -149,7 +149,7 @@ public class GuiIngame extends Gui
         this.mc.entityRenderer.setupOverlayRendering();
         GlStateManager.enableBlend();
 
-        if (Minecraft.isFancyGraphicsEnabled())
+        if (Minecraft.isFancyGraphicsEnabled() && !net.minecraft.client.vr.VR.isActive())
         {
             this.renderVignette(this.mc.thePlayer.getBrightness(partialTicks), scaledresolution);
         }
@@ -190,13 +190,21 @@ public class GuiIngame extends Gui
         }
         else
         {
-            this.renderHotbar(scaledresolution, partialTicks);
+            /* In VR the hotbar is strapped to the left arm instead */
+            if (!net.minecraft.client.vr.VR.hotbarOnArm())
+            {
+                this.renderHotbar(scaledresolution, partialTicks);
+            }
         }
 
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         this.mc.getTextureManager().bindTexture(ICONS);
         GlStateManager.enableBlend();
-        this.renderAttackIndicator(partialTicks, scaledresolution);
+        /* In VR the crosshair sits at the end of the pointer */
+        if (!net.minecraft.client.vr.VR.isActive())
+        {
+            this.renderAttackIndicator(partialTicks, scaledresolution);
+        }
         GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         this.mc.mcProfiler.startSection("bossHealth");
         this.overlayBoss.renderBossHealth();
@@ -204,7 +212,7 @@ public class GuiIngame extends Gui
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         this.mc.getTextureManager().bindTexture(ICONS);
 
-        if (this.mc.playerController.shouldDrawHUD())
+        if (this.mc.playerController.shouldDrawHUD() && !net.minecraft.client.vr.VR.hotbarOnArm())
         {
             this.renderPlayerStats(scaledresolution);
         }
@@ -239,7 +247,7 @@ public class GuiIngame extends Gui
         {
             this.renderHorseJumpBar(scaledresolution, k1);
         }
-        else if (this.mc.playerController.gameIsSurvivalOrAdventure())
+        else if (this.mc.playerController.gameIsSurvivalOrAdventure() && !net.minecraft.client.vr.VR.hotbarOnArm())
         {
             this.renderExpBar(scaledresolution, k1);
         }
@@ -511,6 +519,27 @@ public class GuiIngame extends Gui
                     this.mc.getTextureManager().bindTexture(GuiContainer.INVENTORY_BACKGROUND);
                 }
             }
+        }
+    }
+
+    /** Draws only the hotbar, for VR to put on the arm. */
+    public void renderArmHotbar(ScaledResolution sr, float partialTicks)
+    {
+        this.renderHotbar(sr, partialTicks);
+
+        if (this.mc.playerController.shouldDrawHUD())
+        {
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            this.mc.getTextureManager().bindTexture(ICONS);
+            GlStateManager.enableBlend();
+            this.renderPlayerStats(sr);
+        }
+
+        if (this.mc.playerController.gameIsSurvivalOrAdventure())
+        {
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            this.renderExpBar(sr, sr.getScaledWidth() / 2 - 91);
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         }
     }
 

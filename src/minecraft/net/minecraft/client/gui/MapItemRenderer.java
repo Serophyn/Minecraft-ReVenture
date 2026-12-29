@@ -1,5 +1,6 @@
 package net.minecraft.client.gui;
 
+import net.minecraft.client.Minecraft;
 import com.google.common.collect.Maps;
 import java.util.Map;
 import net.minecraft.block.material.MapColor;
@@ -129,11 +130,11 @@ public class MapItemRenderer
 
             for (Vec4b vec4b : this.mapData.mapDecorations.values())
             {
-                if (!noOverlayRendering || vec4b.getType() == 1)
+                if (!noOverlayRendering || vec4b.getType() == 1 || vec4b.getType() == 15)
                 {
                     GlStateManager.pushMatrix();
                     GlStateManager.translate(0.0F + (float)vec4b.getX() / 2.0F + 64.0F, 0.0F + (float)vec4b.getY() / 2.0F + 64.0F, -0.02F);
-                    GlStateManager.rotate((float)(vec4b.getRotation() * 360) / 16.0F, 0.0F, 0.0F, 1.0F);
+                    GlStateManager.rotate(vec4b.getType() == 15 ? 0.0F : (float)(vec4b.getRotation() * 360) / 16.0F, 0.0F, 0.0F, 1.0F);
                     GlStateManager.scale(4.0F, 4.0F, 3.0F);
                     GlStateManager.translate(-0.125F, 0.125F, 0.0F);
                     byte b0 = vec4b.getType();
@@ -141,6 +142,19 @@ public class MapItemRenderer
                     float f2 = (float)(b0 / 4 + 0) / 4.0F;
                     float f3 = (float)(b0 % 4 + 1) / 4.0F;
                     float f4 = (float)(b0 / 4 + 1) / 4.0F;
+                    ResourceLocation iconSheet = null;
+
+                    if (b0 == 15)
+                    {
+                        /* Banner icons live in their own strip, one per colour, flipped to stand upright */
+                        iconSheet = new ResourceLocation("textures/map/banner_markers.png");
+                        f1 = (float)(vec4b.getRotation() & 15) / 16.0F;
+                        f3 = f1 + 0.0625F;
+                        f2 = 1.0F;
+                        f4 = 0.0F;
+                        Minecraft.getMinecraft().getTextureManager().bindTexture(iconSheet);
+                    }
+
                     vertexbuffer.begin(7, DefaultVertexFormats.POSITION_TEX);
                     float f5 = -0.001F;
                     vertexbuffer.pos(-1.0D, 1.0D, (double)((float)k * -0.001F)).tex((double)f1, (double)f2).endVertex();
@@ -148,6 +162,12 @@ public class MapItemRenderer
                     vertexbuffer.pos(1.0D, -1.0D, (double)((float)k * -0.001F)).tex((double)f3, (double)f4).endVertex();
                     vertexbuffer.pos(-1.0D, -1.0D, (double)((float)k * -0.001F)).tex((double)f1, (double)f4).endVertex();
                     tessellator.draw();
+
+                    if (iconSheet != null)
+                    {
+                        Minecraft.getMinecraft().getTextureManager().bindTexture(MapItemRenderer.TEXTURE_MAP_ICONS);
+                    }
+
                     GlStateManager.popMatrix();
                     ++k;
                 }

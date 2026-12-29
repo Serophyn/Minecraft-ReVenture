@@ -84,6 +84,8 @@ public class GameSettings
     public int nightSky = 0;
     /** Beta fog: starts at a quarter of the view distance instead of three quarters */
     public boolean betaFog = true;
+    /** Whether items on crafting and enchanting tables are shown while immersives are off. */
+    public boolean tableDisplays = true;
     public boolean showAllAchievements = false;
     public boolean dynamicLights = true;
     public boolean anaglyph;
@@ -146,6 +148,8 @@ public class GameSettings
     public KeyBinding keyBindSpyglass = new KeyBinding("key.spyglass", 46, "key.categories.misc");
     public KeyBinding keyBindVoice = new KeyBinding("key.voice", 47, "key.categories.multiplayer");
     public boolean voiceEnabled = true;
+    public boolean voiceOpenMic = false;
+    public float voiceThreshold = 0.15F;
     public String voiceDevice = "";
     public KeyBinding keyBindSprint = new KeyBinding("key.sprint", 29, "key.categories.movement");
     public KeyBinding keyBindInventory = new KeyBinding("key.inventory", 18, "key.categories.inventory");
@@ -392,6 +396,11 @@ public class GameSettings
         {
             net.minecraft.block.BlockGlass.connected = !net.minecraft.block.BlockGlass.connected;
             this.mc.renderGlobal.loadRenderers();
+        }
+
+        if (settingsOption == GameSettings.Options.TABLE_DISPLAYS)
+        {
+            this.tableDisplays = !this.tableDisplays;
         }
 
         if (settingsOption == GameSettings.Options.ANIMATED_TEXTURES)
@@ -663,6 +672,12 @@ public class GameSettings
      */
     public String getKeyBinding(GameSettings.Options settingOption)
     {
+        if (settingOption == GameSettings.Options.TABLE_DISPLAYS)
+        {
+            /* Named here, so it needs no entry in the language files */
+            return "Table Displays: " + I18n.format(this.tableDisplays ? "options.on" : "options.off", new Object[0]);
+        }
+
         String s = I18n.format(settingOption.getEnumString(), new Object[0]) + ": ";
 
         if (settingOption == GameSettings.Options.SCREEN_GAMMA)
@@ -946,6 +961,11 @@ public class GameSettings
                         net.minecraft.block.BlockGlass.connected = "true".equals(s2);
                     }
 
+                    if ("tableDisplays".equals(s1))
+                    {
+                        this.tableDisplays = "true".equals(s2);
+                    }
+
                     if ("animatedTextures".equals(s1))
                     {
                         net.minecraft.client.renderer.texture.TextureMap.animate = "true".equals(s2);
@@ -982,6 +1002,16 @@ public class GameSettings
                     if ("voiceEnabled".equals(s1))
                     {
                         this.voiceEnabled = "true".equals(s2);
+                    }
+
+                    if ("voiceOpenMic".equals(s1))
+                    {
+                        this.voiceOpenMic = "true".equals(s2);
+                    }
+
+                    if ("voiceThreshold".equals(s1))
+                    {
+                        this.voiceThreshold = MathHelper.clamp_float(this.parseFloat(s2), 0.0F, 1.0F);
                     }
 
                     if ("voiceDevice".equals(s1))
@@ -1296,11 +1326,14 @@ public class GameSettings
             printwriter.println("offhandDirect:" + this.offhandDirect);
             
             printwriter.println("voiceEnabled:" + this.voiceEnabled);
+            printwriter.println("voiceOpenMic:" + this.voiceOpenMic);
+            printwriter.println("voiceThreshold:" + this.voiceThreshold);
             printwriter.println("betaLeaves:" + this.betaLeaves);
             printwriter.println("coloredLighting:" + this.coloredLighting);
             printwriter.println("betaLighting:" + this.betaLighting);
             printwriter.println("nightSky:" + this.nightSky);
             printwriter.println("betaFog:" + this.betaFog);
+            printwriter.println("tableDisplays:" + this.tableDisplays);
             printwriter.println("animatedTextures:" + net.minecraft.client.renderer.texture.TextureMap.animate);
             printwriter.println("connectedGlass:" + net.minecraft.block.BlockGlass.connected);
             printwriter.println("showAllAchievements:" + this.showAllAchievements);
@@ -1431,6 +1464,7 @@ public class GameSettings
         NIGHT_SKY("options.nightSky", false, false),
         BETA_FOG("options.betaFog", false, true),
         ANIMATED_TEXTURES("options.animatedTextures", false, true),
+        TABLE_DISPLAYS("options.tableDisplays", false, true),
         CONNECTED_GLASS("options.connectedGlass", false, true),
         SHOW_ALL_ACHIEVEMENTS("options.showAllAchievements", false, true),
         DYNAMIC_LIGHTS("options.dynamicLights", false, true),

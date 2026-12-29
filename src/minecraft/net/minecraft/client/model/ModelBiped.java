@@ -126,6 +126,7 @@ public class ModelBiped extends ModelBase
     public void setRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scaleFactor, Entity entityIn)
     {
         boolean flag = entityIn instanceof EntityLivingBase && ((EntityLivingBase)entityIn).getTicksElytraFlying() > 4;
+        this.bipedHead.rotateAngleZ = 0.0F;
         this.bipedHead.rotateAngleY = netHeadYaw * 0.017453292F;
 
         if (flag)
@@ -298,6 +299,7 @@ public class ModelBiped extends ModelBase
                 this.bipedLeftArm.rotateAngleX = this.bipedHead.rotateAngleX - 1.65F;
             }
         }
+        net.minecraft.client.vr.VRSync.pose(this, entityIn, ageInTicks);
         copyModelAngles(this.bipedHead, this.bipedHeadwear);
     }
 

@@ -20,9 +20,8 @@ public class DiscordPresence
 {
     private static final Logger LOGGER = LogManager.getLogger();
 
-    /** Head image services (Discord fetches these). The first is used when we have a UUID, the second otherwise. */
-    private static final String HEAD_BY_UUID = "https://crafatar.com/avatars/%s?size=128&overlay";
-    private static final String HEAD_BY_NAME = "https://minotar.net/helm/%s/128.png";
+    /** Head image service (Discord fetches this). Looked up by name, so it works on offline-mode servers too. */
+    private static final String HEAD_BY_NAME = "https://mc-heads.net/avatar/%s/128";
 
     private static final long START_TIME = System.currentTimeMillis() / 1000L;
 
@@ -32,6 +31,7 @@ public class DiscordPresence
     private static volatile boolean announce;
     private static Thread worker;
     private static int tickCounter;
+    private static boolean wasInWorld;
 
     // Written by the game thread, read by the worker thread.
     private static volatile String details = "Starting up";
@@ -107,19 +107,22 @@ public class DiscordPresence
     /** Called every game tick. Re-reads the game state every 5 seconds. */
     public static void tick(Minecraft mc, Session session)
     {
-        if (!running || tickCounter++ % 100 != 0)
+        boolean inWorld = mc.theWorld != null && mc.thePlayer != null;
+
+        /* every 5 seconds, and straight away on joining or leaving a world */
+        if (!running || tickCounter++ % 100 != 0 && inWorld == wasInWorld)
         {
             return;
         }
 
+        wasInWorld = inWorld;
         String name = session.getUsername();
-        UUID id = session.getProfile().getId();
-        String image = id != null ? String.format(HEAD_BY_UUID, id.toString().replace("-", "")) : String.format(HEAD_BY_NAME, name);
+        String image = String.format(HEAD_BY_NAME, name);
 
         String newDetails;
         String newState;
 
-        if (mc.theWorld == null || mc.thePlayer == null)
+        if (!inWorld)
         {
             newDetails = "In the main menu";
             newState = "";
@@ -127,7 +130,7 @@ public class DiscordPresence
         else
         {
             BlockPos pos = mc.thePlayer.getPosition();
-            newDetails = "In " + dimensionName(mc.thePlayer.dimension);
+            newDetails = (mc.isSingleplayer() ? "In " : "On a server, in ") + dimensionName(mc.thePlayer.dimension);
             newState = "Biome: " + mc.theWorld.getBiomeGenForCoords(pos).getBiomeName();
         }
 
@@ -237,7 +240,10 @@ public class DiscordPresence
                 while (running && !reconnect)
                 {
                     // Discord allows about 5 updates per 20 seconds, so wait at least 5 seconds between sends.
-                    if (dirty && System.currentTimeMillis() - lastSend >= 5000L)
+                    long since = System.currentTimeMillis() - lastSend;
+
+                    /* sent again now and then, in case Discord dropped one */
+                    if (dirty && since >= 5000L || since >= 30000L)
                     {
                         dirty = false;
                         sendActivity(pipe);
@@ -377,6 +383,13 @@ public class DiscordPresence
             if (opcode == 2)
             {
                 throw new IOException("Discord closed the connection");
+            }
+
+            String reply = new String(data, StandardCharsets.UTF_8);
+
+            if (reply.contains("\"evt\":\"ERROR\""))
+            {
+                LOGGER.warn("[Discord] Discord refused an update: {}", new Object[] {reply});
             }
 
             return;

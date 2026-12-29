@@ -40,6 +40,12 @@ public class ItemSpyglass extends Item
             return false;
         }
 
+        /* In a headset you look through the lens of the one in your hand instead */
+        if (player == net.minecraft.client.Minecraft.getMinecraft().thePlayer && net.minecraft.client.vr.VR.isActive())
+        {
+            return false;
+        }
+
         if (player.isHandActive() && player.getActiveItemStack() != null && player.getActiveItemStack().getItem() instanceof ItemSpyglass)
         {
             return true;

@@ -1332,7 +1332,7 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient
             int i = packetIn.getTileEntityType();
             boolean flag = i == 2 && tileentity instanceof TileEntityCommandBlock;
 
-            if (i == 1 && tileentity instanceof TileEntityMobSpawner || flag || i == 3 && tileentity instanceof TileEntityBeacon || i == 4 && tileentity instanceof TileEntitySkull || i == 5 && tileentity instanceof TileEntityFlowerPot || i == 6 && tileentity instanceof TileEntityBanner || i == 7 && tileentity instanceof TileEntityStructure || i == 8 && tileentity instanceof TileEntityEndGateway || i == 9 && tileentity instanceof TileEntitySign || i == 11 && tileentity instanceof TileEntityBed)
+            if (i == 1 && tileentity instanceof TileEntityMobSpawner || flag || i == 3 && tileentity instanceof TileEntityBeacon || i == 4 && tileentity instanceof TileEntitySkull || i == 5 && tileentity instanceof TileEntityFlowerPot || i == 6 && tileentity instanceof TileEntityBanner || i == 7 && tileentity instanceof TileEntityStructure || i == 8 && tileentity instanceof TileEntityEndGateway || i == 9 && tileentity instanceof TileEntitySign || i == 11 && tileentity instanceof TileEntityBed || i == 101 && (tileentity instanceof net.minecraft.tileentity.TileEntityWorkbench || tileentity instanceof net.minecraft.tileentity.TileEntityEnchantmentTable || tileentity instanceof net.minecraft.tileentity.TileEntityAnvil))
             {
                 tileentity.readFromNBT(packetIn.getNbtCompound());
             }
@@ -1904,6 +1904,45 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient
     public void handleCustomPayload(SPacketCustomPayload packetIn)
     {
         PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.gameController);
+
+        if (net.minecraft.tileentity.Popup.CHANNEL.equals(packetIn.getChannelName()))
+        {
+            net.minecraft.client.vr.QuickHands.popup(packetIn.getBufferData().readStringFromBuffer(256));
+        }
+
+        if (net.minecraft.tileentity.LeverSync.CHANNEL.equals(packetIn.getChannelName()))
+        {
+            net.minecraft.client.vr.HandGrips.received(packetIn.getBufferData());
+        }
+
+        if (net.minecraft.tileentity.TileEntityEnchantmentTable.CHANNEL.equals(packetIn.getChannelName()))
+        {
+            net.minecraft.client.vr.QuickHands.offered(packetIn.getBufferData());
+            return;
+        }
+
+        if (net.minecraft.tileentity.StationPeek.CHANNEL.equals(packetIn.getChannelName()))
+        {
+            net.minecraft.client.vr.QuickHands.peeked(packetIn.getBufferData());
+        }
+
+        if ("MC|SpyZoom".equals(packetIn.getChannelName()))
+        {
+            net.minecraft.client.vr.SpyglassSync.receive(packetIn.getBufferData());
+            return;
+        }
+
+        if ("MC|VRPose".equals(packetIn.getChannelName()))
+        {
+            net.minecraft.client.vr.VRSync.receive(packetIn.getBufferData());
+            return;
+        }
+
+        if ("MC|VRCrawl".equals(packetIn.getChannelName()))
+        {
+            net.minecraft.client.vr.MotionMoves.serverCrawls = true;
+            return;
+        }
 
         if (net.minecraft.world.OldCombat.CHANNEL.equals(packetIn.getChannelName()))
         {

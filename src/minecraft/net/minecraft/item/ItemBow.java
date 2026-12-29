@@ -35,6 +35,14 @@ public class ItemBow extends Item
                 else
                 {
                     ItemStack itemstack = entityIn.getActiveItemStack();
+                    /* Pulled by hand in a headset, the bow shows how far, both ways */
+                    float pulled = net.minecraft.client.vr.VRGestures.pullOf(entityIn);
+
+                    if (pulled >= 0.0F && itemstack == stack)
+                    {
+                        return pulled;
+                    }
+
                     return itemstack != null && itemstack.getItem() == Items.BOW ? (float)(stack.getMaxItemUseDuration() - entityIn.getItemInUseCount()) / 20.0F : 0.0F;
                 }
             }
@@ -90,6 +98,10 @@ public class ItemBow extends Item
             boolean flag = entityplayer.capabilities.isCreativeMode || EnchantmentHelper.getEnchantmentLevel(Enchantments.INFINITY, stack) > 0;
             ItemStack itemstack = this.findAmmo(entityplayer);
 
+            /* Set by a headset just before letting go: how far the string was pulled, or -1 */
+            float draw = entityplayer.vrDraw;
+            entityplayer.vrDraw = -1.0F;
+
             if (itemstack != null || flag)
             {
                 if (itemstack == null)
@@ -98,7 +110,7 @@ public class ItemBow extends Item
                 }
 
                 int i = this.getMaxItemUseDuration(stack) - timeLeft;
-                float f = getArrowVelocity(i);
+                float f = draw >= 0.0F ? draw : getArrowVelocity(i);
 
                 if ((double)f >= 0.1D)
                 {

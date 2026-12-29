@@ -84,6 +84,8 @@ public class CraftingManager
         this.addRecipe(new ItemStack(Blocks.GLOWSTONE, 1), new Object[] {"##", "##", '#', Items.GLOWSTONE_DUST});
         this.addRecipe(new ItemStack(Blocks.QUARTZ_BLOCK, 1), new Object[] {"##", "##", '#', Items.QUARTZ});
         this.addRecipe(new ItemStack(Blocks.WOOL, 1), new Object[] {"##", "##", '#', Items.STRING});
+        /* And back again, from wool of any colour */
+        this.addShapelessRecipe(new ItemStack(Items.STRING, 4), new Object[] {new ItemStack(Blocks.WOOL, 1, 32767)});
         this.addRecipe(new ItemStack(Blocks.TNT, 1), new Object[] {"X#X", "#X#", "X#X", 'X', Items.GUNPOWDER, '#', Blocks.SAND});
         this.addRecipe(new ItemStack(Blocks.STONE_SLAB, 6, BlockStoneSlab.EnumType.COBBLESTONE.getMetadata()), new Object[] {"###", '#', Blocks.COBBLESTONE});
         this.addRecipe(new ItemStack(Blocks.STONE_SLAB, 6, BlockStoneSlab.EnumType.STONE.getMetadata()), new Object[] {"###", '#', new ItemStack(Blocks.STONE, 1, BlockStone.EnumType.STONE.getMetadata())});
@@ -146,8 +148,8 @@ public class CraftingManager
         this.addRecipe(new ItemStack(Items.BUCKET, 1), new Object[] {"# #", " # ", '#', Items.IRON_INGOT});
         this.addRecipe(new ItemStack(Items.FLOWER_POT, 1), new Object[] {"# #", " # ", '#', Items.BRICK});
         this.addShapelessRecipe(new ItemStack(Items.FIRE_STARTER), new Object[] {Items.STICK, Items.STICK});
-        this.addRecipe(new ItemStack(Blocks.CAMPFIRE), new Object[] {" S ", "SCS", "LLL", 'S', Items.STICK, 'C', new ItemStack(Items.COAL, 1, 32767), 'L', new ItemStack(Blocks.LOG, 1, 32767)});
-        this.addRecipe(new ItemStack(Blocks.CAMPFIRE), new Object[] {" S ", "SCS", "LLL", 'S', Items.STICK, 'C', new ItemStack(Items.COAL, 1, 32767), 'L', new ItemStack(Blocks.LOG2, 1, 32767)});
+        this.addRecipe(new ItemStack(Blocks.CAMPFIRE), new Object[] {" S ", "S S", "LLL", 'S', Items.STICK, 'L', new ItemStack(Blocks.LOG, 1, 32767)});
+        this.addRecipe(new ItemStack(Blocks.CAMPFIRE), new Object[] {" S ", "S S", "LLL", 'S', Items.STICK, 'L', new ItemStack(Blocks.LOG2, 1, 32767)});
         this.addShapelessRecipe(new ItemStack(Items.FLINT_AND_STEEL, 1), new Object[] {new ItemStack(Items.IRON_INGOT, 1), new ItemStack(Items.FLINT, 1)});
         this.addRecipe(new ItemStack(Items.BREAD, 1), new Object[] {"###", '#', Items.WHEAT});
         this.addRecipe(new ItemStack(Blocks.OAK_STAIRS, 4), new Object[] {"#  ", "## ", "###", '#', new ItemStack(Blocks.PLANKS, 1, BlockPlanks.EnumType.OAK.getMetadata())});

@@ -696,6 +696,8 @@ public class Item
         registerItemBlock(Blocks.FURNACE);
         registerItemBlock(Blocks.COPPER_ORE);
         registerItemBlock(Blocks.RUBY_ORE);
+        registerItemBlock(Blocks.COPPER_BLOCK);
+        registerItemBlock(Blocks.RUBY_BLOCK);
         registerItemBlock(Blocks.LADDER);
         registerItemBlock(Blocks.RAIL);
         registerItemBlock(Blocks.STONE_STAIRS);

@@ -2365,15 +2365,17 @@ public abstract class EntityLivingBase extends Entity
         this.renderYawOffset += f * 0.3F;
         float f1 = MathHelper.wrapDegrees(this.rotationYaw - this.renderYawOffset);
         boolean flag = f1 < -90.0F || f1 >= 90.0F;
+        /* In a headset the body comes round much sooner, so turning turns all of you */
+        float twist = this.worldObj.isRemote && net.minecraft.client.vr.VRSync.inHeadset(this) ? 25.0F : 75.0F;
 
-        if (f1 < -75.0F)
+        if (f1 < -twist)
         {
-            f1 = -75.0F;
+            f1 = -twist;
         }
 
-        if (f1 >= 75.0F)
+        if (f1 >= twist)
         {
-            f1 = 75.0F;
+            f1 = twist;
         }
 
         this.renderYawOffset = this.rotationYaw - f1;

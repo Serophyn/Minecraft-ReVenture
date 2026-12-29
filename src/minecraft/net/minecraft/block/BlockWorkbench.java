@@ -19,12 +19,36 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IInteractionObject;
 import net.minecraft.world.World;
 
-public class BlockWorkbench extends Block
+public class BlockWorkbench extends Block implements ITileEntityProvider
 {
     protected BlockWorkbench()
     {
         super(Material.WOOD);
+        this.isBlockContainer = true;
         this.setCreativeTab(CreativeTabs.DECORATIONS);
+    }
+
+    public net.minecraft.tileentity.TileEntity createNewTileEntity(World worldIn, int meta)
+    {
+        return new net.minecraft.tileentity.TileEntityWorkbench();
+    }
+
+    public void breakBlock(World worldIn, BlockPos pos, IBlockState state)
+    {
+        net.minecraft.tileentity.TileEntity tile = worldIn.getTileEntity(pos);
+
+        if (tile instanceof net.minecraft.tileentity.TileEntityWorkbench)
+        {
+            for (ItemStack stack : ((net.minecraft.tileentity.TileEntityWorkbench)tile).items)
+            {
+                if (stack != null)
+                {
+                    spawnAsEntity(worldIn, pos, stack);
+                }
+            }
+        }
+
+        worldIn.removeTileEntity(pos);
     }
 
     public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn, EnumHand hand, @Nullable ItemStack heldItem, EnumFacing side, float hitX, float hitY, float hitZ)

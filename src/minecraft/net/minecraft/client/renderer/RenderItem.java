@@ -272,9 +272,14 @@ public class RenderItem implements IResourceManagerReloadListener
         if (stack != null && entitylivingbaseIn != null && stack.getItem() != null)
         {
             IBakedModel ibakedmodel = this.getItemModelWithOverrides(stack, entitylivingbaseIn.worldObj, entitylivingbaseIn);
+            /* A spyglass's look depends on whose it is */
+            this.holder = entitylivingbaseIn;
             this.renderItemModel(stack, ibakedmodel, transform, leftHanded);
+            this.holder = null;
         }
     }
+
+    private EntityLivingBase holder;
 
     protected void renderItemModel(ItemStack stack, IBakedModel bakedmodel, ItemCameraTransforms.TransformType transform, boolean leftHanded)
     {
@@ -285,15 +290,8 @@ public class RenderItem implements IResourceManagerReloadListener
     	        || transform == ItemCameraTransforms.TransformType.THIRD_PERSON_RIGHT_HAND
     	        || transform == ItemCameraTransforms.TransformType.THIRD_PERSON_LEFT_HAND)
     	    {
-    	        int stage = 1;
-    	        EntityPlayer player = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
-    	        if (ItemSpyglass.isUsingSpyglass(player))
-    	        {
-    	            // Maps zoomMultiplier (0.50F -> 0.05F) smoothly into stages 1 through 7
-    	            float progress = (0.5F - ItemSpyglass.zoomMultiplier) / 0.45F;
-    	            stage = 1 + Math.round(Math.max(0.0F, Math.min(1.0F, progress)) * 6.0F);
-    	        }
-    	        bakedmodel = this.itemModelMesher.getItemModel(new ItemStack(stack.getItem(), 1, stage));
+    	        int stage = net.minecraft.client.vr.SpyglassSync.stage(this.holder);
+    	            bakedmodel = this.itemModelMesher.getItemModel(new ItemStack(stack.getItem(), 1, stage));
     	    }
     	}
 
@@ -302,7 +300,7 @@ public class RenderItem implements IResourceManagerReloadListener
     	    if (transform == ItemCameraTransforms.TransformType.THIRD_PERSON_RIGHT_HAND
     	        || transform == ItemCameraTransforms.TransformType.THIRD_PERSON_LEFT_HAND)
     	    {
-    	        EntityPlayer player = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+    	        EntityPlayer player = this.holder instanceof EntityPlayer ? (EntityPlayer)this.holder : net.minecraft.client.Minecraft.getMinecraft().thePlayer;
 
     	        if (ItemSpyglass.isUsingSpyglass(player))
     	        {
@@ -1066,6 +1064,8 @@ public class RenderItem implements IResourceManagerReloadListener
         this.registerItem(Items.RUBY, "ruby");
         this.registerBlock(Blocks.COPPER_ORE, "copper_ore");
         this.registerBlock(Blocks.RUBY_ORE, "ruby_ore");
+        this.registerBlock(Blocks.COPPER_BLOCK, "copper_block");
+        this.registerBlock(Blocks.RUBY_BLOCK, "ruby_block");
         this.registerItem(Items.JAR, "jar");
         this.registerBlock(Blocks.LANTERN, 0, "lantern");
         this.registerBlock(Blocks.LANTERN, 1, "lantern_2d"); // the flat inventory version	

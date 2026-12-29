@@ -254,10 +254,93 @@ public abstract class CreativeTabs
             }
         }
 
+        /* Like with like. The sort is stable, so colours and damage values stay in their usual order */
+        java.util.Collections.sort(p_78018_1_, new java.util.Comparator<ItemStack>()
+        {
+            public int compare(ItemStack a, ItemStack b)
+            {
+                return rank(a) - rank(b);
+            }
+        });
+
         if (this.getRelevantEnchantmentTypes() != null)
         {
             this.addEnchantmentBooksToList(p_78018_1_, this.getRelevantEnchantmentTypes());
         }
+    }
+
+    /* The order groups appear in. The first pattern a name fits wins; anything unlisted goes last */
+    private static final String[] GROUPS = {
+        /* terrain, ores, solid minerals */
+        "grass|dirt|mycelium|grass_path|farmland|sand|gravel|clay|soul_sand|netherrack|end_stone|bedrock|obsidian|ice|packed_ice|snow|snow_layer",
+        ".*_ore",
+        "(gold|iron|diamond|lapis|emerald|redstone|coal|copper|ruby|quartz)_block",
+        /* building */
+        "stone|cobblestone|mossy_cobblestone|stonebrick|brick_block|.*sandstone|nether_brick|red_nether_brick|prismarine|purpur_block|purpur_pillar|end_bricks|magma|bone_block",
+        "log.*|planks",
+        ".*_stairs",
+        ".*_slab.*",
+        ".*fence|.*fence_gate|cobblestone_wall|iron_bars",
+        ".*_door|trapdoor|iron_trapdoor",
+        ".*glass|.*glass_pane",
+        "wool|carpet|hardened_clay|stained_hardened_clay",
+        /* plants */
+        "sapling|leaves.*",
+        "yellow_flower|red_flower|double_plant|tallgrass|deadbush|bush|.*mushroom|vine|waterlily|cactus",
+        ".*seeds|wheat|reeds|berry.*",
+        /* lights and furniture */
+        "torch|lantern|campfire|glowstone|sea_lantern|lit_pumpkin|end_rod|.*redstone_lamp",
+        "crafting_table|furnace|chest|trapped_chest|ender_chest|anvil|enchanting_table|brewing_stand|cauldron|beacon|jukebox|noteblock|bookshelf|bed",
+        /* redstone and travel */
+        "redstone|redstone_torch|repeater|comparator",
+        "lever|.*_button|.*_pressure_plate|tripwire_hook|daylight_detector",
+        "piston|sticky_piston|dispenser|dropper|hopper|tnt|slime",
+        ".*rail",
+        ".*minecart",
+        ".*boat|saddle|carrot_on_a_stick|elytra|lead",
+        /* tools, then weapons, then armour in sets */
+        ".*_pickaxe",
+        ".*_axe",
+        ".*_shovel",
+        ".*_hoe",
+        "shears|flint_and_steel|fire_starter|fishing_rod|compass|clock|spyglass|.*map|name_tag",
+        ".*_sword",
+        "bow|slingshot|arrow|spectral_arrow|tipped_arrow|shield",
+        ".*_(helmet|chestplate|leggings|boots)",
+        ".*horse_armor",
+        /* food, raw beside cooked */
+        "apple|golden_apple|bread|.*melon|carrot|golden_carrot|.*potato|beetroot|cookie|cake|pumpkin_pie|chorus_fruit",
+        ".*porkchop|.*beef|.*chicken|.*mutton|.*rabbit|.*fish",
+        ".*stew|.*soup|milk_bucket",
+        /* materials */
+        "coal|diamond|emerald|ruby|.*_ingot|gold_nugget|quartz|flint|.*brick",
+        "stick|string|feather|leather|bone|gunpowder|slime_ball|paper|book|sugar|egg|snowball",
+        "bucket|water_bucket|lava_bucket",
+        ".*potion|glass_bottle|experience_bottle|dragon_breath",
+        "record_.*"
+    };
+    private static final String[] RANK_MATERIALS = {"wooden", "leather", "stone", "chainmail", "iron", "copper", "golden", "diamond"};
+
+    private static int rank(ItemStack stack)
+    {
+        String name = ((net.minecraft.util.ResourceLocation)Item.REGISTRY.getNameForObject(stack.getItem())).getResourcePath();
+        int group = 0;
+
+        while (group < GROUPS.length && !name.matches(GROUPS[group]))
+        {
+            ++group;
+        }
+
+        int material = 0;
+
+        while (material < RANK_MATERIALS.length && !name.startsWith(RANK_MATERIALS[material] + "_"))
+        {
+            ++material;
+        }
+
+        /* Within a group: by material, and for armour head to toe */
+        int piece = name.endsWith("_helmet") ? 0 : (name.endsWith("_chestplate") ? 1 : (name.endsWith("_leggings") ? 2 : 3));
+        return group * 100 + material * 4 + piece;
     }
 
     /**

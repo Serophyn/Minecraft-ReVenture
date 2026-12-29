@@ -513,7 +513,7 @@ public class EntityPlayerSP extends AbstractClientPlayer
 
     protected boolean pushOutOfBlocks(double x, double y, double z)
     {
-        if (this.noClip)
+        if (this.noClip || this.vrCrawling)
         {
             return false;
         }
@@ -1090,7 +1090,10 @@ public class EntityPlayerSP extends AbstractClientPlayer
         if (this.getRidingEntity() instanceof EntityBoat)
         {
             EntityBoat entityboat = (EntityBoat)this.getRidingEntity();
-            entityboat.updateInputs(this.movementInput.leftKeyDown, this.movementInput.rightKeyDown, this.movementInput.forwardKeyDown, this.movementInput.backKeyDown);
+            boolean leftOar = net.minecraft.client.vr.VRGestures.rowing(0);
+            boolean rightOar = net.minecraft.client.vr.VRGestures.rowing(1);
+            /* Turning right pushes from the left side, and the other way round */
+            entityboat.updateInputs(this.movementInput.leftKeyDown || rightOar && !leftOar, this.movementInput.rightKeyDown || leftOar && !rightOar, this.movementInput.forwardKeyDown || leftOar && rightOar, this.movementInput.backKeyDown);
             this.rowingBoat |= this.movementInput.leftKeyDown || this.movementInput.rightKeyDown || this.movementInput.forwardKeyDown || this.movementInput.backKeyDown;
         }
     }

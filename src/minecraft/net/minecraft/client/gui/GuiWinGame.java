@@ -36,6 +36,19 @@ public class GuiWinGame extends GuiScreen
     /**
      * Called from the main game loop to update the screen.
      */
+    /* True when opened from the title screen: no end poem, and there is no player to respawn */
+    private final boolean fromMenu;
+
+    public GuiWinGame()
+    {
+        this(false);
+    }
+
+    public GuiWinGame(boolean fromMenu)
+    {
+        this.fromMenu = fromMenu;
+    }
+
     public void updateScreen()
     {
         MusicTicker musicticker = this.mc.getMusicTicker();
@@ -72,6 +85,13 @@ public class GuiWinGame extends GuiScreen
 
     private void sendRespawnPacket()
     {
+        if (this.fromMenu)
+        {
+            this.mc.getMusicTicker().stopMusic();
+            this.mc.displayGuiScreen(new GuiMainMenu());
+            return;
+        }
+
         this.mc.thePlayer.connection.sendPacket(new CPacketClientStatus(CPacketClientStatus.State.PERFORM_RESPAWN));
         this.mc.displayGuiScreen((GuiScreen)null);
     }
@@ -103,9 +123,9 @@ public class GuiWinGame extends GuiScreen
                 InputStream inputstream = iresource.getInputStream();
                 BufferedReader bufferedreader = new BufferedReader(new InputStreamReader(inputstream, Charsets.UTF_8));
                 Random random = new Random(8124371L);
-                String s1;
+                String s1 = null;
 
-                while ((s1 = bufferedreader.readLine()) != null)
+                while (!this.fromMenu && (s1 = bufferedreader.readLine()) != null)
                 {
                     String s2;
                     String s3;

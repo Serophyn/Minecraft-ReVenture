@@ -66,6 +66,15 @@ public class MapData extends WorldSavedData
             this.trackingPosition = true;
         }
 
+        this.banners.clear();
+        net.minecraft.nbt.NBTTagList list = nbt.getTagList("BannerMarkers", 10);
+
+        for (int b = 0; b < list.tagCount(); ++b)
+        {
+            NBTTagCompound tag = list.getCompoundTagAt(b);
+            this.addBanner(net.minecraft.util.math.BlockPos.fromLong(tag.getLong("Pos")), tag.getInteger("Color"));
+        }
+
         int i = nbt.getShort("width");
         int j = nbt.getShort("height");
 
@@ -110,7 +119,102 @@ public class MapData extends WorldSavedData
         p_189551_1_.setShort("height", (short)128);
         p_189551_1_.setByteArray("colors", this.colors);
         p_189551_1_.setBoolean("trackingPosition", this.trackingPosition);
+        net.minecraft.nbt.NBTTagList list = new net.minecraft.nbt.NBTTagList();
+
+        for (java.util.Map.Entry<net.minecraft.util.math.BlockPos, Integer> banner : this.banners.entrySet())
+        {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setLong("Pos", banner.getKey().toLong());
+            tag.setInteger("Color", banner.getValue().intValue());
+            list.appendTag(tag);
+        }
+
+        p_189551_1_.setTag("BannerMarkers", list);
         return p_189551_1_;
+    }
+
+    /* Banners marked on this map, with their dye colour */
+    private final java.util.Map<net.minecraft.util.math.BlockPos, Integer> banners = new java.util.HashMap<net.minecraft.util.math.BlockPos, Integer>();
+
+    /** Puts a marker on the map, or returns false if the banner is off its edge. */
+    private boolean addBanner(net.minecraft.util.math.BlockPos pos, int color)
+    {
+        float f = (float)(pos.getX() + 0.5D - (double)this.xCenter) / (float)(1 << this.scale);
+        float f1 = (float)(pos.getZ() + 0.5D - (double)this.zCenter) / (float)(1 << this.scale);
+
+        if (f < -63.0F || f1 < -63.0F || f > 63.0F || f1 > 63.0F)
+        {
+            return false;
+        }
+
+        this.banners.put(pos, Integer.valueOf(color));
+        /* Type 15 is a banner; banners don't turn, so the rotation value carries the colour */
+        this.mapDecorations.put("banner-" + pos.toLong(), new Vec4b((byte)15, (byte)((int)(f * 2.0F + 0.5F)), (byte)((int)(f1 * 2.0F + 0.5F)), (byte)color));
+        return true;
+    }
+
+    private void removeBanner(net.minecraft.util.math.BlockPos pos)
+    {
+        this.banners.remove(pos);
+        this.mapDecorations.remove("banner-" + pos.toLong());
+    }
+
+    /** Carries banner markers to another zoom level, and fills in its blank pixels when zooming out. */
+    public void copyInto(MapData target)
+    {
+        for (java.util.Map.Entry<net.minecraft.util.math.BlockPos, Integer> banner : this.banners.entrySet())
+        {
+            target.addBanner(banner.getKey(), banner.getValue().intValue());
+        }
+
+        if (target.scale <= this.scale)
+        {
+            return;
+        }
+
+        int size = 1 << this.scale;
+        int targetSize = 1 << target.scale;
+
+        for (int x = 0; x < 128; ++x)
+        {
+            for (int z = 0; z < 128; ++z)
+            {
+                byte color = this.colors[x + z * 128];
+
+                if (color / 4 == 0)
+                {
+                    continue;
+                }
+
+                int tx = net.minecraft.util.math.MathHelper.floor_double((double)(this.xCenter + (x - 64) * size - target.xCenter) / (double)targetSize) + 64;
+                int tz = net.minecraft.util.math.MathHelper.floor_double((double)(this.zCenter + (z - 64) * size - target.zCenter) / (double)targetSize) + 64;
+
+                if (tx >= 0 && tx < 128 && tz >= 0 && tz < 128 && target.colors[tx + tz * 128] / 4 == 0)
+                {
+                    target.colors[tx + tz * 128] = color;
+                    target.updateMapData(tx, tz);
+                }
+            }
+        }
+    }
+
+    /** Returns a message saying what happened. */
+    public String toggleBanner(net.minecraft.util.math.BlockPos pos, int color)
+    {
+        String result = "Banner marked on the map";
+
+        if (this.banners.containsKey(pos))
+        {
+            this.removeBanner(pos);
+            result = "Banner marker removed";
+        }
+        else if (!this.addBanner(pos, color))
+        {
+            return "That banner is outside this map";
+        }
+
+        this.markDirty();
+        return result;
     }
 
     /**
@@ -123,6 +227,19 @@ public class MapData extends WorldSavedData
             MapData.MapInfo mapdata$mapinfo = new MapData.MapInfo(player);
             this.playersHashMap.put(player, mapdata$mapinfo);
             this.playersArrayList.add(mapdata$mapinfo);
+        }
+
+        /* Drop markers for banners that have been broken */
+        if (player.dimension == this.dimension)
+        {
+            for (net.minecraft.util.math.BlockPos pos : new java.util.ArrayList<net.minecraft.util.math.BlockPos>(this.banners.keySet()))
+            {
+                if (player.worldObj.isBlockLoaded(pos) && !(player.worldObj.getTileEntity(pos) instanceof net.minecraft.tileentity.TileEntityBanner))
+                {
+                    this.removeBanner(pos);
+                    this.markDirty();
+                }
+            }
         }
 
         if (!player.inventory.hasItemStack(mapStack))

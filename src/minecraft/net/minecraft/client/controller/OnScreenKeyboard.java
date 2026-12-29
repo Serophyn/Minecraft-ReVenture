@@ -26,7 +26,7 @@ public class OnScreenKeyboard
 
     private static final int SHIFT = 1, PAGE = 2, SPACE = 3, BACKSPACE = 4, ENTER = 5;
     private static final int KEY_WIDTH = 22, KEY_HEIGHT = 20, GAP = 2;
-    private static final int WIDTH = KEY_WIDTH * 10 + GAP * 9, HEIGHT = KEY_HEIGHT * 5 + GAP * 4;
+    public static final int WIDTH = KEY_WIDTH * 10 + GAP * 9, HEIGHT = KEY_HEIGHT * 5 + GAP * 4;
 
     private static boolean open, shift, symbols;
     private static int row = 1, column;
@@ -119,6 +119,28 @@ public class OnScreenKeyboard
     }
 
     // ---------------------------------------------------------------- input
+
+    /** The keys with the top left one at 0, 0, for drawing somewhere other than the screen. */
+    public static List<List<GuiButton>> layout(GuiScreen screen)
+    {
+        List<List<GuiButton>> rows = keys(screen, WIDTH, HEIGHT + 100);
+        int top = rows.get(0).get(0).yPosition;
+
+        for (List<GuiButton> line : rows)
+        {
+            for (GuiButton key : line)
+            {
+                key.yPosition -= top;
+            }
+        }
+
+        return rows;
+    }
+
+    public static void tap(GuiScreen screen, GuiButton key) throws IOException
+    {
+        press(screen, key);
+    }
 
     static void update(Minecraft mc, GuiScreen screen) throws IOException
     {

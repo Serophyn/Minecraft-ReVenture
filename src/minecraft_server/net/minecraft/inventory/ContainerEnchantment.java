@@ -60,6 +60,12 @@ public class ContainerEnchantment extends Container
         this.worldPointer = worldIn;
         this.position = pos;
         this.xpSeed = playerInv.player.getXPSeed();
+        /* What's lying on the table is what's in the menu */
+        if (!worldIn.isRemote && worldIn.getTileEntity(pos) instanceof net.minecraft.tileentity.TileEntityEnchantmentTable)
+        {
+            this.tableInventory = new Stored((net.minecraft.tileentity.TileEntityEnchantmentTable)worldIn.getTileEntity(pos));
+        }
+
         this.addSlotToContainer(new Slot(this.tableInventory, 0, 15, 47)
         {
             public boolean isItemValid(@Nullable ItemStack stack)
@@ -91,6 +97,11 @@ public class ContainerEnchantment extends Container
         {
             this.addSlotToContainer(new Slot(playerInv, k, 8 + k * 18, 142));
         }
+
+        if (this.tableInventory instanceof Stored)
+        {
+            this.onCraftMatrixChanged(this.tableInventory);
+        }
     }
 
     protected void broadcastData(IContainerListener crafting)
@@ -118,6 +129,12 @@ public class ContainerEnchantment extends Container
      */
     public void detectAndSendChanges()
     {
+        if (this.tableInventory instanceof Stored && ((Stored)this.tableInventory).stale())
+        {
+            this.onCraftMatrixChanged(this.tableInventory);
+            return;
+        }
+
         super.detectAndSendChanges();
 
         for (int i = 0; i < this.listeners.size(); ++i)
@@ -257,6 +274,17 @@ public class ContainerEnchantment extends Container
      */
     public boolean enchantItem(EntityPlayer playerIn, int id)
     {
+        if (id < 0 || id > 2)
+        {
+            return false;
+        }
+
+        /* Someone else may have changed a shared table, so work the offers out again */
+        if (this.tableInventory instanceof Stored)
+        {
+            this.onCraftMatrixChanged(this.tableInventory);
+        }
+
         ItemStack itemstack = this.tableInventory.getStackInSlot(0);
         ItemStack itemstack1 = this.tableInventory.getStackInSlot(1);
         int i = id + 1;
@@ -348,7 +376,7 @@ public class ContainerEnchantment extends Container
     {
         super.onContainerClosed(playerIn);
 
-        if (!this.worldPointer.isRemote)
+        if (!this.worldPointer.isRemote && !(this.tableInventory instanceof Stored))
         {
             for (int i = 0; i < this.tableInventory.getSizeInventory(); ++i)
             {
@@ -440,5 +468,88 @@ public class ContainerEnchantment extends Container
         }
 
         return itemstack;
+    }
+
+    /** The two slots, read from and written to the table itself. */
+    private class Stored extends InventoryBasic
+    {
+        private final net.minecraft.tileentity.TileEntityEnchantmentTable table;
+        private ItemStack seen;
+
+        Stored(net.minecraft.tileentity.TileEntityEnchantmentTable tableIn)
+        {
+            super("Enchant", true, 2);
+            this.table = tableIn;
+            this.seen = tableIn.items[0];
+        }
+
+        /** True once, when the item on the table has been swapped. */
+        boolean stale()
+        {
+            boolean swapped = this.seen != this.table.items[0];
+            this.seen = this.table.items[0];
+            return swapped;
+        }
+
+        public int getInventoryStackLimit()
+        {
+            return 64;
+        }
+
+        public ItemStack getStackInSlot(int index)
+        {
+            return index >= 0 && index < 2 ? this.table.items[index] : null;
+        }
+
+        public ItemStack removeStackFromSlot(int index)
+        {
+            ItemStack stack = this.getStackInSlot(index);
+
+            if (stack != null)
+            {
+                this.table.items[index] = null;
+                this.markDirty();
+            }
+
+            return stack;
+        }
+
+        public ItemStack decrStackSize(int index, int count)
+        {
+            ItemStack stack = this.getStackInSlot(index);
+
+            if (stack == null)
+            {
+                return null;
+            }
+
+            ItemStack taken = stack.splitStack(count);
+
+            if (stack.stackSize <= 0)
+            {
+                this.table.items[index] = null;
+            }
+
+            this.markDirty();
+            return taken;
+        }
+
+        public void setInventorySlotContents(int index, ItemStack stack)
+        {
+            this.table.items[index] = stack;
+            this.markDirty();
+        }
+
+        public void clear()
+        {
+            java.util.Arrays.fill(this.table.items, null);
+            this.markDirty();
+        }
+
+        public void markDirty()
+        {
+            this.table.changed();
+            ContainerEnchantment.this.onCraftMatrixChanged(this);
+        }
     }
 }

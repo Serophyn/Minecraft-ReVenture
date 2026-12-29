@@ -43,6 +43,21 @@ public class BlockBed extends BlockHorizontal implements net.minecraft.block.ITi
 
     public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn, EnumHand hand, @Nullable ItemStack heldItem, EnumFacing side, float hitX, float hitY, float hitZ)
     {
+        /* A compass remembers the bed instead of putting you to sleep */
+        if (heldItem != null && heldItem.getItem() == net.minecraft.init.Items.COMPASS)
+        {
+            if (!worldIn.isRemote)
+            {
+                net.minecraft.nbt.NBTTagCompound tag = heldItem.hasTagCompound() ? heldItem.getTagCompound() : new net.minecraft.nbt.NBTTagCompound();
+                tag.setLong("BedPos", pos.toLong());
+                tag.setInteger("BedDim", worldIn.provider.getDimensionType().getId());
+                heldItem.setTagCompound(tag);
+                playerIn.addChatMessage(new net.minecraft.util.text.TextComponentString("Compass now points to this bed"));
+            }
+
+            return true;
+        }
+
         if (worldIn.isRemote)
         {
             return true;

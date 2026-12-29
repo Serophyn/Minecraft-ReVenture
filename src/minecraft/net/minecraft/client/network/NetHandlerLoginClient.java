@@ -24,7 +24,9 @@ import net.minecraft.network.login.server.SPacketEncryptionRequest;
 import net.minecraft.network.login.server.SPacketLoginSuccess;
 import net.minecraft.realms.DisconnectedRealmsScreen;
 import net.minecraft.util.CryptManager;
+import net.minecraft.util.OfflineKey;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -46,6 +48,24 @@ public class NetHandlerLoginClient implements INetHandlerLoginClient
 
     public void handleEncryptionRequest(SPacketEncryptionRequest packetIn)
     {
+        if (OfflineKey.REQUEST.equals(packetIn.getServerId()))
+        {
+            /* An offline-mode server asking us to prove the name is ours; no Mojang login or encryption involved */
+            try
+            {
+                java.security.KeyPair identity = OfflineKey.identity();
+                byte[] signature = OfflineKey.sign(identity.getPrivate(), packetIn.getPublicKey(), packetIn.getVerifyToken());
+                this.networkManager.sendPacket(new CPacketEncryptionResponse(identity.getPublic().getEncoded(), signature));
+            }
+            catch (Exception e)
+            {
+                LOGGER.error("Couldn\'t use the identity key", e);
+                this.networkManager.closeChannel(new TextComponentString("Couldn\'t read your identity key (.reventure/identity.key in your user folder)"));
+            }
+
+            return;
+        }
+
         final SecretKey secretkey = CryptManager.createNewSharedKey();
         String s = packetIn.getServerId();
         PublicKey publickey = packetIn.getPublicKey();

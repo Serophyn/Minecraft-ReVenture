@@ -130,7 +130,7 @@ public class GuiOrthoCamera extends GuiScreen
     {
         for (GuiButton button : this.buttonList)
         {
-            if (mouseX >= button.xPosition && mouseY >= button.yPosition && mouseX < button.xPosition + button.width && mouseY < button.yPosition + button.height)
+            if (mouseX >= button.xPosition && mouseY >= button.yPosition && mouseX < button.xPosition + button.getButtonWidth() && mouseY < button.yPosition + button.getButtonHeight())
             {
                 return true;
             }

@@ -25,8 +25,8 @@ public class GuiVideoSettings extends GuiScreen
     private static final GameSettings.Options[][] TAB_OPTIONS = new GameSettings.Options[][]
     {
         {GameSettings.Options.USE_FULLSCREEN, GameSettings.Options.ENABLE_VSYNC, GameSettings.Options.FRAMERATE_LIMIT, GameSettings.Options.RENDER_DISTANCE, GameSettings.Options.GUI_SCALE, GameSettings.Options.GAMMA, GameSettings.Options.SCREEN_GAMMA, GameSettings.Options.COLORED_LIGHTING, GameSettings.Options.DYNAMIC_LIGHTS},
-        {GameSettings.Options.GRAPHICS, GameSettings.Options.AMBIENT_OCCLUSION, GameSettings.Options.RENDER_CLOUDS, GameSettings.Options.PARTICLES, GameSettings.Options.MIPMAP_LEVELS, GameSettings.Options.USE_VBO, GameSettings.Options.ENTITY_SHADOWS, GameSettings.Options.BETA_LEAVES, GameSettings.Options.BETA_LIGHTING, GameSettings.Options.BETA_FOG, GameSettings.Options.NIGHT_SKY, GameSettings.Options.CONNECTED_GLASS, GameSettings.Options.ANIMATED_TEXTURES},
-        {GameSettings.Options.VIEW_BOBBING, GameSettings.Options.ATTACK_INDICATOR, GameSettings.Options.ANAGLYPH}
+        {GameSettings.Options.GRAPHICS, GameSettings.Options.AMBIENT_OCCLUSION, GameSettings.Options.RENDER_CLOUDS, GameSettings.Options.PARTICLES, GameSettings.Options.MIPMAP_LEVELS, GameSettings.Options.USE_VBO, GameSettings.Options.ENTITY_SHADOWS, GameSettings.Options.BETA_LEAVES, GameSettings.Options.BETA_LIGHTING, GameSettings.Options.BETA_FOG, GameSettings.Options.NIGHT_SKY, GameSettings.Options.CONNECTED_GLASS, GameSettings.Options.TABLE_DISPLAYS},
+        {GameSettings.Options.VIEW_BOBBING, GameSettings.Options.ATTACK_INDICATOR, GameSettings.Options.ANAGLYPH, GameSettings.Options.ANIMATED_TEXTURES}
     };
 
     public GuiVideoSettings(GuiScreen parentScreenIn, GameSettings gameSettingsIn)

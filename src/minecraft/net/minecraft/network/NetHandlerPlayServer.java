@@ -1401,6 +1401,44 @@ public class NetHandlerPlayServer implements INetHandlerPlayServer, ITickable
     {
         PacketThreadUtil.checkThreadAndEnqueue(packetIn, this, this.playerEntity.getServerWorld());
         String s = packetIn.getChannelName();
+
+        if ("MC|VRPose".equals(s))
+        {
+            /* Passed straight on to whoever can see this player. The size is checked so nothing else can ride along */
+            net.minecraft.network.PacketBuffer in = packetIn.getBufferData();
+
+            if (in.readableBytes() == 83)
+            {
+                net.minecraft.network.PacketBuffer out = new net.minecraft.network.PacketBuffer(io.netty.buffer.Unpooled.buffer());
+                out.writeInt(this.playerEntity.getEntityId());
+                out.writeBytes(in);
+                this.playerEntity.getServerWorld().getEntityTracker().sendToAllTrackingEntity(this.playerEntity, new net.minecraft.network.play.server.SPacketCustomPayload("MC|VRPose", out));
+            }
+
+            return;
+        }
+
+        if ("MC|SpyZoom".equals(s))
+        {
+            /* How far out this player's spyglass is, told to whoever can see them */
+            net.minecraft.network.PacketBuffer out = new net.minecraft.network.PacketBuffer(io.netty.buffer.Unpooled.buffer());
+            out.writeInt(this.playerEntity.getEntityId());
+            out.writeByte(Math.max(1, Math.min(7, packetIn.getBufferData().readByte())));
+            this.playerEntity.getServerWorld().getEntityTracker().sendToAllTrackingEntity(this.playerEntity, new net.minecraft.network.play.server.SPacketCustomPayload("MC|SpyZoom", out));
+            return;
+        }
+
+        if ("MC|VRDraw".equals(s))
+        {
+            this.playerEntity.vrDraw = Math.max(0.0F, Math.min(1.0F, packetIn.getBufferData().readFloat()));
+            return;
+        }
+
+        if ("MC|VRCrawl".equals(s))
+        {
+            this.playerEntity.vrCrawling = packetIn.getBufferData().readBoolean();
+            return;
+        }
         
         if (VoiceServer.CHANNEL.equals(s))
         {
@@ -1649,6 +1687,26 @@ public class NetHandlerPlayServer implements INetHandlerPlayServer, ITickable
             {
                 LOGGER.error((String)"Couldn\'t set command block", (Throwable)exception3);
             }
+        }
+        else if (net.minecraft.tileentity.TileEntityEnchantmentTable.CHANNEL.equals(s))
+        {
+            net.minecraft.tileentity.TileEntityEnchantmentTable.handle(this.playerEntity, packetIn.getBufferData());
+        }
+        else if (net.minecraft.tileentity.TileEntityAnvil.CHANNEL.equals(s))
+        {
+            net.minecraft.tileentity.TileEntityAnvil.handle(this.playerEntity, packetIn.getBufferData());
+        }
+        else if (net.minecraft.tileentity.TileEntityWorkbench.CHANNEL.equals(s))
+        {
+            net.minecraft.tileentity.TileEntityWorkbench.handle(this.playerEntity, packetIn.getBufferData());
+        }
+        else if (net.minecraft.tileentity.LeverSync.CHANNEL.equals(s))
+        {
+            net.minecraft.tileentity.LeverSync.handle(this.playerEntity, packetIn.getBufferData());
+        }
+        else if (net.minecraft.tileentity.StationPeek.CHANNEL.equals(s))
+        {
+            net.minecraft.tileentity.StationPeek.handle(this.playerEntity, packetIn.getBufferData());
         }
         else if ("MC|Beacon".equals(s))
         {

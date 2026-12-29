@@ -167,6 +167,12 @@ public class GlStateManager
 
     public static void blendFunc(int srcFactor, int dstFactor)
     {
+        if (net.minecraft.client.vr.VR.capturingGui)
+        {
+            tryBlendFuncSeparate(srcFactor, dstFactor, 1, 771);
+            return;
+        }
+
         if (srcFactor != blendState.srcFactor || dstFactor != blendState.dstFactor)
         {
             blendState.srcFactor = srcFactor;
@@ -182,6 +188,13 @@ public class GlStateManager
 
     public static void tryBlendFuncSeparate(int srcFactor, int dstFactor, int srcFactorAlpha, int dstFactorAlpha)
     {
+        /* Keep the screen's opacity adding up, or the headset panel would get holes and solid patches */
+        if (net.minecraft.client.vr.VR.capturingGui)
+        {
+            srcFactorAlpha = 1;
+            dstFactorAlpha = 771;
+        }
+
         if (srcFactor != blendState.srcFactor || dstFactor != blendState.dstFactor || srcFactorAlpha != blendState.srcFactorAlpha || dstFactorAlpha != blendState.dstFactorAlpha)
         {
             blendState.srcFactor = srcFactor;

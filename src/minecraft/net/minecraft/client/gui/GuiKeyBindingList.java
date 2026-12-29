@@ -143,6 +143,12 @@ public class GuiKeyBindingList extends GuiListExtended
                 }
             }
 
+            if (GuiKeyBindingList.this.controlsScreen.vrMode)
+            {
+                this.drawVrEntry(mouseX, mouseY, flag);
+                return;
+            }
+
             if (GuiKeyBindingList.this.controlsScreen.controllerMode)
             {
                 this.drawControllerEntry(x, y, mouseX, mouseY, flag);
@@ -158,6 +164,24 @@ public class GuiKeyBindingList extends GuiListExtended
                 this.btnChangeKeyBinding.displayString = TextFormatting.RED + this.btnChangeKeyBinding.displayString;
             }
 
+            this.btnChangeKeyBinding.drawButton(GuiKeyBindingList.this.mc, mouseX, mouseY);
+        }
+
+        private void drawVrEntry(int mouseX, int mouseY, boolean waiting)
+        {
+            String key = this.keybinding.getKeyDescription();
+            int input = net.minecraft.client.vr.VR.bind(key);
+            boolean walking = this.keybinding == GuiKeyBindingList.this.mc.gameSettings.keyBindForward || this.keybinding == GuiKeyBindingList.this.mc.gameSettings.keyBindBack || this.keybinding == GuiKeyBindingList.this.mc.gameSettings.keyBindLeft || this.keybinding == GuiKeyBindingList.this.mc.gameSettings.keyBindRight;
+            boolean clash = false;
+
+            for (KeyBinding other : GuiKeyBindingList.this.mc.gameSettings.keyBindings)
+            {
+                clash |= input >= 0 && other != this.keybinding && net.minecraft.client.vr.VR.bind(other.getKeyDescription()) == input;
+            }
+
+            this.btnReset.enabled = !net.minecraft.client.vr.VR.isDefaultBind(key);
+            this.btnReset.drawButton(GuiKeyBindingList.this.mc, mouseX, mouseY);
+            this.btnChangeKeyBinding.displayString = waiting ? TextFormatting.YELLOW + "Press..." : (input >= 0 ? (clash ? TextFormatting.RED : "") + net.minecraft.client.controller.ControllerSupport.VR_INPUTS[input].replace("Right ", "R ").replace("Left ", "L ").replace(" Click", "") : (walking ? "L Stick" : "NONE"));
             this.btnChangeKeyBinding.drawButton(GuiKeyBindingList.this.mc, mouseX, mouseY);
         }
 
@@ -197,6 +221,11 @@ public class GuiKeyBindingList extends GuiListExtended
             if (this.btnChangeKeyBinding.mousePressed(GuiKeyBindingList.this.mc, mouseX, mouseY))
             {
                 GuiKeyBindingList.this.controlsScreen.buttonId = this.keybinding;
+                return true;
+            }
+            else if (this.btnReset.mousePressed(GuiKeyBindingList.this.mc, mouseX, mouseY) && GuiKeyBindingList.this.controlsScreen.vrMode)
+            {
+                net.minecraft.client.vr.VR.resetBind(this.keybinding.getKeyDescription());
                 return true;
             }
             else if (this.btnReset.mousePressed(GuiKeyBindingList.this.mc, mouseX, mouseY) && GuiKeyBindingList.this.controlsScreen.controllerMode)

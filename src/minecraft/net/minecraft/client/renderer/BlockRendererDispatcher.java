@@ -69,6 +69,12 @@ public class BlockRendererDispatcher implements IResourceManagerReloadListener
 
     public boolean renderBlock(IBlockState state, BlockPos pos, IBlockAccess blockAccess, VertexBuffer worldRendererIn)
     {
+        /* A lever in your hand is drawn moving instead */
+        if (net.minecraft.client.vr.HandGrips.hidden.contains(pos))
+        {
+            return false;
+        }
+
         try
         {
             EnumBlockRenderType enumblockrendertype = state.getRenderType();

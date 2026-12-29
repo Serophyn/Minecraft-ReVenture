@@ -56,7 +56,8 @@ public class TileEntityBed extends TileEntity
         return this.func_189515_b(compound);
     }
 
-    public NBTTagCompound getUpdateTag()
+    /** What goes out with chunk data. Without the color here, beds come back red after rejoining. */
+    public NBTTagCompound func_189517_E_()
     {
         return this.func_189515_b(new NBTTagCompound());
     }
@@ -64,6 +65,6 @@ public class TileEntityBed extends TileEntity
     @Override
     public SPacketUpdateTileEntity func_189518_D_()
     {
-        return new SPacketUpdateTileEntity(this.pos, 11, this.getUpdateTag());
+        return new SPacketUpdateTileEntity(this.pos, 11, this.func_189517_E_());
     }
 }

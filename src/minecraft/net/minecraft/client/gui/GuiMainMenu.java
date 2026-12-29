@@ -254,6 +254,8 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
         this.buttonList.add(new GuiButton(0, this.width / 2 - 100, j + 72 + 12, 98, 20, I18n.format("menu.options", new Object[0])));
         this.buttonList.add(new GuiButton(4, this.width / 2 + 2, j + 72 + 12, 98, 20, I18n.format("menu.quit", new Object[0])));
         this.buttonList.add(new GuiButtonLanguage(5, this.width / 2 - 124, j + 72 + 12));
+        /* Credits, mirroring the language button on the other side */
+        this.buttonList.add(new GuiButton(40, this.width / 2 + 104, j + 72 + 12, 20, 20, ""));
 
         synchronized (this.threadLock)
         {
@@ -314,6 +316,11 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
      */
     protected void actionPerformed(GuiButton button) throws IOException
     {
+        if (button.id == 40)
+        {
+            this.mc.displayGuiScreen(new GuiWinGame(true));
+        }
+
         if (button.id == 0)
         {
             this.mc.displayGuiScreen(new GuiOptions(this, this.mc.gameSettings));
@@ -559,28 +566,48 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
     public void drawScreen(int mouseX, int mouseY, float partialTicks)
     {
         GlStateManager.disableAlpha();
-        this.renderSkybox(mouseX, mouseY, partialTicks);
+        /* In VR the panorama surrounds you instead, so the menu is drawn on nothing */
+        boolean vr = net.minecraft.client.vr.VR.isActive();
+
+        if (vr)
+        {
+            GlStateManager.clearColor(0.0F, 0.0F, 0.0F, 0.0F);
+            GlStateManager.clear(16384);
+        }
+        else
+        {
+            this.renderSkybox(mouseX, mouseY, partialTicks);
+        }
+
         GlStateManager.enableAlpha();
         int i = 274;
         int j = this.width / 2 - 137;
         int k = 30;
-        this.drawGradientRect(0, 0, this.width, this.height, -2130706433, 16777215);
-        this.drawGradientRect(0, 0, this.width, this.height, 0, Integer.MIN_VALUE);
-        this.drawTitle();
+        if (!vr)
+        {
+            this.drawGradientRect(0, 0, this.width, this.height, -2130706433, 16777215);
+            this.drawGradientRect(0, 0, this.width, this.height, 0, Integer.MIN_VALUE);
+        }
+        /* In VR the 3D title stands in front of the menu instead */
+        if (!vr)
+        {
+            this.drawTitle();
+        }
+
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);        
         {
            
         }
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate((float)(this.width / 2 + 90), 70.0F, 0.0F);
-        GlStateManager.rotate(-20.0F, 0.0F, 0.0F, 1.0F);
+        GlStateManager.translate((float)(this.width / 2 + (vr ? 70 : 90)), vr ? 93.0F : 70.0F, 0.0F);
+        GlStateManager.rotate(vr ? -10.0F : -20.0F, 0.0F, 0.0F, 1.0F);
         float f = 1.8F - MathHelper.abs(MathHelper.sin((float)(Minecraft.getSystemTime() % 1000L) / 1000.0F * ((float)Math.PI * 2F)) * 0.1F);
         f = f * 100.0F / (float)(this.fontRendererObj.getStringWidth(this.splashText) + 32);
         GlStateManager.scale(f, f, f);
         this.drawCenteredString(this.fontRendererObj, this.splashText, 0, -8, -256);
         GlStateManager.popMatrix();
-        String s = "ReVenture 1.1 (MC 1.10.2)";
+        String s = "ReVenture 1.3 (MC 1.10.2)";
 
         if (this.mc.isDemo())
         {
@@ -603,6 +630,14 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
         }
 
         super.drawScreen(mouseX, mouseY, partialTicks);
+
+        for (GuiButton button : this.buttonList)
+        {
+            if (button.id == 40 && button.visible)
+            {
+                this.itemRender.renderItemAndEffectIntoGUI(new net.minecraft.item.ItemStack(net.minecraft.init.Items.WRITTEN_BOOK), button.xPosition + 2, button.yPosition + 2);
+            }
+        }
 
         if (this.areRealmsNotificationsEnabled())
         {
@@ -657,10 +692,11 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
     {
         int textWidth = this.fontRendererObj.getStringWidth(this.splashText);
         float scale = 1.75F * 100.0F / (float)(textWidth + 32);
-        float dx = (float)(mouseX - (this.width / 2 + 90));
-        float dy = (float)mouseY - 70.0F;
-        float cos = MathHelper.cos((float)Math.toRadians(20.0D));
-        float sin = MathHelper.sin((float)Math.toRadians(20.0D));
+        boolean vr = net.minecraft.client.vr.VR.isActive();
+        float dx = (float)(mouseX - (this.width / 2 + (vr ? 70 : 90)));
+        float dy = (float)mouseY - (vr ? 93.0F : 70.0F);
+        float cos = MathHelper.cos((float)Math.toRadians(vr ? 10.0D : 20.0D));
+        float sin = MathHelper.sin((float)Math.toRadians(vr ? 10.0D : 20.0D));
         float x = (dx * cos - dy * sin) / scale;
         float y = (dx * sin + dy * cos) / scale;
         return Math.abs(x) <= (float)textWidth / 2.0F + 2.0F && y >= -10.0F && y <= 2.0F;

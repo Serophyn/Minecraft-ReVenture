@@ -22,6 +22,9 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEventData;
 import net.minecraft.block.material.Material;
@@ -96,35 +99,145 @@ public class WorldServer extends World implements IThreadListener
     private final TreeSet<NextTickListEntry> pendingTickListEntriesTreeSet = new TreeSet();
     private final Map<UUID, Entity> entitiesByUuid = Maps.<UUID, Entity>newHashMap();
     
-    /** Everyone (spectators excluded) has been in bed for at least this many ticks. */
-    private boolean everyoneSleepingFor(int ticks)
+    /** Players in this world who count towards skipping the night (everyone but spectators). */
+    private int countPlayersWhoCanSleep()
     {
-        if (!this.allPlayersSleeping || this.playerEntities.isEmpty())
-        {
-            return false;
-        }
+        int count = 0;
 
         for (EntityPlayer player : this.playerEntities)
         {
-            if (!player.isSpectator() && player.getSleepTimer() < ticks)
+            if (!player.isSpectator())
             {
-                return false;
+                ++count;
             }
         }
 
-        return true;
+        return count;
     }
 
-    /** True while everyone is in bed and the clock is running fast. */
+    /** Players who have been in bed for at least this many ticks. */
+    private int countSleepers(int ticks)
+    {
+        int count = 0;
+
+        for (EntityPlayer player : this.playerEntities)
+        {
+            if (!player.isSpectator() && player.isPlayerSleeping() && player.getSleepTimer() >= ticks)
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+    /** How many players must be in bed, going by the playersSleepingPercentage gamerule. Never less than one. */
+    private int getSleepersNeeded()
+    {
+        int percent = Math.max(0, Math.min(100, this.getGameRules().getInt("playersSleepingPercentage")));
+        return Math.max(1, (this.countPlayersWhoCanSleep() * percent + 99) / 100);
+    }
+
+    /** Enough players have been in bed for at least this many ticks. */
+    private boolean enoughSleepingFor(int ticks)
+    {
+        return this.countSleepers(ticks) >= this.getSleepersNeeded();
+    }
+
+    /** Tells everyone in this world that a player got into bed. */
+    public void announceSleeper(EntityPlayer sleeper)
+    {
+        ITextComponent message = new TextComponentString("");
+        message.getStyle().setColor(TextFormatting.YELLOW);
+        message.appendSibling(sleeper.getDisplayName());
+        message.appendText(" is trying to sleep (" + this.countSleepers(0) + "/" + this.getSleepersNeeded() + " needed to skip the night)");
+
+        for (EntityPlayer player : this.playerEntities)
+        {
+            player.addChatComponentMessage(message);
+        }
+    }
+
+    /** True while enough players are in bed and the clock is running fast. */
     public boolean isTimeLapsing()
     {
-        return TickControl.sleepTimeBoost > 0 && !this.isDaytime() && this.everyoneSleepingFor(30);
+        return TickControl.sleepTimeBoost > 0 && !this.isDaytime() && this.enoughSleepingFor(30);
+    }
+
+    /** Extra updates per tick for mobs during a singleplayer time-lapse. Kept low so nothing turns into a blur. */
+    private static final int SLEEP_MOB_UPDATES = 3;
+
+    /** While everyone sleeps, furnaces, brewing stands and crops keep pace with the clock. */
+    private void speedUpWhileSleeping()
+    {
+        int extra = TickControl.sleepTimeBoost;
+
+        for (net.minecraft.tileentity.TileEntity tile : new java.util.ArrayList<net.minecraft.tileentity.TileEntity>(this.tickableTileEntities))
+        {
+            if ((tile instanceof net.minecraft.tileentity.TileEntityFurnace || tile instanceof net.minecraft.tileentity.TileEntityBrewingStand) && this.isBlockLoaded(tile.getPos()))
+            {
+                for (int i = 0; i < extra && !tile.isInvalid(); ++i)
+                {
+                    ((net.minecraft.util.ITickable)tile).update();
+                }
+            }
+        }
+
+        int picks = this.getGameRules().getInt("randomTickSpeed") * extra;
+
+        for (java.util.Iterator<net.minecraft.world.chunk.Chunk> chunks = this.thePlayerManager.getChunkIterator(); chunks.hasNext();)
+        {
+            net.minecraft.world.chunk.Chunk chunk = chunks.next();
+
+            for (net.minecraft.world.chunk.storage.ExtendedBlockStorage section : chunk.getBlockStorageArray())
+            {
+                if (section == net.minecraft.world.chunk.Chunk.NULL_BLOCK_STORAGE || !section.getNeedsRandomTick())
+                {
+                    continue;
+                }
+
+                for (int i = 0; i < picks; ++i)
+                {
+                    int x = this.rand.nextInt(16);
+                    int y = this.rand.nextInt(16);
+                    int z = this.rand.nextInt(16);
+                    net.minecraft.block.state.IBlockState state = section.get(x, y, z);
+
+                    if (growsOverTime(state.getBlock()))
+                    {
+                        state.getBlock().randomTick(this, new BlockPos((chunk.xPosition << 4) + x, section.getYLocation() + y, (chunk.zPosition << 4) + z), state, this.rand);
+                    }
+                }
+            }
+        }
+
+        /* Mobs only speed up when playing alone; on a server or with friends they stay at normal speed */
+        if (!this.mcServer.isDedicatedServer() && this.mcServer.getPlayerList().getPlayerList().size() <= 1)
+        {
+            for (net.minecraft.entity.Entity entity : new java.util.ArrayList<net.minecraft.entity.Entity>(this.loadedEntityList))
+            {
+                if (entity instanceof net.minecraft.entity.EntityLiving)
+                {
+                    for (int i = 0; i < SLEEP_MOB_UPDATES && !entity.isDead; ++i)
+                    {
+                        this.updateEntity(entity);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean growsOverTime(net.minecraft.block.Block block)
+    {
+        return block instanceof net.minecraft.block.BlockCrops || block instanceof net.minecraft.block.BlockStem || block instanceof net.minecraft.block.BlockSapling
+            || block instanceof net.minecraft.block.BlockReed || block instanceof net.minecraft.block.BlockCactus || block instanceof net.minecraft.block.BlockNetherWart
+            || block instanceof net.minecraft.block.BlockCocoa || block instanceof net.minecraft.block.BlockBerryBush;
     }
 
     /** Whether level saving is disabled or not */
     public boolean disableLevelSaving;
 
-    /** is false if there are no players */
+    /** true once enough players are in bed */
     private boolean allPlayersSleeping;
     private int updateEntityTick;
 
@@ -280,6 +393,11 @@ public class WorldServer extends World implements IThreadListener
             this.worldInfo.setWorldTime(this.worldInfo.getWorldTime() + step);
         }
 
+        if (this.isTimeLapsing())
+        {
+            this.speedUpWhileSleeping();
+        }
+
         this.theProfiler.endStartSection("tickPending");
         this.tickUpdates(false);
         this.theProfiler.endStartSection("tickBlocks");
@@ -313,27 +431,8 @@ public class WorldServer extends World implements IThreadListener
      */
     public void updateAllPlayersSleepingFlag()
     {
-        this.allPlayersSleeping = false;
-
-        if (!this.playerEntities.isEmpty())
-        {
-            int i = 0;
-            int j = 0;
-
-            for (EntityPlayer entityplayer : this.playerEntities)
-            {
-                if (entityplayer.isSpectator())
-                {
-                    ++i;
-                }
-                else if (entityplayer.isPlayerSleeping())
-                {
-                    ++j;
-                }
-            }
-
-            this.allPlayersSleeping = j > 0 && j >= this.playerEntities.size() - i;
-        }
+        int sleeping = this.countSleepers(0);
+        this.allPlayersSleeping = sleeping > 0 && sleeping >= this.getSleepersNeeded();
     }
 
     protected void wakeAllPlayers()
@@ -367,22 +466,8 @@ public class WorldServer extends World implements IThreadListener
      */
     public boolean areAllPlayersAsleep()
     {
-        if (this.allPlayersSleeping && !this.isRemote)
-        {
-            for (EntityPlayer entityplayer : this.playerEntities)
-            {
-                if (!entityplayer.isSpectator() && !entityplayer.isPlayerFullyAsleep())
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-        else
-        {
-            return false;
-        }
+        /* 100 ticks in bed is what isPlayerFullyAsleep asks for */
+        return !this.isRemote && this.enoughSleepingFor(100);
     }
 
     /**

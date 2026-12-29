@@ -90,6 +90,10 @@ public class ItemBow extends Item
             boolean flag = entityplayer.capabilities.isCreativeMode || EnchantmentHelper.getEnchantmentLevel(Enchantments.INFINITY, stack) > 0;
             ItemStack itemstack = this.findAmmo(entityplayer);
 
+            /* Set by a headset just before letting go: how far the string was pulled, or -1 */
+            float draw = entityplayer.vrDraw;
+            entityplayer.vrDraw = -1.0F;
+
             if (itemstack != null || flag)
             {
                 if (itemstack == null)
@@ -98,7 +102,7 @@ public class ItemBow extends Item
                 }
 
                 int i = this.getMaxItemUseDuration(stack) - timeLeft;
-                float f = getArrowVelocity(i);
+                float f = draw >= 0.0F ? draw : getArrowVelocity(i);
 
                 if ((double)f >= 0.1D)
                 {

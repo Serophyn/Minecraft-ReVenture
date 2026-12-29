@@ -92,6 +92,24 @@ public class BlockEnchantmentTable extends BlockContainer
         return EnumBlockRenderType.MODEL;
     }
 
+    public void breakBlock(World worldIn, BlockPos pos, IBlockState state)
+    {
+        TileEntity tile = worldIn.getTileEntity(pos);
+
+        if (tile instanceof TileEntityEnchantmentTable)
+        {
+            for (ItemStack stack : ((TileEntityEnchantmentTable)tile).items)
+            {
+                if (stack != null)
+                {
+                    spawnAsEntity(worldIn, pos, stack);
+                }
+            }
+        }
+
+        super.breakBlock(worldIn, pos, state);
+    }
+
     /**
      * Returns a new instance of a block's tile entity class. Called on placing the block.
      */

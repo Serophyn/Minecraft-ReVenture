@@ -97,7 +97,7 @@ public class GuiPlayerTabOverlay extends Gui
             ++j4;
         }
 
-        boolean flag = this.mc.isIntegratedServerRunning() || this.mc.getConnection().getNetworkManager().isEncrypted();
+        boolean flag = true; // faces show on offline-mode servers too
         int l;
 
         if (scoreObjectiveIn != null)

@@ -28,6 +28,7 @@ public class ContainerRepair extends Container
      * The 2slots where you put your items in that you want to merge and/or rename.
      */
     private final IInventory inputSlots;
+    private final Stored stored;
     private final World theWorld;
     private final BlockPos selfPosition;
 
@@ -49,7 +50,10 @@ public class ContainerRepair extends Container
     public ContainerRepair(InventoryPlayer playerInventory, final World worldIn, final BlockPos blockPosIn, EntityPlayer player)
     {
         this.outputSlot = new InventoryCraftResult();
-        this.inputSlots = new InventoryBasic("Repair", true, 2)
+        /* On the server the two slots are the anvil's own */
+        this.stored = !worldIn.isRemote && worldIn.getTileEntity(blockPosIn) instanceof net.minecraft.tileentity.TileEntityAnvil
+            ? new Stored((net.minecraft.tileentity.TileEntityAnvil)worldIn.getTileEntity(blockPosIn)) : null;
+        this.inputSlots = this.stored != null ? this.stored : new InventoryBasic("Repair", true, 2)
         {
             public void markDirty()
             {
@@ -70,6 +74,8 @@ public class ContainerRepair extends Container
             }
             public boolean canTakeStack(EntityPlayer playerIn)
             {
+                /* Someone may have changed what's on the anvil since */
+                ContainerRepair.this.refresh();
                 return (playerIn.capabilities.isCreativeMode || playerIn.experienceLevel >= ContainerRepair.this.maximumCost) && ContainerRepair.this.maximumCost > 0 && this.getHasStack();
             }
             public void onPickupFromSlot(EntityPlayer playerIn, ItemStack stack)
@@ -137,6 +143,107 @@ public class ContainerRepair extends Container
         for (int k = 0; k < 9; ++k)
         {
             this.addSlotToContainer(new Slot(playerInventory, k, 8 + k * 18, 142));
+        }
+
+        this.refresh();
+    }
+
+    private void refresh()
+    {
+        if (this.stored != null && this.stored.stale())
+        {
+            this.updateRepairOutput();
+        }
+    }
+
+    public void detectAndSendChanges()
+    {
+        this.refresh();
+        super.detectAndSendChanges();
+    }
+
+    /** The two slots, read from and written to the anvil itself. */
+    private class Stored extends InventoryBasic
+    {
+        private final net.minecraft.tileentity.TileEntityAnvil anvil;
+        private String seen = "";
+
+        Stored(net.minecraft.tileentity.TileEntityAnvil anvilIn)
+        {
+            super("Repair", true, 2);
+            this.anvil = anvilIn;
+        }
+
+        private String now()
+        {
+            ItemStack[] items = this.anvil.items;
+            return System.identityHashCode(items[0]) + " " + System.identityHashCode(items[1]) + " " + (items[1] == null ? 0 : items[1].stackSize);
+        }
+
+        /** True once after what's on the anvil changes. */
+        boolean stale()
+        {
+            String now = this.now();
+            boolean changed = !now.equals(this.seen);
+            this.seen = now;
+            return changed;
+        }
+
+        public ItemStack getStackInSlot(int index)
+        {
+            return index >= 0 && index < 2 ? this.anvil.items[index] : null;
+        }
+
+        public ItemStack removeStackFromSlot(int index)
+        {
+            ItemStack stack = this.getStackInSlot(index);
+
+            if (stack != null)
+            {
+                this.anvil.items[index] = null;
+                this.markDirty();
+            }
+
+            return stack;
+        }
+
+        public ItemStack decrStackSize(int index, int count)
+        {
+            ItemStack stack = this.getStackInSlot(index);
+
+            if (stack == null)
+            {
+                return null;
+            }
+
+            ItemStack taken = stack.splitStack(count);
+
+            if (stack.stackSize <= 0)
+            {
+                this.anvil.items[index] = null;
+            }
+
+            this.markDirty();
+            return taken;
+        }
+
+        public void setInventorySlotContents(int index, ItemStack stack)
+        {
+            this.anvil.items[index] = stack;
+            this.markDirty();
+        }
+
+        public void clear()
+        {
+            java.util.Arrays.fill(this.anvil.items, null);
+            this.markDirty();
+        }
+
+        public void markDirty()
+        {
+            this.anvil.changed();
+            this.stale();
+            ContainerRepair.this.onCraftMatrixChanged(this);
         }
     }
 
@@ -375,7 +482,8 @@ public class ContainerRepair extends Container
     {
         super.onContainerClosed(playerIn);
 
-        if (!this.theWorld.isRemote)
+        /* What's on a stored anvil stays there */
+        if (!this.theWorld.isRemote && this.stored == null)
         {
             for (int i = 0; i < this.inputSlots.getSizeInventory(); ++i)
             {

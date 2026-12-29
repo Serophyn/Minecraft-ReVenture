@@ -2072,6 +2072,12 @@ public abstract class Entity implements ICommandSender
      */
     public boolean isEntityInsideOpaqueBlock()
     {
+        /* A crawling client measures from standing height, which may be inside the roof of a tunnel */
+        if (this.worldObj.isRemote && this instanceof net.minecraft.entity.player.EntityPlayer && ((net.minecraft.entity.player.EntityPlayer)this).vrCrawling)
+        {
+            return false;
+        }
+
         if (this.noClip)
         {
             return false;

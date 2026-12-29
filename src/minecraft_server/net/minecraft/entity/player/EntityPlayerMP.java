@@ -590,6 +590,18 @@ public class EntityPlayerMP extends EntityPlayer implements IContainerListener
      */
     public boolean attackEntityFrom(DamageSource source, float amount)
     {
+        /* Being moved out of bed shouldn't count as a fall or as being stuck in a wall */
+        if (this.ticksExisted - this.wokeAt < 40)
+        {
+            boolean fromBed = source == DamageSource.fall || source == DamageSource.inWall;
+            org.apache.logging.log4j.LogManager.getLogger().info("{} {} {} damage just after leaving a bed", new Object[] {this.getName(), fromBed ? "was spared" : "took", source.getDamageType()});
+
+            if (fromBed)
+            {
+                return false;
+            }
+        }
+
         if (this.isEntityInvulnerable(source))
         {
             return false;
@@ -716,12 +728,16 @@ public class EntityPlayerMP extends EntityPlayer implements IContainerListener
         this.openContainer.detectAndSendChanges();
     }
 
+    /* when this player last got out of bed, in ticksExisted */
+    private int wokeAt = -1000;
+
     public EntityPlayer.SleepResult trySleep(BlockPos bedLocation)
     {
         EntityPlayer.SleepResult entityplayer$sleepresult = super.trySleep(bedLocation);
 
         if (entityplayer$sleepresult == EntityPlayer.SleepResult.OK)
         {
+            this.fallDistance = 0.0F;
             this.addStat(StatList.SLEEP_IN_BED);
             Packet<?> packet = new SPacketUseBed(this, bedLocation);
             this.getServerWorld().getEntityTracker().sendToAllTrackingEntity(this, packet);
@@ -743,6 +759,8 @@ public class EntityPlayerMP extends EntityPlayer implements IContainerListener
         }
 
         super.wakeUpPlayer(immediately, updateWorldFlag, setSpawn);
+        this.fallDistance = 0.0F;
+        this.wokeAt = this.ticksExisted;
 
         if (this.connection != null)
         {

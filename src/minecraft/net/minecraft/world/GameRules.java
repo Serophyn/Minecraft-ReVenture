@@ -41,6 +41,8 @@ public class GameRules
         this.addGameRule("endTimer", "0", GameRules.ValueType.NUMERICAL_VALUE);
         this.addGameRule("disableElytra", "true", GameRules.ValueType.BOOLEAN_VALUE);
         this.addGameRule("enchantedAppleRecipe", "true", GameRules.ValueType.BOOLEAN_VALUE);
+        this.addGameRule("playersSleepingPercentage", "100", GameRules.ValueType.NUMERICAL_VALUE);
+        this.addGameRule("vrSwingMining", "true", GameRules.ValueType.BOOLEAN_VALUE);
     }
 
     public void addGameRule(String key, String value, GameRules.ValueType type)

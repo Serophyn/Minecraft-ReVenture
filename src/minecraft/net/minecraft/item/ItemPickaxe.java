@@ -31,7 +31,7 @@ public class ItemPickaxe extends ItemTool
 
         if (block == Blocks.DIAMOND_BLOCK || block == Blocks.DIAMOND_ORE || block == Blocks.EMERALD_ORE || block == Blocks.EMERALD_BLOCK
             || block == Blocks.GOLD_BLOCK || block == Blocks.GOLD_ORE || block == Blocks.REDSTONE_ORE || block == Blocks.LIT_REDSTONE_ORE
-            || block == Blocks.RUBY_ORE)
+            || block == Blocks.RUBY_ORE || block == Blocks.RUBY_BLOCK)
         {
             return level >= 3; // iron or better
         }
@@ -41,7 +41,7 @@ public class ItemPickaxe extends ItemTool
             return level >= 2; // copper or better
         }
 
-        if (block == Blocks.LAPIS_BLOCK || block == Blocks.LAPIS_ORE || block == Blocks.COPPER_ORE)
+        if (block == Blocks.LAPIS_BLOCK || block == Blocks.LAPIS_ORE || block == Blocks.COPPER_ORE || block == Blocks.COPPER_BLOCK)
         {
             return level >= 1; // stone or better
         }

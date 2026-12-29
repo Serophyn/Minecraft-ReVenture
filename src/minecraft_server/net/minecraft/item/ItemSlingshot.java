@@ -83,12 +83,21 @@ public class ItemSlingshot extends Item
         ItemStack ammo = player.getHeldItemOffhand();
         int charge = this.getMaxItemUseDuration(stack) - timeLeft;
 
-        if (ammo == null || charge < MIN_CHARGE_TICKS)
+        float draw = player.vrDraw;
+        player.vrDraw = -1.0F;
+
+        if (ammo == null || charge < MIN_CHARGE_TICKS || draw >= 0.0F && draw < 0.1F)
         {
             return;
         }
 
         float power = Math.min(1.0F, (float)charge / (float)FULL_CHARGE_TICKS);
+
+        /* In a headset only the length of the pull counts */
+        if (draw >= 0.0F)
+        {
+            power = draw;
+        }
 
         if (!worldIn.isRemote)
         {

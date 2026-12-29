@@ -443,6 +443,12 @@ public abstract class RenderLivingBase<T extends EntityLivingBase> extends Rende
     {
         for (LayerRenderer<T> layerrenderer : this.layerRenderers)
         {
+            /* From your own eyes only armour is added; capes, held things and the rest would get in the way */
+            if (net.minecraft.client.vr.VRSync.firstPerson && !(layerrenderer instanceof net.minecraft.client.renderer.entity.layers.LayerArmorBase))
+            {
+                continue;
+            }
+
             boolean flag = this.setBrightness(entitylivingbaseIn, partialTicks, layerrenderer.shouldCombineTextures());
             layerrenderer.doRenderLayer(entitylivingbaseIn, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scaleIn);
 

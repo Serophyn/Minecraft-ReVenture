@@ -33,6 +33,19 @@ public class ItemHangingEntity extends Item
         {
             EntityHanging entityhanging = this.createEntity(worldIn, blockpos, facing);
 
+            /* A painting renamed after a picture is always that picture, or nothing if it won't fit */
+            if (entityhanging instanceof net.minecraft.entity.item.EntityPainting && stack.hasDisplayName())
+            {
+                net.minecraft.entity.item.EntityPainting.EnumArt picture = net.minecraft.entity.item.EntityPainting.named(stack.getDisplayName());
+
+                if (picture != null)
+                {
+                    net.minecraft.entity.item.EntityPainting painting = new net.minecraft.entity.item.EntityPainting(worldIn, blockpos, facing, picture.title);
+                    painting.chosenName = stack.getDisplayName();
+                    entityhanging = painting;
+                }
+            }
+
             if (entityhanging != null && entityhanging.onValidSurface())
             {
                 if (!worldIn.isRemote)

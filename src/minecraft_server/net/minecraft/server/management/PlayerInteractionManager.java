@@ -229,7 +229,9 @@ public class PlayerInteractionManager
 
             if (iblockstate.getMaterial() != Material.AIR)
             {
-                float f = iblockstate.getPlayerRelativeBlockHardness(this.thisPlayerMP, this.thisPlayerMP.worldObj, pos) * (float)(i + 1);
+                /* VR swings dig faster than holding the button: allow four times the usual rate, plus one hard hit */
+                int ticks = this.theWorld.getGameRules().getBoolean("vrSwingMining") ? (i + 1) * 4 + 24 : i + 1;
+                float f = iblockstate.getPlayerRelativeBlockHardness(this.thisPlayerMP, this.thisPlayerMP.worldObj, pos) * (float)ticks;
 
                 if (f >= 0.7F)
                 {

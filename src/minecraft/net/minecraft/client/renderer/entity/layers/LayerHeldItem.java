@@ -21,6 +21,12 @@ public class LayerHeldItem implements LayerRenderer<EntityLivingBase>
 
     public void doRenderLayer(EntityLivingBase entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch, float scale)
     {
+        /* Already drawn in their floating hands */
+        if (net.minecraft.client.vr.VRSync.ownsArms(entitylivingbaseIn))
+        {
+            return;
+        }
+
         boolean flag = entitylivingbaseIn.getPrimaryHand() == EnumHandSide.RIGHT;
         ItemStack itemstack = flag ? ItemSpyglass.getVisualOffhand(entitylivingbaseIn) : entitylivingbaseIn.getHeldItemMainhand();
         ItemStack itemstack1 = flag ? entitylivingbaseIn.getHeldItemMainhand() : ItemSpyglass.getVisualOffhand(entitylivingbaseIn);

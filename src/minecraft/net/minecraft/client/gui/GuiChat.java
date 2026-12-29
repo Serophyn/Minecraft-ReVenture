@@ -223,7 +223,7 @@ public class GuiChat extends GuiScreen implements ITabCompleter
     {
         if (mouseButton == 0)
         {
-            ITextComponent itextcomponent = this.mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(), Mouse.getY());
+            ITextComponent itextcomponent = this.mc.ingameGUI.getChatGUI().getChatComponent(net.minecraft.client.controller.ControllerSupport.getX(), net.minecraft.client.controller.ControllerSupport.getY());
 
             if (itextcomponent != null && this.handleComponentClick(itextcomponent))
             {
@@ -288,7 +288,7 @@ public class GuiChat extends GuiScreen implements ITabCompleter
         drawRect(2, this.height - 14, this.width - 2, this.height - 2, Integer.MIN_VALUE);
         this.inputField.drawTextBox();
         this.drawSuggestions();
-        ITextComponent itextcomponent = this.mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(), Mouse.getY());
+        ITextComponent itextcomponent = this.mc.ingameGUI.getChatGUI().getChatComponent(net.minecraft.client.controller.ControllerSupport.getX(), net.minecraft.client.controller.ControllerSupport.getY());
 
         if (itextcomponent != null && itextcomponent.getStyle().getHoverEvent() != null)
         {

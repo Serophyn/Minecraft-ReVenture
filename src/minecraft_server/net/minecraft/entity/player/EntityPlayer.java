@@ -392,6 +392,11 @@ public abstract class EntityPlayer extends EntityLivingBase
         this.chasingPosY += d1 * 0.25D;
     }
 
+    /** Lying low in a headset. The body is half a block and a bit tall, so it fits a one block gap. */
+    public boolean vrCrawling;
+    /** How far a headset player pulled their slingshot back, 0 to 1, or less than 0 to go by time alone. */
+    public float vrDraw = -1.0F;
+
     protected void updateSize()
     {
         float f;
@@ -406,6 +411,11 @@ public abstract class EntityPlayer extends EntityLivingBase
         {
             f = 0.2F;
             f1 = 0.2F;
+        }
+        else if (this.vrCrawling)
+        {
+            f = 0.6F;
+            f1 = 0.6F;
         }
         else if (this.isSneaking())
         {
@@ -1670,6 +1680,11 @@ public abstract class EntityPlayer extends EntityLivingBase
         if (!this.worldObj.isRemote)
         {
             this.worldObj.updateAllPlayersSleepingFlag();
+
+            if (this.worldObj instanceof net.minecraft.world.WorldServer)
+            {
+                ((net.minecraft.world.WorldServer)this.worldObj).announceSleeper(this);
+            }
         }
 
         return EntityPlayer.SleepResult.OK;
@@ -1773,7 +1788,7 @@ public abstract class EntityPlayer extends EntityLivingBase
      */
     public float getBedOrientationInDegrees()
     {
-        if (this.playerLocation != null)
+        if (this.playerLocation != null && this.worldObj.getBlockState(this.playerLocation).getBlock() instanceof BlockHorizontal)
         {
             EnumFacing enumfacing = (EnumFacing)this.worldObj.getBlockState(this.playerLocation).getValue(BlockHorizontal.FACING);
 
@@ -2426,6 +2441,12 @@ public abstract class EntityPlayer extends EntityLivingBase
     public float getEyeHeight()
     {
         float f = 1.62F;
+
+        if (this.vrCrawling)
+        {
+            /* Your own headset already puts the view down low, so the client keeps the standing height to measure from */
+            return this.worldObj != null && this.worldObj.isRemote ? f : 0.4F;
+        }
 
         if (this.isPlayerSleeping())
         {

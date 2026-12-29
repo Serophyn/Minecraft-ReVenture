@@ -1359,6 +1359,8 @@ public class Block
         registerBlock(226, "lit_color_redstone_lamp", (new BlockColoredLamp(true)).setHardness(0.3F).setSoundType(SoundType.GLASS).setUnlocalizedName("coloredLamp"));
         registerBlock(223, "lantern", (new BlockLantern()).setUnlocalizedName("lantern").setCreativeTab(CreativeTabs.DECORATIONS));
         registerBlock(227, "campfire", (new BlockCampfire()).setUnlocalizedName("campfire"));
+        registerBlock(229, "copper_block", (new Block(Material.IRON, MapColor.ADOBE)).setHardness(5.0F).setResistance(10.0F).setSoundType(SoundType.METAL).setUnlocalizedName("blockCopper").setCreativeTab(CreativeTabs.BUILDING_BLOCKS));
+        registerBlock(230, "ruby_block", (new Block(Material.IRON, MapColor.RED)).setHardness(5.0F).setResistance(10.0F).setSoundType(SoundType.METAL).setUnlocalizedName("blockRuby").setCreativeTab(CreativeTabs.BUILDING_BLOCKS));
         REGISTRY.validateKey();
 
         for (Block block15 : REGISTRY)

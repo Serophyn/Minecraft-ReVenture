@@ -55,7 +55,9 @@ public class GuiScreenOptionsSounds extends GuiScreen
         this.buttonList.add(new GuiOptionButton(201, j, k + 24 * (i >> 1), GameSettings.Options.SHOW_SUBTITLES, this.game_settings_4.getKeyBinding(GameSettings.Options.SHOW_SUBTITLES)));
         this.buttonList.add(new GuiButton(300, this.width / 2 - 155, this.height / 6 + 132, 150, 20, "Voice Chat: " + (this.mc.gameSettings.voiceEnabled ? "ON" : "OFF")));
         this.buttonList.add(new GuiButton(301, this.width / 2 + 5, this.height / 6 + 132, 150, 20, "Mic: " + VoiceClient.deviceLabel(this.mc.gameSettings.voiceDevice)));
-        this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height / 6 + 168, I18n.format("gui.done", new Object[0])));
+        this.buttonList.add(new ThresholdSlider(303, this.width / 2 + 5, this.height / 6 + 156));
+        this.buttonList.add(new GuiButton(302, this.width / 2 - 155, this.height / 6 + 156, 150, 20, "Mic Mode: " + (this.mc.gameSettings.voiceOpenMic ? "Open Mic" : "Push to Talk")));
+        this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height / 6 + 180, I18n.format("gui.done", new Object[0])));
     }
 
     /**
@@ -82,6 +84,12 @@ public class GuiScreenOptionsSounds extends GuiScreen
                 button.displayString = "Voice Chat: " + (this.mc.gameSettings.voiceEnabled ? "ON" : "OFF");
                 this.mc.gameSettings.saveOptions();
             }
+            else if (button.id == 302)
+            {
+                this.mc.gameSettings.voiceOpenMic = !this.mc.gameSettings.voiceOpenMic;
+                button.displayString = "Mic Mode: " + (this.mc.gameSettings.voiceOpenMic ? "Open Mic" : "Push to Talk");
+                this.mc.gameSettings.saveOptions();
+            }
             else if (button.id == 301)
             {
                 // Each click moves to the next microphone, then back to Default.
@@ -106,6 +114,83 @@ public class GuiScreenOptionsSounds extends GuiScreen
     {
         float f = this.game_settings_4.getSoundLevel(category);
         return f == 0.0F ? this.offDisplayString : (int)(f * 100.0F) + "%";
+    }
+
+    /* How loud you have to be before an open mic sends */
+    class ThresholdSlider extends GuiButton implements net.minecraft.client.controller.ControllerSlider
+    {
+        private boolean held;
+
+        ThresholdSlider(int id, int x, int y)
+        {
+            super(id, x, y, 150, 20, "");
+            this.set(GuiScreenOptionsSounds.this.game_settings_4.voiceThreshold);
+        }
+
+        private void set(float value)
+        {
+            GameSettings settings = GuiScreenOptionsSounds.this.game_settings_4;
+            settings.voiceThreshold = MathHelper.clamp_float(value, 0.0F, 1.0F);
+            this.displayString = "Voice Detection: " + Math.round(settings.voiceThreshold * 100.0F) + "%";
+        }
+
+        private void setFromMouse(int mouseX)
+        {
+            this.set((float)(mouseX - (this.xPosition + 4)) / (float)(this.width - 8));
+        }
+
+        protected int getHoverState(boolean mouseOver)
+        {
+            return 0;
+        }
+
+        protected void mouseDragged(Minecraft mc, int mouseX, int mouseY)
+        {
+            if (this.visible)
+            {
+                if (this.held)
+                {
+                    this.setFromMouse(mouseX);
+                }
+
+                int knob = this.xPosition + (int)(GuiScreenOptionsSounds.this.game_settings_4.voiceThreshold * (float)(this.width - 8));
+                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+                this.drawTexturedModalRect(knob, this.yPosition, 0, 66, 4, 20);
+                this.drawTexturedModalRect(knob + 4, this.yPosition, 196, 66, 4, 20);
+            }
+        }
+
+        public boolean mousePressed(Minecraft mc, int mouseX, int mouseY)
+        {
+            if (!super.mousePressed(mc, mouseX, mouseY))
+            {
+                return false;
+            }
+
+            if (!net.minecraft.client.controller.ControllerSupport.grabSlider(this))
+            {
+                this.setFromMouse(mouseX);
+                this.held = true;
+            }
+
+            return true;
+        }
+
+        public void controllerStep(Minecraft mc, int notches)
+        {
+            this.set((Math.round(GuiScreenOptionsSounds.this.game_settings_4.voiceThreshold * 20.0F) + notches) / 20.0F);
+            mc.gameSettings.saveOptions();
+        }
+
+        public void mouseReleased(int mouseX, int mouseY)
+        {
+            if (this.held)
+            {
+                GuiScreenOptionsSounds.this.mc.gameSettings.saveOptions();
+            }
+
+            this.held = false;
+        }
     }
 
     class Button extends GuiButton implements net.minecraft.client.controller.ControllerSlider

@@ -766,9 +766,18 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback
 
     public void drawWorldBackground(int tint)
     {
-        if (this.mc.theWorld != null)
+        if (net.minecraft.client.vr.VR.onWrist(this))
+        {
+            /* A small panel on your wrist shouldn't bring a dark sheet with it */
+        }
+        else if (this.mc.theWorld != null)
         {
             this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
+        }
+        else if (net.minecraft.client.vr.VR.isActive())
+        {
+            net.minecraft.client.renderer.GlStateManager.clearColor(0.0F, 0.0F, 0.0F, 0.0F);
+            net.minecraft.client.renderer.GlStateManager.clear(16384);
         }
         else
         {

@@ -3,16 +3,27 @@
 [C]§f===============
 
 §7Minecraft created by:
-§f			Markus Persson
+§f   Markus Persson
 §f      Mojang
-§f      Microsoft
-§f      Love to 4J!
-§f      And to my sweet Ari :3
+§f     Microsoft
 
 
 §7Fork created by:
-§f      Serophyn
+§f   Serophyn
+
+§7Fork Extra Sources:
+§fjrbudda: Vivecraft
 
 
+§7Special Thanks:
+§f  Boneless420:
+§ffor being cool :)
+
+§7Fips and Adryan:
+§ffor being the first players  
+
+§7 And my sweet Ari:
+§ffor always being here for me :3      
+  
 
 §f"Twenty years from now you will be more disappointed by the things that you didn't do than by the ones you did do. So throw off the bowlines. Sail away from the safe harbor. Catch the trade winds in your sails. Explore. Dream. Discover." §7- Unknown

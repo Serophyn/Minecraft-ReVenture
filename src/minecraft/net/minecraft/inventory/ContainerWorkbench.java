@@ -23,6 +23,19 @@ public class ContainerWorkbench extends Container
     {
         this.worldObj = worldIn;
         this.pos = posIn;
+
+        /* The grid is the table's own, so things stay on it */
+        if (!worldIn.isRemote && worldIn.getTileEntity(posIn) instanceof net.minecraft.tileentity.TileEntityWorkbench)
+        {
+            net.minecraft.tileentity.TileEntityWorkbench table = (net.minecraft.tileentity.TileEntityWorkbench)worldIn.getTileEntity(posIn);
+
+            if (table.isEmpty())
+            {
+                table.away = playerInventory.player.getHorizontalFacing();
+            }
+
+            this.craftMatrix = new Stored(table);
+        }
         this.addSlotToContainer(new SlotCrafting(playerInventory.player, this.craftMatrix, this.craftResult, 0, 124, 35));
 
         for (int i = 0; i < 3; ++i)
@@ -64,7 +77,7 @@ public class ContainerWorkbench extends Container
     {
         super.onContainerClosed(playerIn);
 
-        if (!this.worldObj.isRemote)
+        if (!this.worldObj.isRemote && !(this.craftMatrix instanceof Stored))
         {
             for (int i = 0; i < 9; ++i)
             {
@@ -75,6 +88,98 @@ public class ContainerWorkbench extends Container
                     playerIn.dropItem(itemstack, false);
                 }
             }
+        }
+    }
+
+    /* Someone else may have changed a shared table, so never hand out an out of date result */
+    public void detectAndSendChanges()
+    {
+        this.refresh();
+        super.detectAndSendChanges();
+    }
+
+    public ItemStack slotClick(int slotId, int dragType, ClickType clickTypeIn, EntityPlayer player)
+    {
+        this.refresh();
+        return super.slotClick(slotId, dragType, clickTypeIn, player);
+    }
+
+    private void refresh()
+    {
+        if (this.craftMatrix instanceof Stored)
+        {
+            this.onCraftMatrixChanged(this.craftMatrix);
+        }
+    }
+
+    /** A crafting grid that reads and writes the items lying on the table. */
+    private class Stored extends InventoryCrafting
+    {
+        private final net.minecraft.tileentity.TileEntityWorkbench table;
+
+        Stored(net.minecraft.tileentity.TileEntityWorkbench tableIn)
+        {
+            super(ContainerWorkbench.this, 3, 3);
+            this.table = tableIn;
+        }
+
+        public ItemStack getStackInSlot(int index)
+        {
+            return index >= 0 && index < 9 ? this.table.items[index] : null;
+        }
+
+        public ItemStack removeStackFromSlot(int index)
+        {
+            ItemStack stack = this.getStackInSlot(index);
+
+            if (stack != null)
+            {
+                this.table.items[index] = null;
+                this.markDirty();
+            }
+
+            return stack;
+        }
+
+        public ItemStack decrStackSize(int index, int count)
+        {
+            ItemStack stack = this.getStackInSlot(index);
+
+            if (stack == null)
+            {
+                return null;
+            }
+
+            ItemStack taken = stack.splitStack(count);
+
+            if (stack.stackSize <= 0)
+            {
+                this.table.items[index] = null;
+            }
+
+            this.markDirty();
+            ContainerWorkbench.this.onCraftMatrixChanged(this);
+            return taken;
+        }
+
+        public void setInventorySlotContents(int index, ItemStack stack)
+        {
+            this.table.items[index] = stack;
+            this.markDirty();
+            ContainerWorkbench.this.onCraftMatrixChanged(this);
+        }
+
+        public void clear()
+        {
+            java.util.Arrays.fill(this.table.items, null);
+            this.markDirty();
+        }
+
+        public void markDirty()
+        {
+            this.table.markDirty();
+            net.minecraft.block.state.IBlockState state = ContainerWorkbench.this.worldObj.getBlockState(ContainerWorkbench.this.pos);
+            ContainerWorkbench.this.worldObj.notifyBlockUpdate(ContainerWorkbench.this.pos, state, state, 3);
         }
     }
 

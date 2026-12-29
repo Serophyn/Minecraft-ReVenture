@@ -27,6 +27,8 @@ public class GuiControls extends GuiScreen
     private GuiButton buttonLook;
     /** True while the list shows controller buttons instead of keys. */
     public boolean controllerMode;
+    /** With controllerMode, shows the VR buttons rather than the gamepad's. */
+    public boolean vrMode;
     private boolean modeChosen;
 
     public GuiControls(GuiScreen screen, GameSettings settings)
@@ -48,7 +50,8 @@ public class GuiControls extends GuiScreen
 
         if (!this.modeChosen)
         {
-            this.controllerMode = net.minecraft.client.controller.ControllerSupport.isUsingController();
+            this.vrMode = net.minecraft.client.vr.VR.isActive();
+            this.controllerMode = this.vrMode || net.minecraft.client.controller.ControllerSupport.isUsingController();
             this.modeChosen = true;
         }
 
@@ -60,16 +63,22 @@ public class GuiControls extends GuiScreen
 
     private void updateControllerButtons()
     {
-        this.buttonMode.displayString = this.controllerMode ? "Show: Controller" : "Show: Keyboard";
+        this.buttonMode.displayString = this.vrMode ? "Show: VR" : (this.controllerMode ? "Show: Controller" : "Show: Keyboard");
         this.buttonIcons.displayString = "Icons: " + net.minecraft.client.controller.ControllerSupport.getStyleName();
         this.buttonLook.displayString = "Look: " + net.minecraft.client.controller.ControllerSupport.getLookSpeedName();
-        this.buttonIcons.visible = this.controllerMode;
-        this.buttonLook.visible = this.controllerMode;
+        this.buttonIcons.visible = this.controllerMode && !this.vrMode;
+        this.buttonLook.visible = this.controllerMode && !this.vrMode;
     }
 
     public boolean isWaitingForController()
     {
         return this.controllerMode && this.buttonId != null;
+    }
+
+    public void vrBind(int input)
+    {
+        net.minecraft.client.vr.VR.setBind(this.buttonId.getKeyDescription(), input);
+        this.buttonId = null;
     }
 
     public void controllerBind(int button)
@@ -99,7 +108,9 @@ public class GuiControls extends GuiScreen
         }
         else if (button.id == 202)
         {
-            this.controllerMode = !this.controllerMode;
+            /* Keyboard, then Controller, then VR */
+            this.vrMode = this.controllerMode && !this.vrMode;
+            this.controllerMode = this.vrMode || !this.controllerMode;
             this.buttonId = null;
             this.updateControllerButtons();
         }
@@ -112,6 +123,13 @@ public class GuiControls extends GuiScreen
         {
             net.minecraft.client.controller.ControllerSupport.cycleLookSpeed();
             this.updateControllerButtons();
+        }
+        else if (button.id == 201 && this.vrMode)
+        {
+            for (KeyBinding keybinding : this.mc.gameSettings.keyBindings)
+            {
+                net.minecraft.client.vr.VR.resetBind(keybinding.getKeyDescription());
+            }
         }
         else if (button.id == 201 && this.controllerMode)
         {
@@ -214,14 +232,22 @@ public class GuiControls extends GuiScreen
 
         for (KeyBinding keybinding : this.options.keyBindings)
         {
-            if (keybinding.getKeyCode() != keybinding.getKeyCodeDefault())
+            if (!this.vrMode && keybinding.getKeyCode() != keybinding.getKeyCodeDefault())
             {
                 flag = true;
                 break;
             }
         }
 
-        this.buttonReset.enabled = this.controllerMode ? !net.minecraft.client.controller.ControllerSupport.allDefault() : flag;
+        for (KeyBinding keybinding : this.options.keyBindings)
+        {
+            if (this.vrMode)
+            {
+                flag |= !net.minecraft.client.vr.VR.isDefaultBind(keybinding.getKeyDescription());
+            }
+        }
+
+        this.buttonReset.enabled = this.controllerMode && !this.vrMode ? !net.minecraft.client.controller.ControllerSupport.allDefault() : flag;
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
     public GuiKeyBindingList getKeyBindingList()

@@ -31,7 +31,7 @@ import net.minecraft.world.World;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-public class BlockAnvil extends BlockFalling
+public class BlockAnvil extends BlockFalling implements net.minecraft.block.ITileEntityProvider
 {
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
     public static final PropertyInteger DAMAGE = PropertyInteger.create("damage", 0, 2);
@@ -42,9 +42,36 @@ public class BlockAnvil extends BlockFalling
     protected BlockAnvil()
     {
         super(Material.ANVIL);
+        /* It keeps the items lying on it */
+        this.isBlockContainer = true;
         this.setDefaultState(this.blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH).withProperty(DAMAGE, Integer.valueOf(0)));
         this.setLightOpacity(0);
         this.setCreativeTab(CreativeTabs.DECORATIONS);
+    }
+
+    public net.minecraft.tileentity.TileEntity createNewTileEntity(World worldIn, int meta)
+    {
+        return new net.minecraft.tileentity.TileEntityAnvil();
+    }
+
+    /** Broken or falling, it drops what was on it. */
+    public void breakBlock(World worldIn, BlockPos pos, IBlockState state)
+    {
+        net.minecraft.tileentity.TileEntity tile = worldIn.getTileEntity(pos);
+
+        if (tile instanceof net.minecraft.tileentity.TileEntityAnvil)
+        {
+            for (ItemStack stack : ((net.minecraft.tileentity.TileEntityAnvil)tile).items)
+            {
+                if (stack != null)
+                {
+                    spawnAsEntity(worldIn, pos, stack);
+                }
+            }
+        }
+
+        super.breakBlock(worldIn, pos, state);
+        worldIn.removeTileEntity(pos);
     }
 
     public boolean isFullCube(IBlockState state)

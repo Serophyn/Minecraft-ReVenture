@@ -3308,3 +3308,5 @@ options.connectedGlass=Connected Glass
 options.animatedTextures=Animated Textures
 achievement.angryBirds=Angry Birds
 achievement.angryBirds.desc=Craft a Slingshot with 4 sticks and 1 string
+tile.blockCopper.name=Copper Block
+tile.blockRuby.name=Ruby Block

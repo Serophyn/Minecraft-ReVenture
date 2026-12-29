@@ -43,6 +43,78 @@ public class ItemMap extends ItemMapBase
         return mapdata;
     }
 
+    private static final int MAX_ZOOM = 4;
+
+    /** Right-clicking a map steps it out through the zoom levels, then back to the closest one. */
+    public net.minecraft.util.ActionResult<ItemStack> onItemRightClick(ItemStack stack, World worldIn, EntityPlayer playerIn, net.minecraft.util.EnumHand hand)
+    {
+        if (!worldIn.isRemote)
+        {
+            MapData current = this.getMapData(stack, worldIn);
+
+            if (current != null)
+            {
+                NBTTagCompound tag = stack.hasTagCompound() ? stack.getTagCompound() : new NBTTagCompound();
+                int[] ids = tag.getIntArray("ZoomMaps");
+
+                /* Each zoom level is its own map, remembered on the item */
+                if (ids.length != MAX_ZOOM + 1 || ids[current.scale] != stack.getMetadata())
+                {
+                    ids = new int[] { -1, -1, -1, -1, -1};
+                    ids[current.scale] = stack.getMetadata();
+                }
+
+                int scale = (current.scale + 1) % (MAX_ZOOM + 1);
+                MapData next = ids[scale] < 0 ? null : (MapData)worldIn.loadItemData(MapData.class, "map_" + ids[scale]);
+
+                if (next == null || next.scale != scale || next.dimension != current.dimension)
+                {
+                    ids[scale] = worldIn.getUniqueDataId("map");
+                    String name = "map_" + ids[scale];
+                    next = new MapData(name);
+                    next.scale = (byte)scale;
+                    next.calculateMapCenter((double)current.xCenter, (double)current.zCenter, scale);
+                    next.dimension = current.dimension;
+                    next.trackingPosition = current.trackingPosition;
+                    worldIn.setItemData(name, next);
+                }
+
+                current.copyInto(next);
+                next.markDirty();
+                tag.setIntArray("ZoomMaps", ids);
+                stack.setTagCompound(tag);
+                stack.setItemDamage(ids[scale]);
+                playerIn.addChatMessage(new net.minecraft.util.text.TextComponentString("Map zoom: 1:" + (1 << scale)));
+            }
+        }
+
+        return new net.minecraft.util.ActionResult<ItemStack>(net.minecraft.util.EnumActionResult.SUCCESS, stack);
+    }
+
+    /** Using a map on a banner adds or removes its marker. */
+    public net.minecraft.util.EnumActionResult onItemUse(ItemStack stack, EntityPlayer playerIn, World worldIn, BlockPos pos, net.minecraft.util.EnumHand hand, net.minecraft.util.EnumFacing facing, float hitX, float hitY, float hitZ)
+    {
+        net.minecraft.tileentity.TileEntity tile = worldIn.getTileEntity(pos);
+
+        if (!(tile instanceof net.minecraft.tileentity.TileEntityBanner))
+        {
+            return net.minecraft.util.EnumActionResult.PASS;
+        }
+
+        if (!worldIn.isRemote)
+        {
+            MapData data = this.getMapData(stack, worldIn);
+
+            if (data != null && data.dimension == worldIn.provider.getDimensionType().getId())
+            {
+                int color = tile.func_189515_b(new NBTTagCompound()).getInteger("Base") & 15;
+                playerIn.addChatMessage(new net.minecraft.util.text.TextComponentString(data.toggleBanner(pos, color)));
+            }
+        }
+
+        return net.minecraft.util.EnumActionResult.SUCCESS;
+    }
+
     public MapData getMapData(ItemStack stack, World worldIn)
     {
         String s = "map_" + stack.getMetadata();

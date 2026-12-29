@@ -404,7 +404,7 @@ public class ControllerSupport
 
     public static void drawOverlay(Minecraft mc)
     {
-        if (pad == null)
+        if (pad == null && !net.minecraft.client.vr.VR.isActive())
         {
             return;
         }
@@ -412,7 +412,7 @@ public class ControllerSupport
         boolean notice = Minecraft.getSystemTime() < noticeUntil;
         boolean keyboard = mc.currentScreen != null && OnScreenKeyboard.isOpen();
 
-        boolean hints = usingPad && (mc.currentScreen != null
+        boolean hints = usingPad && !net.minecraft.client.vr.VR.isActive() && (mc.currentScreen != null
                 || mc.thePlayer != null && !mc.gameSettings.hideGUI
                 && !mc.gameSettings.showDebugInfo);
 
@@ -429,7 +429,7 @@ public class ControllerSupport
 
         if (notice)
         {
-            String text = "Controller: " + pad.getName();
+            String text = "Controller: " + (pad == null ? "VR" : pad.getName());
             int width = mc.fontRendererObj.getStringWidth(text) + 28;
 
             Gui.drawRect(4, 4, 4 + width, 26, -1610612736);
@@ -438,7 +438,7 @@ public class ControllerSupport
             mc.fontRendererObj.drawStringWithShadow(text, 27.0F, 11.0F, 16777215);
         }
 
-        if (keyboard)
+        if (keyboard && !net.minecraft.client.vr.VR.isActive())
         {
             OnScreenKeyboard.draw(mc, mc.currentScreen, res);
         }
@@ -638,6 +638,12 @@ public class ControllerSupport
                 : Math.signum(value) * Math.min(1.0F, (size - 0.2F) / 0.8F);
     }
 
+    /** VR sticks get a wider dead zone, so a drifting one stays still. */
+    private static float drift(float value)
+    {
+        return Math.abs(value) < 0.3F ? 0.0F : value;
+    }
+
     private static void read()
     {
         for (int i = 0; i < COUNT; ++i)
@@ -684,6 +690,148 @@ public class ControllerSupport
             for (int i = 0; i < COUNT; ++i)
             {
                 now[i] = false;
+            }
+        }
+    }
+
+    public static final String[] VR_INPUTS = {"Right Trigger", "Left Trigger", "Right Grip", "Left Grip", "A", "B", "X", "Left Stick Click", "Right Stick Click"};
+    private static final boolean[] vrNow = new boolean[9], vrLast = new boolean[9], vrIgnored = new boolean[9];
+
+    /** Whether a VR button is down, or has only just gone down. */
+    private static boolean vrDown(int input, boolean tapped)
+    {
+        return input >= 0 && vrNow[input] && !vrIgnored[input] && !(tapped && vrLast[input]);
+    }
+
+    /** True while the VR controllers are the ones being read. */
+    private static boolean usingHands;
+
+    private static boolean vrFree(int input, Minecraft mc)
+    {
+        for (KeyBinding binding : mc.gameSettings.keyBindings)
+        {
+            if (net.minecraft.client.vr.VR.bind(binding.getKeyDescription()) == input)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static boolean wasHurt;
+
+    private static void readHands(Minecraft mc)
+    {
+        boolean[][] held = net.minecraft.client.vr.VR.buttons;
+        float[][] stick = net.minecraft.client.vr.VR.stick;
+        float[] trigger = net.minecraft.client.vr.VR.trigger;
+        boolean menu = mc.currentScreen != null;
+
+        for (int i = 0; i < COUNT; ++i)
+        {
+            now[i] = false;
+        }
+
+        padType = XINPUT;
+        boolean right = trigger[1] > 0.5F || held[1][4];
+        boolean left = trigger[0] > 0.5F || held[0][4];
+        /* A trigger pulling a bowstring does nothing else */
+        right &= !net.minecraft.client.vr.VRGestures.claims(1);
+        left &= !net.minecraft.client.vr.VRGestures.claims(0);
+        right &= !net.minecraft.client.vr.VRGestures.onLadder(1);
+        left &= !net.minecraft.client.vr.VRGestures.onLadder(0);
+        right &= !net.minecraft.client.vr.Spyglass.claims(1);
+        left &= !net.minecraft.client.vr.Spyglass.claims(0);
+        /* A grip holding on to a ladder does nothing else */
+        boolean rightGrip = held[1][1] && !net.minecraft.client.vr.Spyglass.claims(1) && !net.minecraft.client.vr.VRGestures.claimsGrip(1);
+        boolean leftGrip = held[0][1] && !net.minecraft.client.vr.Spyglass.claims(0) && !net.minecraft.client.vr.VRGestures.claimsGrip(0);
+        /* In the order of VR_INPUTS */
+        boolean[] inputs = {right, left, rightGrip, leftGrip, held[1][2], held[1][0], held[0][2], held[0][3], held[1][3]};
+        System.arraycopy(inputs, 0, vrNow, 0, inputs.length);
+        /* In menus the right trigger clicks; in the world it attacks */
+        now[menu ? DOWN : RT] = right;
+        now[LT] = left;
+        now[menu ? RIGHT : DOWN] |= held[1][2];
+        now[menu ? RIGHT : UP] |= held[1][0];
+        now[LEFT] = held[0][2];
+        now[START] = held[0][0];
+        now[RB] = rightGrip;
+        now[LB] = leftGrip;
+        now[LS] = held[0][3];
+
+        /* Both controllers buzz when you get hurt */
+        boolean hurt = mc.thePlayer != null && mc.thePlayer.hurtTime > 0;
+
+        if (hurt && !wasHurt)
+        {
+            net.minecraft.client.vr.VR.buzz(0, 3000);
+            net.minecraft.client.vr.VR.buzz(1, 3000);
+        }
+
+        wasHurt = hurt;
+        now[RS] = held[1][3];
+        leftX = deadzone(drift(stick[0][0]));
+        leftY = deadzone(drift(-stick[0][1]));
+        /* The head looks up and down, so the right stick only turns */
+        rightX = deadzone(drift(stick[1][0]));
+        rightY = 0.0F;
+    }
+
+    /** Called when a VR pointer moves the cursor, so it isn't mistaken for the mouse. */
+    public static void pointerMoved(int x, int y)
+    {
+        /* The trigger clicks at the controller cursor, so it has to follow the pointer */
+        cursorX = (float)x;
+        cursorY = (float)y;
+        /* The system cursor stays put, so it mustn't look like the mouse moved */
+        mouseAtX = seenX = Mouse.getX();
+        mouseAtY = seenY = Mouse.getY();
+        pointing = true;
+    }
+
+    private static boolean pointing;
+    private static int mouseAtX, mouseAtY;
+
+    /* The headset pointer has its own position, which the window can't clip. Moving the real mouse takes over */
+    private static boolean usePointer()
+    {
+        if (pointing && (Mouse.getX() != mouseAtX || Mouse.getY() != mouseAtY))
+        {
+            pointing = false;
+        }
+
+        return pointing && net.minecraft.client.vr.VR.isActive();
+    }
+
+    public static int getX()
+    {
+        return usePointer() ? (int)cursorX : Mouse.getX();
+    }
+
+    public static int getY()
+    {
+        return usePointer() ? (int)cursorY : Mouse.getY();
+    }
+
+    /* A trigger stays pressed for as long as you hold it, so things can be dragged */
+    private static void vrHold(Minecraft mc, GuiScreen screen) throws java.io.IOException
+    {
+        for (int mouseButton = 0; mouseButton < 2; ++mouseButton)
+        {
+            if (!virtualHeld[mouseButton] || mc.currentScreen != screen)
+            {
+                continue;
+            }
+
+            if (down(mouseButton == 0 ? DOWN : LEFT))
+            {
+                send(mc, screen, -1, false, 0);
+            }
+            else
+            {
+                virtualHeld[mouseButton] = false;
+                send(mc, screen, mouseButton, false, 0);
             }
         }
     }
@@ -801,7 +949,7 @@ public class ControllerSupport
             init(mc);
         }
 
-        if (!available)
+        if (!available && !net.minecraft.client.vr.VR.isActive())
         {
             return;
         }
@@ -813,17 +961,32 @@ public class ControllerSupport
 
         lastFrame = time;
 
-        Controllers.poll();
-        choosePad();
+        if (available)
+        {
+            Controllers.poll();
+            choosePad();
+        }
 
-        if (pad == null)
+        /* VR controllers stand in for a gamepad, so menus, key binds and hints all work with them */
+        boolean hands = net.minecraft.client.vr.VR.readHands();
+
+        usingHands = hands;
+
+        if (hands)
+        {
+            readHands(mc);
+        }
+        else if (pad == null)
         {
             return;
         }
+        else
+        {
+            read();
+        }
 
-        read();
-
-        if (!Display.isActive())
+        /* A headset is often used while another window on the PC has the focus */
+        if (!hands && !Display.isActive())
         {
             for (int i = 0; i < COUNT; ++i)
             {
@@ -856,6 +1019,7 @@ public class ControllerSupport
             }
 
             virtualHeld[0] = virtualHeld[1] = false;
+            System.arraycopy(vrNow, 0, vrIgnored, 0, vrNow.length);
 
             for (KeyBinding binding : mc.gameSettings.keyBindings)
             {
@@ -876,7 +1040,7 @@ public class ControllerSupport
             OnScreenKeyboard.close();
 
             // chat and signs are only for typing, so bring the keyboard up straight away
-            if (usingPad && (screen instanceof GuiChat || screen instanceof GuiEditSign))
+            if ((usingPad || net.minecraft.client.vr.VR.isActive()) && (screen instanceof GuiChat || screen instanceof GuiEditSign || screen instanceof net.minecraft.client.gui.GuiAnvilName))
             {
                 OnScreenKeyboard.open(0);
             }
@@ -885,7 +1049,12 @@ public class ControllerSupport
         if (!usingPad)
         {
             grabbedSlider = null;
-            OnScreenKeyboard.close();
+
+            /* Letting go of the trigger mustn't take the headset keyboard away */
+            if (!net.minecraft.client.vr.VR.isActive())
+            {
+                OnScreenKeyboard.close();
+            }
         }
 
         for (int i = 0; i < COUNT; ++i)
@@ -907,6 +1076,12 @@ public class ControllerSupport
             last[i] = down(i);
         }
 
+        for (int i = 0; i < vrNow.length; ++i)
+        {
+            vrLast[i] = vrNow[i];
+            vrIgnored[i] &= vrNow[i];
+        }
+
         seenX = Mouse.getX();
         seenY = Mouse.getY();
     }
@@ -917,8 +1092,9 @@ public class ControllerSupport
         {
             int button = getButton(binding);
 
-            boolean held = down(button);
-            boolean tapped = pressedNow(button);
+            int input = usingHands ? net.minecraft.client.vr.VR.bind(binding.getKeyDescription()) : -1;
+            boolean held = usingHands ? vrDown(input, false) : down(button);
+            boolean tapped = usingHands ? vrDown(input, true) : pressedNow(button);
 
             if (binding == mc.gameSettings.keyBindSneak
                     && !mc.thePlayer.isRiding()
@@ -932,6 +1108,13 @@ public class ControllerSupport
             {
                 sprintLatch = (sprintLatch || tapped) && leftY < -0.5F;
                 held |= sprintLatch;
+            }
+
+            /* Ducking in real life sneaks until you stand up again, and hopping jumps */
+            if (usingHands)
+            {
+                held |= binding == mc.gameSettings.keyBindSneak && net.minecraft.client.vr.VR.crouching();
+                held |= binding == mc.gameSettings.keyBindJump && net.minecraft.client.vr.VR.jumping();
             }
 
             binding.setControllerDown(held);
@@ -950,12 +1133,13 @@ public class ControllerSupport
             }
         }
 
-        if (pressedNow(LB))
+        /* In VR the grips change hotbar slot unless you bind them to something */
+        if (pressedNow(LB) && (!usingHands || vrFree(3, mc)))
         {
             scrollHotbar(mc, 1);
         }
 
-        if (pressedNow(RB))
+        if (pressedNow(RB) && (!usingHands || vrFree(2, mc)))
         {
             scrollHotbar(mc, -1);
         }
@@ -963,6 +1147,13 @@ public class ControllerSupport
         if (pressedNow(START))
         {
             mc.displayInGameMenu();
+            return;
+        }
+
+        net.minecraft.client.vr.VR.teleport(mc.thePlayer, -leftY);
+
+        if (net.minecraft.client.vr.VR.snapTurn(Freecam.getLookTarget(mc), rightX))
+        {
             return;
         }
 
@@ -1483,6 +1674,31 @@ private static void menuControls(
         if (screen instanceof GuiControls
                 && ((GuiControls)screen).isWaitingForController())
         {
+            GuiControls controls = (GuiControls)screen;
+
+            if (controls.vrMode)
+            {
+                /* Takes the next VR button pressed. The menu button leaves it unbound */
+                for (int i = 0; i < vrNow.length; ++i)
+                {
+                    if (vrDown(i, true))
+                    {
+                        controls.vrBind(i);
+                        vrIgnored[i] = true;
+                        System.arraycopy(now, 0, ignored, 0, COUNT);
+                        return;
+                    }
+                }
+
+                if (pressedNow(START))
+                {
+                    controls.vrBind(-1);
+                    ignored[START] = true;
+                }
+
+                return;
+            }
+
             for (int i = 0; i < COUNT; ++i)
             {
                 if (pressedNow(i))
@@ -1496,7 +1712,26 @@ private static void menuControls(
             return;
         }
 
-        if (OnScreenKeyboard.isOpen())
+        if (net.minecraft.client.vr.VR.isActive())
+        {
+            vrHold(mc, screen);
+
+            if (mc.currentScreen != screen)
+            {
+                return;
+            }
+        }
+
+        /* In a headset you tap the keys, so the buttons stay free for pointing. B puts it away */
+        if (OnScreenKeyboard.isOpen() && net.minecraft.client.vr.VR.isActive())
+        {
+            if (pressedNow(RIGHT) || pressedNow(BACK))
+            {
+                OnScreenKeyboard.close();
+                return;
+            }
+        }
+        else if (OnScreenKeyboard.isOpen())
         {
             OnScreenKeyboard.update(mc, screen);
             return;
@@ -1659,11 +1894,13 @@ private static void menuControls(
             send(mc, screen, -1, false, 0);
         }
 
-        // Left stick moves the cursor freely.
-        float moveX = leftX * Math.abs(leftX)
+        // Left stick moves the cursor freely. Not in VR, where the hand points instead.
+        float stickX = net.minecraft.client.vr.VR.isActive() ? 0.0F : leftX;
+        float stickY = net.minecraft.client.vr.VR.isActive() ? 0.0F : leftY;
+        float moveX = stickX * Math.abs(stickX)
                 * (float)mc.displayHeight * 1.1F * seconds;
 
-        float moveY = -leftY * Math.abs(leftY)
+        float moveY = -stickY * Math.abs(stickY)
                 * (float)mc.displayHeight * 1.1F * seconds;
 
         if (moveX != 0.0F || moveY != 0.0F)
@@ -1907,7 +2144,8 @@ private static void menuControls(
      */
     public static boolean grabSlider(GuiButton slider)
     {
-        if (!synthetic)
+        /* A headset pointer drags sliders like a mouse */
+        if (!synthetic || net.minecraft.client.vr.VR.isActive())
         {
             return false;
         }
@@ -1945,11 +2183,23 @@ private static void menuControls(
     /** A text box was clicked. Only clicks made with the controller bring up the keyboard. */
     public static void textBoxClicked(int textBoxBottom)
     {
-        if (synthetic)
+        if (!synthetic)
         {
-            OnScreenKeyboard.open(textBoxBottom);
+            return;
         }
+
+        /* In a headset, clicking the same box again puts the keyboard away */
+        if (net.minecraft.client.vr.VR.isActive() && OnScreenKeyboard.isOpen() && textBoxBottom == keyboardBox)
+        {
+            OnScreenKeyboard.close();
+            return;
+        }
+
+        keyboardBox = textBoxBottom;
+        OnScreenKeyboard.open(textBoxBottom);
     }
+
+    private static int keyboardBox;
 
     public static boolean isShiftHeld()
     {
@@ -1961,15 +2211,25 @@ private static void menuControls(
     /** Left stick, forwards positive. */
     public static float moveForward()
     {
-        return Minecraft.getMinecraft().currentScreen == null
-                ? -leftY : 0.0F;
+        return walk()[0];
     }
 
     /** Left stick, left positive (the way the game counts strafing). */
     public static float moveStrafe()
     {
-        return Minecraft.getMinecraft().currentScreen == null
-                ? -leftX : 0.0F;
+        return walk()[1];
+    }
+
+    private static float[] walk()
+    {
+        if (Minecraft.getMinecraft().currentScreen != null
+                || net.minecraft.client.vr.VR.isActive() && net.minecraft.client.vr.VR.teleporting()
+                && !(Minecraft.getMinecraft().thePlayer != null && (Minecraft.getMinecraft().thePlayer.isRiding() || Minecraft.getMinecraft().thePlayer.isOnLadder())))
+        {
+            return new float[2];
+        }
+
+        return net.minecraft.client.vr.VR.steer(-leftY, -leftX);
     }
     
     public static float getLeftStickX()
@@ -2000,6 +2260,13 @@ private static void menuControls(
         }
 
         virtualHeld[mouseButton] = true;
+
+        if (net.minecraft.client.vr.VR.isActive())
+        {
+            /* vrHold lets go when the trigger does */
+            send(mc, screen, mouseButton, true, 0);
+            return;
+        }
 
         try
         {

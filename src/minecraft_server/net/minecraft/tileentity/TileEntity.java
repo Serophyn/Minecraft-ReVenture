@@ -340,6 +340,7 @@ public abstract class TileEntity
     static
     {
         addMapping(TileEntityFurnace.class, "Furnace");
+        addMapping(TileEntityWorkbench.class, "Workbench");
         addMapping(TileEntityChest.class, "Chest");
         addMapping(TileEntityEnderChest.class, "EnderChest");
         addMapping(BlockJukebox.TileEntityJukebox.class, "RecordPlayer");
@@ -351,6 +352,7 @@ public abstract class TileEntity
         addMapping(TileEntityPiston.class, "Piston");
         addMapping(TileEntityBrewingStand.class, "Cauldron");
         addMapping(TileEntityEnchantmentTable.class, "EnchantTable");
+        addMapping(TileEntityAnvil.class, "RVAnvil");
         addMapping(TileEntityEndPortal.class, "Airportal");
         addMapping(TileEntityBeacon.class, "Beacon");
         addMapping(TileEntitySkull.class, "Skull");

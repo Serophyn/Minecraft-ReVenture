@@ -64,15 +64,72 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer>
         {
             double d0 = y;
 
-            if (entity.isSneaking() && !(entity instanceof EntityPlayerSP))
-            {
-                d0 = y - 0.125D;
-            }
-
             this.setModelVisibilities(entity);
             GlStateManager.enableBlendProfile(GlStateManager.Profile.PLAYER_SKIN);
+            /* VR players' heads and arms */
+            net.minecraft.client.vr.VRSync.begin(entity);
+
+            if (!(entity instanceof EntityPlayerSP))
+            {
+                d0 = y - (double)net.minecraft.client.vr.VRSync.sneakShift(entity);
+            }
+
+            if (net.minecraft.client.vr.VRSync.firstPerson)
+            {
+                net.minecraft.util.math.Vec3d shift = net.minecraft.client.vr.VRSync.bodyShift(entity, partialTicks);
+                x += shift.xCoord;
+                z += shift.zCoord;
+            }
+
             super.doRender(entity, x, d0, z, entityYaw, partialTicks);
+            net.minecraft.client.vr.VRSync.end(this, entity, x, d0, z, partialTicks);
             GlStateManager.disableBlendProfile(GlStateManager.Profile.PLAYER_SKIN);
+        }
+    }
+
+    /** Shifts a sleeping player along the bed, so the body lies on the mattress. */
+    protected void renderLivingAt(AbstractClientPlayer entityLivingBaseIn, double x, double y, double z)
+    {
+        if (entityLivingBaseIn.isEntityAlive() && entityLivingBaseIn.isPlayerSleeping())
+        {
+            super.renderLivingAt(entityLivingBaseIn, x + (double)entityLivingBaseIn.renderOffsetX, y + (double)entityLivingBaseIn.renderOffsetY, z + (double)entityLivingBaseIn.renderOffsetZ);
+        }
+        else
+        {
+            super.renderLivingAt(entityLivingBaseIn, x, y, z);
+        }
+    }
+
+    /** Lays the model down in bed, or tips it forward while gliding with an elytra. */
+    protected void rotateCorpse(AbstractClientPlayer entityLiving, float p_77043_2_, float p_77043_3_, float partialTicks)
+    {
+        if (entityLiving.isEntityAlive() && entityLiving.isPlayerSleeping())
+        {
+            GlStateManager.rotate(entityLiving.getBedOrientationInDegrees(), 0.0F, 1.0F, 0.0F);
+            GlStateManager.rotate(this.getDeathMaxRotation(entityLiving), 0.0F, 0.0F, 1.0F);
+            GlStateManager.rotate(270.0F, 0.0F, 1.0F, 0.0F);
+        }
+        else if (entityLiving.isElytraFlying())
+        {
+            super.rotateCorpse(entityLiving, p_77043_2_, p_77043_3_, partialTicks);
+            float f = (float)entityLiving.getTicksElytraFlying() + partialTicks;
+            float f1 = MathHelper.clamp_float(f * f / 100.0F, 0.0F, 1.0F);
+            GlStateManager.rotate(f1 * (-90.0F - entityLiving.rotationPitch), 1.0F, 0.0F, 0.0F);
+            Vec3d vec3d = entityLiving.getLook(partialTicks);
+            double d0 = entityLiving.motionX * entityLiving.motionX + entityLiving.motionZ * entityLiving.motionZ;
+            double d1 = vec3d.xCoord * vec3d.xCoord + vec3d.zCoord * vec3d.zCoord;
+
+            if (d0 > 0.0D && d1 > 0.0D)
+            {
+                double d2 = (entityLiving.motionX * vec3d.xCoord + entityLiving.motionZ * vec3d.zCoord) / (Math.sqrt(d0) * Math.sqrt(d1));
+                double d3 = entityLiving.motionX * vec3d.zCoord - entityLiving.motionZ * vec3d.xCoord;
+                GlStateManager.rotate((float)(Math.signum(d3) * Math.acos(Math.min(1.0D, d2))) * 180.0F / (float)Math.PI, 0.0F, 1.0F, 0.0F);
+            }
+        }
+        else
+        {
+            super.rotateCorpse(entityLiving, p_77043_2_, p_77043_3_, partialTicks);
+            net.minecraft.client.vr.VRSync.tilt(entityLiving);
         }
     }
 
@@ -216,6 +273,17 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer>
 
     public void renderLeftArm(AbstractClientPlayer clientPlayer)
     {
-        float f = 1.0F;
+        GlStateManager.color(1.0F, 1.0F, 1.0F);
+        ModelPlayer modelplayer = this.getMainModel();
+        this.setModelVisibilities(clientPlayer);
+        GlStateManager.enableBlend();
+        modelplayer.swingProgress = 0.0F;
+        modelplayer.isSneak = false;
+        modelplayer.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, clientPlayer);
+        modelplayer.bipedLeftArm.rotateAngleX = 0.0F;
+        modelplayer.bipedLeftArm.render(0.0625F);
+        modelplayer.bipedLeftArmwear.rotateAngleX = 0.0F;
+        modelplayer.bipedLeftArmwear.render(0.0625F);
+        GlStateManager.disableBlend();
     }
 }  

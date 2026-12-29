@@ -47,6 +47,8 @@ public class GuiControlOptions extends GuiScreen
 
         this.buttonList.add(new GuiButton(OFFHAND_MODE, this.width / 2 + 5, top + 24, 150, 20, this.offhandLabel()));
         this.buttonList.add(new GuiButton(BINDS, this.width / 2 - 155, top + 72, 310, 20, "Key Binds..."));
+        this.buttonList.add(new GuiButton(211, this.width / 2 - 155, top + 120, 310, 20, "Immersives: " + net.minecraft.client.vr.VR.quickHandsName()));
+        this.buttonList.add(new GuiButton(210, this.width / 2 - 155, top + 96, 310, 20, "VR Settings..."));
         this.buttonList.add(new GuiButton(DONE, this.width / 2 - 100, this.height / 6 + 168, I18n.format("gui.done", new Object[0])));
     }
 
@@ -72,6 +74,16 @@ public class GuiControlOptions extends GuiScreen
             this.settings.offhandDirect = !this.settings.offhandDirect;
             this.settings.saveOptions();
             button.displayString = this.offhandLabel();
+        }
+        else if (button.id == 211)
+        {
+            net.minecraft.client.vr.VR.toggleImmersives();
+            button.displayString = "Immersives: " + net.minecraft.client.vr.VR.quickHandsName();
+        }
+        else if (button.id == 210)
+        {
+            this.settings.saveOptions();
+            this.mc.displayGuiScreen(new GuiVRSettings(this));
         }
         else if (button.id < 100 && button instanceof GuiOptionButton)
         {

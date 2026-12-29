@@ -35,6 +35,11 @@ public class GuiIngameMenu extends GuiScreen
         guibutton.enabled = this.mc.isSingleplayer() && !this.mc.getIntegratedServer().getPublic();
         this.buttonList.add(new GuiButton(5, this.width / 2 - 100, this.height / 4 + 48 + -16, 98, 20, I18n.format("gui.achievements", new Object[0])));
         this.buttonList.add(new GuiButton(6, this.width / 2 + 2, this.height / 4 + 48 + -16, 98, 20, I18n.format("gui.stats", new Object[0])));
+
+        if (net.minecraft.client.vr.VR.isActive())
+        {
+            this.buttonList.add(new GuiButton(40, this.width / 2 - 100, this.height / 4 + 144 + -16, "Recenter View"));
+        }
     }
 
     /**
@@ -44,6 +49,10 @@ public class GuiIngameMenu extends GuiScreen
     {
         switch (button.id)
         {
+            case 40:
+                net.minecraft.client.vr.VR.recenter();
+                break;
+
             case 0:
                 this.mc.displayGuiScreen(new GuiOptions(this, this.mc.gameSettings));
                 break;

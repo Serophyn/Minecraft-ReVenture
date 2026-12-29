@@ -412,8 +412,10 @@ public class EntityRenderer implements IResourceManagerReloadListener
                 this.mc.mcProfiler.startSection("pick");
                 this.mc.pointedEntity = null;
                 double d0 = (double)this.mc.playerController.getBlockReachDistance();
-                this.mc.objectMouseOver = entity.rayTrace(d0, partialTicks);
-                Vec3d vec3d = entity.getPositionEyes(partialTicks);
+                /* In VR the right hand aims instead of the head */
+                Vec3d[] aim = net.minecraft.client.vr.VR.aim(entity, partialTicks);
+                this.mc.objectMouseOver = aim == null ? entity.rayTrace(d0, partialTicks) : this.mc.theWorld.rayTraceBlocks(aim[0], aim[0].add(aim[1].scale(d0)), false, false, true);
+                Vec3d vec3d = aim == null ? entity.getPositionEyes(partialTicks) : aim[0];
                 boolean flag = false;
                 int i = 3;
                 double d1 = d0;
@@ -436,7 +438,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
                     d1 = this.mc.objectMouseOver.hitVec.distanceTo(vec3d);
                 }
 
-                Vec3d vec3d1 = entity.getLook(partialTicks);
+                Vec3d vec3d1 = aim == null ? entity.getLook(partialTicks) : aim[1];
                 Vec3d vec3d2 = vec3d.addVector(vec3d1.xCoord * d0, vec3d1.yCoord * d0, vec3d1.zCoord * d0);
                 this.pointedEntity = null;
                 Vec3d vec3d3 = null;
@@ -749,6 +751,13 @@ public class EntityRenderer implements IResourceManagerReloadListener
     /**
      * sets up projection, view effects, camera position/rotation
      */
+    /** A normal perspective, swapped for the lens projection while drawing for a headset. */
+    private void perspective(float fov, float aspect, float near, float far)
+    {
+        Project.gluPerspective(net.minecraft.client.vr.Spyglass.rendering ? net.minecraft.client.vr.Spyglass.fov : fov, aspect, near, far);
+        net.minecraft.client.vr.VR.projection(near, far);
+    }
+
     private void setupCameraTransform(float partialTicks, int pass)
     {
         this.farPlaneDistance = (float)(this.mc.gameSettings.renderDistanceChunks * 16);
@@ -773,10 +782,11 @@ public class EntityRenderer implements IResourceManagerReloadListener
         }
         else
         {
-            Project.gluPerspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * MathHelper.SQRT_2);
+            this.perspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * MathHelper.SQRT_2);
         }
         GlStateManager.matrixMode(5888);
         GlStateManager.loadIdentity();
+        net.minecraft.client.vr.VR.camera();
 
         if (this.mc.gameSettings.anaglyph)
         {
@@ -785,10 +795,13 @@ public class EntityRenderer implements IResourceManagerReloadListener
 
         if (!OrthoCamera.enabled)
         {
+            if (net.minecraft.client.vr.VR.eye < 0)
+        {
             this.hurtCameraEffect(partialTicks);
         }
+        }
 
-        if (this.mc.gameSettings.viewBobbing && !OrthoCamera.enabled)
+        if (this.mc.gameSettings.viewBobbing && !OrthoCamera.enabled && net.minecraft.client.vr.VR.eye < 0 && !net.minecraft.client.vr.Spyglass.rendering)
         {
             this.setupViewBobbing(partialTicks);
         }
@@ -855,7 +868,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
                 GlStateManager.translate((float)(-(pass * 2 - 1)) * 0.07F, 0.0F, 0.0F);
             }
 
-            Project.gluPerspective(this.getFOVModifier(partialTicks, false), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * 2.0F);
+            this.perspective(this.getFOVModifier(partialTicks, false), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * 2.0F);
             GlStateManager.matrixMode(5888);
             GlStateManager.loadIdentity();
 
@@ -1163,7 +1176,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
     {
         boolean flag = Display.isActive();
 
-        if (!flag && this.mc.gameSettings.pauseOnLostFocus && (!this.mc.gameSettings.touchscreen || !Mouse.isButtonDown(1)))
+        if (!flag && !net.minecraft.client.vr.VR.isActive() && this.mc.gameSettings.pauseOnLostFocus && (!this.mc.gameSettings.touchscreen || !Mouse.isButtonDown(1)))
         {
             if (Minecraft.getSystemTime() - this.prevFrameTime > 500L)
             {
@@ -1230,8 +1243,8 @@ public class EntityRenderer implements IResourceManagerReloadListener
             final ScaledResolution scaledresolution = new ScaledResolution(this.mc);
             int i1 = scaledresolution.getScaledWidth();
             int j1 = scaledresolution.getScaledHeight();
-            final int k1 = Mouse.getX() * i1 / this.mc.displayWidth;
-            final int l1 = j1 - Mouse.getY() * j1 / this.mc.displayHeight - 1;
+            final int k1 = net.minecraft.client.controller.ControllerSupport.getX() * i1 / this.mc.displayWidth;
+            final int l1 = j1 - net.minecraft.client.controller.ControllerSupport.getY() * j1 / this.mc.displayHeight - 1;
             int i2 = this.mc.gameSettings.limitFramerate;
 
             if (this.mc.theWorld != null)
@@ -1246,7 +1259,10 @@ public class EntityRenderer implements IResourceManagerReloadListener
                     this.renderTiledScreenshot(partialTicks);
                 }
 
-                this.renderWorld(partialTicks, System.nanoTime() + l);
+                if (!net.minecraft.client.vr.VR.deferWorld())
+                {
+                    this.renderWorld(partialTicks, System.nanoTime() + l);
+                }
 
                 if (this.mc.isSingleplayer() && this.timeWorldIcon < Minecraft.getSystemTime() - 1000L)
                 {
@@ -1479,12 +1495,12 @@ public class EntityRenderer implements IResourceManagerReloadListener
             this.mc.mcProfiler.endStartSection("sky");
             GlStateManager.matrixMode(5889);
             GlStateManager.loadIdentity();
-            Project.gluPerspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * 2.0F);
+            this.perspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * 2.0F);
             GlStateManager.matrixMode(5888);
             renderglobal.renderSky(partialTicks, pass);
             GlStateManager.matrixMode(5889);
             GlStateManager.loadIdentity();
-            Project.gluPerspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * MathHelper.SQRT_2);
+            this.perspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * MathHelper.SQRT_2);
             GlStateManager.matrixMode(5888);
         }
 
@@ -1530,6 +1546,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
             RenderHelper.enableStandardItemLighting();
             this.mc.mcProfiler.endStartSection("entities");
             renderglobal.renderEntities(entity, icamera, partialTicks);
+            net.minecraft.client.vr.QuickHands.render(this.mc, partialTicks);
             RenderHelper.disableStandardItemLighting();
             this.disableLightmap();
         }
@@ -1537,7 +1554,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
         GlStateManager.matrixMode(5888);
         GlStateManager.popMatrix();
 
-        if (flag && this.mc.objectMouseOver != null && !entity.isInsideOfMaterial(Material.WATER))
+        if (flag && this.mc.objectMouseOver != null && !entity.isInsideOfMaterial(Material.WATER) && (net.minecraft.client.vr.VR.eye < 0 || net.minecraft.client.vr.VR.showOutline()))
         {
             EntityPlayer entityplayer = (EntityPlayer)entity;
             GlStateManager.disableAlpha();
@@ -1606,7 +1623,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
 
         this.mc.mcProfiler.endStartSection("hand");
 
-        if (this.renderHand && !OrthoCamera.enabled)
+        if (this.renderHand && !OrthoCamera.enabled && net.minecraft.client.vr.VR.eye < 0 && !net.minecraft.client.vr.Spyglass.rendering)
         {
             GlStateManager.clear(256);
             this.renderHand(partialTicks, pass);
@@ -1620,7 +1637,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
             this.mc.mcProfiler.endStartSection("clouds");
             GlStateManager.matrixMode(5889);
             GlStateManager.loadIdentity();
-            Project.gluPerspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * 4.0F);
+            this.perspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * 4.0F);
             GlStateManager.matrixMode(5888);
             GlStateManager.pushMatrix();
             this.setupFog(0, partialTicks);
@@ -1629,7 +1646,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
             GlStateManager.popMatrix();
             GlStateManager.matrixMode(5889);
             GlStateManager.loadIdentity();
-            Project.gluPerspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * MathHelper.SQRT_2);
+            this.perspective(this.getFOVModifier(partialTicks, true), (float)this.mc.displayWidth / (float)this.mc.displayHeight, 0.05F, this.farPlaneDistance * MathHelper.SQRT_2);
             GlStateManager.matrixMode(5888);
         }
     }

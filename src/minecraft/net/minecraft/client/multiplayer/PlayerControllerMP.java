@@ -121,6 +121,12 @@ public class PlayerControllerMP
         playerIn.rotationYaw = -180.0F;
     }
 
+    /** Lets one hard VR swing do several ticks of digging at once. */
+    public void clearHitDelay()
+    {
+        this.blockHitDelay = 0;
+    }
+
     public boolean shouldDrawHUD()
     {
         return this.currentGameType.isSurvivalOrAdventure();
@@ -496,10 +502,12 @@ public class PlayerControllerMP
         else
         {
             this.syncCurrentPlayItem();
+            net.minecraft.client.vr.VR.startAim(player, this.connection);
             this.connection.sendPacket(new CPacketPlayerTryUseItem(hand));
 
             if (player.getCooldownTracker().hasCooldown(stack.getItem()))
             {
+                net.minecraft.client.vr.VR.endAim(player);
                 return EnumActionResult.PASS;
             }
             else
@@ -518,6 +526,7 @@ public class PlayerControllerMP
                     }
                 }
 
+                net.minecraft.client.vr.VR.endAim(player);
                 return actionresult.getType();
             }
         }
@@ -609,7 +618,9 @@ public class PlayerControllerMP
     public void onStoppedUsingItem(EntityPlayer playerIn)
     {
         this.syncCurrentPlayItem();
+        net.minecraft.client.vr.VR.startAim(playerIn, this.connection);
         this.connection.sendPacket(new CPacketPlayerDigging(CPacketPlayerDigging.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, EnumFacing.DOWN));
+        net.minecraft.client.vr.VR.endAim(playerIn);
         playerIn.stopActiveHand();
     }
 
