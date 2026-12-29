@@ -30,7 +30,7 @@ import net.minecraft.item.ItemTool;
 public class HeldItemPose
 {
     /* The slingshot's size, and how far above the hand its middle sits */
-    private static final float SIZE = 0.35F, GRIP = 0.09F;
+    private static final float SIZE = 0.55F, GRIP = 0.09F;
 
     /** True while a slingshot is being drawn in a tracked hand. */
     public static boolean inHand;
@@ -168,6 +168,6 @@ public class HeldItemPose
     private static void flat()
     {
         GlStateManager.translate(0.0F, 0.095F, 0.0F);
-        GlStateManager.scale(0.14F, 0.14F, 0.14F);
+        GlStateManager.scale(0.34F, 0.34F, 0.34F);
     }
 }
