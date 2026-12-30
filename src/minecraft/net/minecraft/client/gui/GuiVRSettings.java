@@ -44,6 +44,11 @@ public class GuiVRSettings extends GuiScreen
                 "HUD Opacity: " + VR.opacityName(), "Motion Comfort: " + VR.vignetteName(), "Crosshair: " + onOff(VR.showCrosshair()),
                 "Crosshair Size: " + VR.crosshairSizeName(), "Pointer Line: " + onOff(VR.showPointer()), "Block Outline: " + onOff(VR.showOutline()),
                 "HUD Height: " + VR.hudHeightName(), "HUD Follows: " + (VR.hudFollowsHead() ? "Head" : "Body")});
+
+            if (VR.canChangeResolution())
+            {
+                this.addResolutionSlider(top + 5 * 24);
+            }
         }
         else if (this.page == 2)
         {
@@ -84,6 +89,33 @@ public class GuiVRSettings extends GuiScreen
         VR.editing = null;
     }
 
+    private void addResolutionSlider(int y)
+    {
+        GuiSlider slider = new GuiSlider(new GuiPageButtonList.GuiResponder()
+        {
+            public void setEntryValue(int id, boolean value)
+            {
+            }
+
+            public void setEntryValue(int id, float value)
+            {
+                VR.setResolution(Math.round(value / 5.0F) * 5);
+            }
+
+            public void setEntryValue(int id, String value)
+            {
+            }
+        }, 44, this.width / 2 - 155, y, "VR Resolution", 25.0F, (float)VR.maxResolution(), (float)VR.resolution(), new GuiSlider.FormatHelper()
+        {
+            public String getText(int id, String name, float value)
+            {
+                return name + ": " + VR.resolutionText(Math.round(value / 5.0F) * 5);
+            }
+        });
+        slider.width = 310;
+        this.buttonList.add(slider);
+    }
+
     private static String onOff(boolean on)
     {
         return on ? "\u00a7aON" : "\u00a7cOFF";
@@ -110,6 +142,12 @@ public class GuiVRSettings extends GuiScreen
 
     protected void actionPerformed(GuiButton button) throws IOException
     {
+        if (button instanceof GuiSlider)
+        {
+            /* Rebuilding the buttons now would drop the drag */
+            return;
+        }
+
         VR.editing = Boolean.valueOf(this.forVr);
         String[] types = {"blockClicks", "im_craft", "im_furnace", "im_brew", "im_chest", "im_storage", "im_anvil", "im_enchant", "im_beacon", "im_doors", "im_levers", "im_pet", "im_menus"};
 

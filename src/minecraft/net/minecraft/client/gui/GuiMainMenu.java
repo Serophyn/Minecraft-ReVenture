@@ -607,7 +607,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
         GlStateManager.scale(f, f, f);
         this.drawCenteredString(this.fontRendererObj, this.splashText, 0, -8, -256);
         GlStateManager.popMatrix();
-        String s = "ReVenture 1.3 (MC 1.10.2)";
+        String s = "ReVenture 1.1 (MC 1.10.2)";
 
         if (this.mc.isDemo())
         {
@@ -620,7 +620,10 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback
 
         this.drawString(this.fontRendererObj, s, 2, this.height - 10, -1);
         String s1 = "Not Affiliated With Mojang, Fork Made By Serophyn!";
-        this.drawString(this.fontRendererObj, "Not Affiliated With Mojang, Fork Made By Serophyn!", this.width - this.fontRendererObj.getStringWidth("Not Affiliated With Mojang, Fork Made By Serophyn!") - 2, this.height - 10, -1);
+        /* On a narrow screen the two lines would run into each other, so this one goes above the version */
+        int noticeX = this.width - this.fontRendererObj.getStringWidth(s1) - 2;
+        int noticeY = noticeX < 2 + this.fontRendererObj.getStringWidth(s) + 8 ? this.height - 20 : this.height - 10;
+        this.drawString(this.fontRendererObj, s1, noticeX, noticeY, -1);
 
         if (this.openGLWarning1 != null && !this.openGLWarning1.isEmpty())
         {

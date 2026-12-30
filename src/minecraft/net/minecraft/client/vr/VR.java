@@ -1,18 +1,7 @@
 package net.minecraft.client.vr;
 
-import com.sun.jna.NativeLibrary;
-import com.sun.jna.Pointer;
-import com.sun.jna.ptr.IntByReference;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
-import jopenvr.HmdMatrix34_t;
-import jopenvr.HmdMatrix44_t;
-import jopenvr.JOpenVRLibrary;
-import jopenvr.Texture_t;
-import jopenvr.VRControllerState_t;
-import jopenvr.TrackedDevicePose_t;
-import jopenvr.VR_IVRCompositor_FnTable;
-import jopenvr.VR_IVRSystem_FnTable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -65,12 +54,8 @@ public class VR
     private static float anchorYaw;
     private static boolean tried;
     private static boolean active;
-    private static VR_IVRSystem_FnTable system;
-    private static VR_IVRCompositor_FnTable compositor;
-    private static TrackedDevicePose_t.ByReference poseReference;
-    private static TrackedDevicePose_t[] poses;
+    private static VRRuntime runtime;
     private static final Framebuffer[] buffers = new Framebuffer[2];
-    private static final Texture_t[] textures = new Texture_t[2];
     private static final float[][] eyeOffset = new float[2][3];
     private static final FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
     private static int width;
@@ -125,64 +110,6 @@ public class VR
         return settings;
     }
 
-    /** Puts the bundled openvr_api.dll next to settings.txt if it isn't there yet. */
-    private static void extractOpenVR(java.io.File folder)
-    {
-        java.io.File dll = new java.io.File(folder, "openvr_api.dll");
-
-        if (dll.isFile() && dll.length() > 0L)
-        {
-            return;
-        }
-
-        java.io.InputStream in = VR.class.getResourceAsStream("/openvr_api.dll");
-
-        if (in == null)
-        {
-            System.out.println("[VR] openvr_api.dll isn't bundled with the game; put it in " + folder.getAbsolutePath());
-            return;
-        }
-
-        /* Written under another name first, so a half-copied file is never left behind */
-        java.io.File part = new java.io.File(folder, "openvr_api.dll.part");
-
-        try
-        {
-            try
-            {
-                java.io.OutputStream out = new java.io.FileOutputStream(part);
-
-                try
-                {
-                    byte[] buffer = new byte[8192];
-
-                    for (int n = in.read(buffer); n != -1; n = in.read(buffer))
-                    {
-                        out.write(buffer, 0, n);
-                    }
-                }
-                finally
-                {
-                    out.close();
-                }
-            }
-            finally
-            {
-                in.close();
-            }
-
-            dll.delete();
-
-            if (!part.renameTo(dll))
-            {
-                System.out.println("[VR] Couldn't save openvr_api.dll to " + folder.getAbsolutePath());
-            }
-        }
-        catch (java.io.IOException e)
-        {
-            System.out.println("[VR] Couldn't save openvr_api.dll: " + e);
-        }
-    }
 
     /* These are kept separately for headset and flat screen */
     private static final java.util.Set<String> PROFILED = new java.util.HashSet<String>(java.util.Arrays.asList("gestures", "mining", "climb", "wrist", "holdInteract",
@@ -512,7 +439,7 @@ public class VR
     /** Vive wands sit at a different angle in the hand from other controllers. */
     private static boolean wand(int hand)
     {
-        return handDevice[hand] >= 0 && system.GetInt32TrackedDeviceProperty.apply(handDevice[hand], JOpenVRLibrary.ETrackedDeviceProperty.ETrackedDeviceProperty_Prop_Axis0Type_Int32, new com.sun.jna.ptr.IntByReference()) == 1;
+        return runtime != null && runtime.isWand(hand);
     }
 
     public static boolean crouching()
@@ -752,7 +679,6 @@ public class VR
     }
 
     /* Motion controllers: 0 left, 1 right */
-    private static final int[] handDevice = {-1, -1};
     private static final float[][] handPose = new float[2][];
     public static final boolean[][] buttons = new boolean[2][5];
     public static final float[][] stick = new float[2][2];
@@ -819,29 +745,19 @@ public class VR
 
         for (int hand = 0; hand < 2; ++hand)
         {
-            int device = system.GetTrackedDeviceIndexForControllerRole.apply(hand == 0 ? JOpenVRLibrary.ETrackedControllerRole.ETrackedControllerRole_TrackedControllerRole_LeftHand : JOpenVRLibrary.ETrackedControllerRole.ETrackedControllerRole_TrackedControllerRole_RightHand);
-            handDevice[hand] = -1;
             handPose[hand] = null;
             trigger[hand] = stick[hand][0] = stick[hand][1] = 0.0F;
             java.util.Arrays.fill(buttons[hand], false);
+            VRRuntime.Controller state = runtime.controller(hand);
 
-            if (device <= 0 || device >= poses.length)
+            if (state == null)
             {
                 continue;
             }
 
-            VRControllerState_t state = new VRControllerState_t();
-
-            if (system.GetControllerState.apply(device, state, state.size()) == 0)
-            {
-                continue;
-            }
-
-            state.read();
             any = true;
-            handDevice[hand] = device;
-            long pressed = state.ulButtonPressed;
-            long touched = state.ulButtonTouched;
+            long pressed = state.pressed;
+            long touched = state.touched;
             /* 0 menu or B/Y, 1 grip, 2 A/X, 3 stick click, 4 trigger */
             int[] bits = {1, 2, 7, 32, 33};
 
@@ -850,21 +766,18 @@ public class VR
                 buttons[hand][i] = (pressed & 1L << bits[i]) != 0L;
             }
 
-            trigger[hand] = state.rAxis[1].x;
+            trigger[hand] = state.trigger;
 
             /* Wands have a touchpad, which only reports a position while touched */
-            if ((touched & 1L << 32) != 0L || Math.abs(state.rAxis[0].x) > 0.15F || Math.abs(state.rAxis[0].y) > 0.15F)
+            if ((touched & 1L << 32) != 0L || Math.abs(state.stickX) > 0.15F || Math.abs(state.stickY) > 0.15F)
             {
-                stick[hand][0] = state.rAxis[0].x;
-                stick[hand][1] = state.rAxis[0].y;
+                stick[hand][0] = state.stickX;
+                stick[hand][1] = state.stickY;
             }
 
-            TrackedDevicePose_t pose = poses[device];
-            pose.read();
-
-            if (pose.bPoseIsValid != 0)
+            if (state.pose != null)
             {
-                handPose[hand] = pose.mDeviceToAbsoluteTracking.m.clone();
+                handPose[hand] = state.pose;
                 tiltDown(handPose[hand], aimAngle(hand));
             }
         }
@@ -1661,9 +1574,9 @@ public class VR
 
     public static void buzz(int hand, int microseconds)
     {
-        if (active && handDevice[hand] >= 0)
+        if (active)
         {
-            system.TriggerHapticPulse.apply(handDevice[hand], 0, (short)Math.min(3999, microseconds));
+            runtime.haptic(hand, microseconds);
         }
     }
 
@@ -1719,6 +1632,88 @@ public class VR
         return active;
     }
 
+    /* The headset's full eye size, and a slider value waiting to be used */
+    private static int fullWidth, fullHeight, pendingResolution;
+    private static long resolutionSince;
+
+    public static boolean canChangeResolution()
+    {
+        return active && runtime instanceof VRRuntime.Resizable;
+    }
+
+    public static int maxResolution()
+    {
+        return runtime instanceof VRRuntime.Resizable ? Math.round(((VRRuntime.Resizable)runtime).maxScale() * 100.0F) : 100;
+    }
+
+    /** The size each eye is drawn at, as a percentage of the headset's full size. */
+    public static int resolution()
+    {
+        String value = get("resolution", "");
+        int percent = value.matches("[0-9]{1,3}") ? Integer.parseInt(value)
+            : runtime instanceof VRRuntime.Resizable ? Math.round(((VRRuntime.Resizable)runtime).defaultScale() * 100.0F) : 100;
+        return Math.max(25, Math.min(maxResolution(), percent));
+    }
+
+    public static void setResolution(int percent)
+    {
+        if (percent != resolution())
+        {
+            set("resolution", Integer.toString(percent));
+        }
+    }
+
+    public static String resolutionText(int percent)
+    {
+        return percent + "% (" + eyeSize(fullWidth, percent) + "x" + eyeSize(fullHeight, percent) + ")";
+    }
+
+    private static int eyeSize(int full, int percent)
+    {
+        return Math.max(256, Math.round((float)full * (float)percent / 100.0F));
+    }
+
+    /** Remakes the eye pictures once the slider has stopped moving. */
+    private static void updateResolution(Minecraft mc)
+    {
+        if (!(runtime instanceof VRRuntime.Resizable))
+        {
+            return;
+        }
+
+        int percent = resolution();
+        int newWidth = eyeSize(fullWidth, percent);
+        int newHeight = eyeSize(fullHeight, percent);
+
+        if (newWidth == width && newHeight == height)
+        {
+            return;
+        }
+
+        if (percent != pendingResolution)
+        {
+            pendingResolution = percent;
+            resolutionSince = System.currentTimeMillis();
+        }
+
+        if (System.currentTimeMillis() - resolutionSince < 400L)
+        {
+            return;
+        }
+
+        width = newWidth;
+        height = newHeight;
+
+        for (int i = 0; i < 2; ++i)
+        {
+            buffers[i].createBindFramebuffer(width, height);
+        }
+
+        ((VRRuntime.Resizable)runtime).setEyeSize(width, height);
+        runtime.setEyeTextures(buffers[0].framebufferTexture, buffers[1].framebufferTexture);
+        mc.getFramebuffer().bindFramebuffer(true);
+    }
+
     private static boolean init(Minecraft mc)
     {
         if (tried)
@@ -1735,40 +1730,29 @@ public class VR
 
         try
         {
-            extractOpenVR(mc.mcDataDir);
-            NativeLibrary.addSearchPath("openvr_api", mc.mcDataDir.getAbsolutePath());
-            IntBuffer error = IntBuffer.allocate(1);
-            JOpenVRLibrary.VR_InitInternal(error, JOpenVRLibrary.EVRApplicationType.EVRApplicationType_VRApplication_Scene);
-            check(error);
-            system = new VR_IVRSystem_FnTable(JOpenVRLibrary.VR_GetGenericInterface(JOpenVRLibrary.IVRSystem_Version, error));
-            check(error);
-            system.setAutoSynch(false);
-            system.read();
-            compositor = new VR_IVRCompositor_FnTable(JOpenVRLibrary.VR_GetGenericInterface(JOpenVRLibrary.IVRCompositor_Version, error));
-            check(error);
-            compositor.setAutoSynch(false);
-            compositor.read();
+            runtime = (VRRuntime)Class.forName(System.getProperty("reventure.vr.runtime", "net.minecraft.client.vr.OpenVRRuntime")).newInstance();
+            runtime.start(mc.mcDataDir);
+            width = runtime.width();
+            height = runtime.height();
 
-            IntByReference w = new IntByReference();
-            IntByReference h = new IntByReference();
-            system.GetRecommendedRenderTargetSize.apply(w, h);
-            width = w.getValue();
-            height = h.getValue();
-
-            poseReference = new TrackedDevicePose_t.ByReference();
-            poses = (TrackedDevicePose_t[])poseReference.toArray(JOpenVRLibrary.k_unMaxTrackedDeviceCount);
+            if (runtime instanceof VRRuntime.Resizable)
+            {
+                fullWidth = width;
+                fullHeight = height;
+                int percent = resolution();
+                width = eyeSize(fullWidth, percent);
+                height = eyeSize(fullHeight, percent);
+                ((VRRuntime.Resizable)runtime).setEyeSize(width, height);
+            }
 
             for (int i = 0; i < 2; ++i)
             {
                 buffers[i] = new Framebuffer(width, height, true);
-                textures[i] = new Texture_t();
-                textures[i].handle = Pointer.createConstant(buffers[i].framebufferTexture);
-                textures[i].eType = JOpenVRLibrary.ETextureType.ETextureType_TextureType_OpenGL;
-                textures[i].eColorSpace = JOpenVRLibrary.EColorSpace.EColorSpace_ColorSpace_Gamma;
-                textures[i].write();
-                HmdMatrix34_t m = system.GetEyeToHeadTransform.apply(i == 0 ? JOpenVRLibrary.EVREye.EVREye_Eye_Left : JOpenVRLibrary.EVREye.EVREye_Eye_Right);
-                eyeOffset[i] = new float[] {m.m[3], m.m[7], m.m[11]};
+                float[] m = runtime.eyeToHead(i);
+                eyeOffset[i] = new float[] {m[3], m[7], m[11]};
             }
+
+            runtime.setEyeTextures(buffers[0].framebufferTexture, buffers[1].framebufferTexture);
 
             /* The headset sets the pace, so the monitor must not hold frames back */
             Display.setVSyncEnabled(false);
@@ -1784,13 +1768,6 @@ public class VR
         return active;
     }
 
-    private static void check(IntBuffer error)
-    {
-        if (error.get(0) != 0)
-        {
-            throw new IllegalStateException(JOpenVRLibrary.VR_GetVRInitErrorAsEnglishDescription(error.get(0)).getString(0));
-        }
-    }
 
     /** Called where the world would be drawn. In VR it is drawn later, so this leaves a see-through background for the HUD. */
     public static boolean deferWorld()
@@ -1816,6 +1793,7 @@ public class VR
         }
 
         capturingGui = false;
+        updateResolution(mc);
         boolean inWorld = mc.theWorld != null && mc.thePlayer != null;
         trackHead(inWorld ? mc.thePlayer : null);
 
@@ -1914,8 +1892,7 @@ public class VR
             mc.setFramebuffer(gui);
         }
 
-        compositor.Submit.apply(JOpenVRLibrary.EVREye.EVREye_Eye_Left, textures[0], null, JOpenVRLibrary.EVRSubmitFlags.EVRSubmitFlags_Submit_Default);
-        compositor.Submit.apply(JOpenVRLibrary.EVREye.EVREye_Eye_Right, textures[1], null, JOpenVRLibrary.EVRSubmitFlags.EVRSubmitFlags_Submit_Default);
+        runtime.submit();
         GL11.glFlush();
         mirror(gui);
         capturingGui = true;
@@ -2050,17 +2027,14 @@ public class VR
     /** Waits for the headset, then turns the player to look where the head does. */
     private static void trackHead(EntityPlayerSP player)
     {
-        compositor.WaitGetPoses.apply(poseReference, JOpenVRLibrary.k_unMaxTrackedDeviceCount, null, 0);
-        TrackedDevicePose_t pose = poses[0];
-        pose.read();
+        float[] m = runtime.waitPoses();
 
-        if (pose.bPoseIsValid == 0)
+        if (m == null)
         {
             return;
         }
 
         /* Rows of a 3x4: columns are the head's right, up and back directions, then its position */
-        float[] m = pose.mDeviceToAbsoluteTracking.m;
         head = m.clone();
 
         if (origin == null)
@@ -2384,14 +2358,14 @@ public class VR
             return;
         }
 
-        HmdMatrix44_t m = system.GetProjectionMatrix.apply(eye == 0 ? JOpenVRLibrary.EVREye.EVREye_Eye_Left : JOpenVRLibrary.EVREye.EVREye_Eye_Right, near, far);
+        float[] m = runtime.projection(eye, near, far);
         matrix.clear();
 
         for (int column = 0; column < 4; ++column)
         {
             for (int row = 0; row < 4; ++row)
             {
-                matrix.put(m.m[row * 4 + column]);
+                matrix.put(m[row * 4 + column]);
             }
         }
 
